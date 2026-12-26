@@ -13,9 +13,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -106,6 +111,38 @@ fun WqRoundToast(
 
 private val OvershootEasing = Easing { t -> OvershootInterpolator(1.2f).getInterpolation(t) }
 private val AccelDecelEasing = Easing { t -> AccelerateDecelerateInterpolator().getInterpolation(t) }
+
+/**
+ * 应用级 RoundToast 状态（对应原版全局的 `kx9.a(context, text)`）：
+ * 任意页面调用 `LocalWqToast.current.show("…")` 即可弹出底边弧形吐司；
+ * 连续触发会顶掉上一条并重新计时（原版单实例语义）。
+ * 宿主由 [WearQQApp] 根部统一挂载（[WqRoundToastHost]），吐司叠加在最上层、不拦截触摸。
+ */
+@Stable
+class WqToastState {
+    var trigger by mutableIntStateOf(0)
+        private set
+    var text by mutableStateOf("")
+        private set
+
+    fun show(message: String) {
+        if (message.isEmpty()) return
+        text = message
+        trigger++
+    }
+}
+
+/** 全局吐司入口；未挂 [WqRoundToastHost] 时是安全的空转实例（不会绘制）。 */
+val LocalWqToast = staticCompositionLocalOf { WqToastState() }
+
+@Composable
+fun rememberWqToastState(): WqToastState = remember { WqToastState() }
+
+/** 在应用根 Box 最上层挂一次；任何页面的 `LocalWqToast.current.show(msg)` 都走它。 */
+@Composable
+fun WqRoundToastHost(state: WqToastState) {
+    WqRoundToast(trigger = state.trigger, text = state.text)
+}
 
 /** 原版 lx9 的三个 Paint 与 Path（颜色/线宽/字距逐项对齐）。 */
 private class ToastPaints(density: Float) {

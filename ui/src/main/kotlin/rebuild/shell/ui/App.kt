@@ -16,6 +16,9 @@ import rebuild.shell.ui.backend.NoopBackend
 import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.login.LoginFlowScreen
 import rebuild.shell.ui.main.MainScreen
+import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.components.WqRoundToastHost
+import rebuild.shell.ui.main.components.rememberWqToastState
 
 /**
  * 声明类型枚举（标题 + 原包 raw 名）：
@@ -41,7 +44,8 @@ private enum class AppStage { Login, Main }
  */
 @Composable
 fun WearQQApp(backend: WqBackend = NoopBackend, startInMain: Boolean = false) {
-    CompositionLocalProvider(LocalWqBackend provides backend) {
+    val toast = rememberWqToastState()
+    CompositionLocalProvider(LocalWqBackend provides backend, LocalWqToast provides toast) {
         var stage by remember { mutableStateOf(if (startInMain) AppStage.Main else AppStage.Login) }
         // 根容器铺主题 background（深色主题下不能露系统白窗口底）。
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -49,6 +53,8 @@ fun WearQQApp(backend: WqBackend = NoopBackend, startInMain: Boolean = false) {
                 AppStage.Login -> LoginFlowScreen(onEnterMain = { stage = AppStage.Main })
                 AppStage.Main -> MainScreen(backend = backend, onLogout = { stage = AppStage.Login })
             }
+            // 全局 RoundToast（原版 kx9.a）：任何页面 show() 都从根 Box 最上层绘制，不拦截触摸。
+            WqRoundToastHost(toast)
         }
     }
 }

@@ -41,7 +41,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackButton
-import rebuild.shell.ui.main.components.WqRoundToast
+import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.model.ChatKind
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
@@ -64,7 +64,7 @@ fun ChatDetailScreen(
     var pane by remember { mutableStateOf<ChatPane?>(null) }
     var recordingNow by remember { mutableStateOf(false) }
     var collapsed by remember { mutableStateOf(false) }
-    var toastTrigger by remember { mutableStateOf(0) }
+    val toast = LocalWqToast.current
     val density = LocalDensity.current
     val collapseThreshold = with(density) { 16.dp.toPx() }
     val recordingNowState = rememberUpdatedState(recordingNow)
@@ -179,7 +179,7 @@ fun ChatDetailScreen(
                 onEmoji = { pane = ChatPane.Emoji },
                 onInput = { pane = ChatPane.Input },
                 onVoiceDemo = { onSend("[语音消息]（演示）") },
-                onTooShort = { toastTrigger++ },
+                onTooShort = { toast.show("录音时间太短") },
                 onRecordingChange = { active ->
                     recordingNow = active
                     if (active) collapsed = false
@@ -194,8 +194,6 @@ fun ChatDetailScreen(
                 null -> Unit
             }
         }
-        // 原版 RoundToast（kx9.a/lx9）：沿圆屏底边的弧形吐司；不拦截触摸，覆盖在聊天页/面板之上。
-        WqRoundToast(trigger = toastTrigger, text = "录音时间太短")
     }
 }
 
