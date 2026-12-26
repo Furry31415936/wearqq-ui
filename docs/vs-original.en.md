@@ -1,0 +1,67 @@
+[简体中文](vs-original.md) | **English**
+
+# Differences & Improvements vs. the Original App
+
+> Compared with: the UI of WearQQ Next 1.8.7 (a third-party QQ client for Wear OS). This repository is a reimplementation of its **standalone UI part** (no engine, protocol or account logic).  
+> Principle: we reference the original's capability surface, dimensions and motion parameters, while all layout, components, visuals and demo data are our own original work — no original code or assets are copied.
+
+## 1. Scope
+
+| | Original WearQQ Next | This project (WearQQ UI) |
+|---|---|---|
+| Form | Full client: 72 routes + QQ engine / login / messaging / keep-alive / notifications | Pure UI library (`:ui`) + offline demo app (`:demo`) |
+| Data | Real QQ account & service data | Single `WqBackend` interface; `DemoBackend` synthetic data for the demo |
+| Code | Compose UI coupled with business logic, shipped inside the APK, obfuscated | Standalone, unobfuscated Kotlin/Compose sources; MIT-licensed |
+
+## 2. Improvements & new design (differences from the original)
+
+1. **Design system migrated to Wear Material 3 / Material You (Expressive)**
+   - Original: own colour constants, typography and corner radii (`li8/j12`, `ntc/ltc/mtc`, `v9b`), many hand-written sizes and colours.
+   - Now: a single Wear `MaterialTheme` with the official ColorScheme tokens; **dynamic colour** (`dynamicColorScheme()` on API 35+ with watch dynamic colour enabled, otherwise the light/dark static palette seeded from `#4285F4`); `MotionScheme.expressive()` spring motion; no hard-coded colours/font sizes inside components (everything via `MaterialTheme.colorScheme.*` / typography slots).
+   - Result: light / dark / watch-dynamic colours unified — a modern Wear OS + Material You look (the original uses a fixed palette).
+
+2. **Icons and font switched to Google's public resources**
+   - Icons: original uses Material Icons (Filled style, e.g. `EmojiEmotions`, `Mic`, `KeyboardTab`); this app uses **Material Symbols Outlined** (24px paths inlined as `ImageVector`s — no material-icons library or resource IDs), 30 icons; the QQ logo is a hand-drawn approximation.
+   - Font: original brings its own type scale; this app uses **Roboto Flex** (OFL-1.1) + Wear typography slots; Chinese falls back to system Noto.
+
+3. **A little trophy in the empty chat state** (new; not in the original)
+   - The original empty state has only 「暂无消息」 + 「发条消息，和大家打个招呼吧」.
+   - This app adds Material Symbols `trophy` (28dp, primary) below the subtitle — a nod to Pixel Watch's *You're all caught up!* trophy.
+
+4. **Our own Material 3 components and interactions**
+   - All shared components are self-written and token-based: `WqPillButton`, `WqPillTabs`, `WqTopCapsule`, `WqAvatar`, `WqPageHeader`, `WqUnreadBadge`, `WqActionRow`, `WqEmptyState`, …
+   - Four main tabs: Wear `HorizontalPager` + `HorizontalPagerScaffold` (page dots); header and top capsule are the first list items and scale as you scroll; `autoCentering = null` top anchor + round-screen safe-area padding; switching tabs / returning from details preserves the current page and filter.
+   - Chat list: long-press menu (pin / mute / mark read / cancel), mark-all-read, auto-read on entering a chat, unread badges, pin/mute marks.
+   - Other screens: notification centre (friend/group notices, mark read, mark all read, accept/decline), add friend (bump demo / search add / create group demo), contacts & groups (list + detail), Qzone (feed, like, detail), Me (profile, settings, statements & licences, logout), and the pre-login onboarding flow. All of these are local-state demos.
+
+5. **Chat details: matched to original parameters, plus a few extras**
+   - Three-pill bottom bar follows the original `pf1.f` dimensions: pill width `(W−8)/3`, 4dp gaps, 36dp horizontal padding, 16dp from the bottom, 24dp icons (measured 456px screen: pill bottom 416px ≈ original 415px).
+   - Hold-to-record follows the original `pf1.h / pf1.i / pf1.j` motion: row height 48↔72dp, button height 40↔64dp, mic expands to the whole row, side buttons fade in 160ms and are disabled, `spring(0.5, 400)`, 26 waveform bars 3dp wide (height `6 + level×26`dp, zero-padded with 0.08f).
+   - Collapse-on-scroll follows the original `ka1 / ia1`: dragging down into history (≥16dp) collapses the bar — slide down by its own height, scale to 0.8, fade to 0; scrolling toward the newest (≥16dp) or reaching the newest message brings it back; short chats stay expanded.
+   - Extras: holding for less than **800ms** shows the Toast 「录音时间太短」 and sends nothing (matching the original `o8d / c8d` duration rule); a 4×4 emoji panel (tap to send); an input page (auto-focus, `ImeAction.Send` + send button, `doSend` reads the latest text so IME composing state cannot send stale text); auto-scroll to the newest message after sending.
+
+6. **Engineering & open-source improvements**
+   - `:ui` pure UI library + a single `WqBackend` seam (`StateFlow<WqMainData>` + action methods): zero engine dependency, pluggable into any backend; `NoopBackend` / `DemoBackend` interchangeable.
+   - `:demo` standalone demo app (`rebuild.shell.demo`) carrying only fonts and statement texts; the repository contains **no original APK, images, icons or proprietary resources**.
+   - Clean, readable Kotlin/Compose sources (unobfuscated); MIT licence; bilingual README, screenshots and third-party notices.
+   - Small UI-only footprint: dev build process PSS ≈ 34MB (the engine-integrated build ≈ 483MB, for reference only).
+   - Round-screen regression tooling: `round_audit.py` (text-node corners from a uiautomator dump vs R=228) + real-gesture walkthroughs (Pixel Watch 3 45mm / Wear OS 7.1 / 456×456).
+
+## 3. Kept faithful to the original (intentional fidelity)
+
+- Onboarding flow structure and wording: welcome → signal (screen-fit / refresh rate) → privacy / non-commercial statement / disclaimer → QR (UI demo).
+- Empty-chat copy 「暂无消息」 and 「发条消息，和大家打个招呼吧」.
+- Chat bottom bar key meanings and layout (emoji / hold-to-record / open input), recording expansion and scroll-collapse motion parameters, waveform parameters.
+- Four-tab information architecture: Chats / Contacts & Groups / Qzone / Me, plus notifications, contacts, Qzone, settings, statements & licences.
+- 456px round-screen dimension and safe-area conventions: 16dp bottom margin, 24dp icons, etc.
+
+## 4. Not yet implemented / demo boundaries (gaps vs. the original)
+
+- **No engine**: no login, no real messaging, no QQ protocol; all data comes from synthetic `DemoBackend` samples (青柠, 林可, 陈屿, 周小满, 苏木, …).
+- **Voice is a demo**: no microphone permission and no real recording; synthetic volume drives the waveform, and releasing sends the text message 「[语音消息]（演示）」.
+- **Login is a demo**: the QR code is a placeholder; no wlogin / multi-mode login.
+- **Screen coverage**: most of the original's 72 routes are not implemented yet — favourite-emoji management, group settings/management, image/video messages and player, file/voice favourites, red packets, post publishing/comment editing, etc.
+- **Settings**: only a few placeholders (the original has 18 settings routes); the original's chat-bar options (EdgeButton-only send, swap input/voice, hide voice button, `chat_bottom_bar_lift`, `back_to_bottom`, hide input bar when muted, …) are not implemented — only the default three-key layout exists.
+- **Real-world experience**: avatars/images are colour blocks / initials (the original loads real images); animated images & favourite emoji, message recall/resend/read receipts, etc. are not reproduced.
+- **Deliberate visual differences**: Outlined icons (original: Filled), Roboto Flex (original: own typeface), colours follow Material You dynamic colour (may vary with the watch face).
+- **Assets**: statement/licence texts follow the original's on-screen copy (rights belong to the original author); the QQ logo is a hand-drawn approximation — see `THIRD_PARTY_NOTICES.en.md`.
