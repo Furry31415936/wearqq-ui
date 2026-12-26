@@ -120,7 +120,7 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 
 ### What is this
 
-The **standalone UI part** of WearQQ — a Wear OS third-party QQ client remake. It is a self-contained, reusable UI kit for circular smartwatches: chat & social screens built with Kotlin and Jetpack Compose for Wear OS.
+This is the **standalone UI part** rebuilt by re-creating WearQQ Next (a third-party QQ client for Wear OS): a self-contained, reusable UI kit for circular smartwatches — chat & social screens built with Kotlin and Jetpack Compose for Wear OS.
 
 - **Pure UI**: no QQ engine, protocol, account or network logic; no original APK code or assets. Every screen is our own Compose code, and every piece of demo data is synthetic (`DemoBackend`).
 - **One interface to the world**: the UI only talks to `WqBackend` (`StateFlow<WqMainData>` plus action methods). The bundled `demo` module runs offline with `DemoBackend`; implement your own backend to feed real data.
@@ -159,7 +159,7 @@ The **standalone UI part** of WearQQ — a Wear OS third-party QQ client remake.
 - JDK 17+ (verified on JDK 27);
 - Gradle 9.9.4 (the `./gradlew` wrapper downloads it);
 - Android SDK Platform **API 37.2** (`compileSdk = 37.2`, AGP 9.5.3);
-- Device/emulator: Wear OS (minSdk 26 / targetSdk 37), ideally a 456×456 round screen such as the Pixel Watch 3 45mm emulator (Wear OS 7.1 / API 37.2).
+- Device/emulator: Wear OS (minSdk 26 / targetSdk 37)
 
 ```bash
 ./gradlew :demo:assembleDebug
