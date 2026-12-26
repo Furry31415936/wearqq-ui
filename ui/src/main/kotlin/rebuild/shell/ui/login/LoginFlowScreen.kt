@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.wear.compose.material3.MaterialTheme as WearMaterialTheme
 import kotlinx.coroutines.delay
 import rebuild.shell.ui.theme.WearQQLoginTheme
+import rebuild.shell.ui.main.settings.LocalWqSettings
 
 /**
  * 原版「首次启动 → 登录前」流程的复刻宿主。
@@ -53,7 +54,8 @@ fun LoginFlowScreen(onEnterMain: () -> Unit = {}) {
         }
     }
 
-    BackHandler(enabled = page != PreLoginPage.Welcome) {
+    val blockBack = LocalWqSettings.current.settings.blockBackButton
+    BackHandler(enabled = page != PreLoginPage.Welcome && !blockBack) {
         page.backTarget()?.let { page = it }
     }
 

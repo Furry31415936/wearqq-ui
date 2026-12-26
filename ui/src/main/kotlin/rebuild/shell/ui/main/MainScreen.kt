@@ -20,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,8 @@ import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackButton
 import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.settings.LocalWqSettings
+import kotlinx.coroutines.launch
 
 /** 主界面 4 个顶层页（横向 Pager，Wear 官方 PagerScaffold + 页指示）。 */
 enum class MainTab(val label: String, val icon: ImageVector) {
@@ -66,7 +69,16 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
     // 跨详情保留：当前 tab（pagerState）+ 好友群聊筛选。
     val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
     var contactFilter by remember { mutableStateOf(ContactFilter.All) }
-    BackHandler(enabled = detail != null) { detail = null }
+    val wqSettings = LocalWqSettings.current.settings
+    BackHandler(enabled = detail != null && !wqSettings.blockBackButton) { detail = null }
+    // 「通用设置 → 返回时先回消息」：在其它顶层页（无详情）按系统返回时先切回聊天页。
+    val scope = rememberCoroutineScope()
+    BackHandler(
+        enabled = detail == null && !wqSettings.blockBackButton && wqSettings.returnToChatsOnBack &&
+            pagerState.currentPage != MainTab.Chats.ordinal,
+    ) {
+        scope.launch { pagerState.scrollToPage(MainTab.Chats.ordinal) }
+    }
 
     // 进入聊天 → 该会话未读清零（M2-2）。
     LaunchedEffect(detail) {
@@ -137,7 +149,11 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
             }
 
             MainDetail.Statements -> StatementsDetailScreen(onBack = { detail = null })
-            MainDetail.Settings -> SettingsScreen(onBack = { detail = null })
+            MainDetail.Settings -> SettingsScreen(
+                contacts = data.contacts,
+                chats = data.chats,
+                onBack = { detail = null },
+            )
             MainDetail.Notifications -> NotificationsScreen(
                 notices = data.notifications,
                 onMarkRead = { backend.markNoticeRead(it) },

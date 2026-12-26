@@ -33,8 +33,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
@@ -43,8 +43,10 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackButton
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.model.ChatKind
+import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
+import rebuild.shell.ui.main.settings.LocalWqSettings
 import kotlin.math.abs
 
 /**
@@ -65,12 +67,13 @@ fun ChatDetailScreen(
     var recordingNow by remember { mutableStateOf(false) }
     var collapsed by remember { mutableStateOf(false) }
     val toast = LocalWqToast.current
+    val wqSettings = LocalWqSettings.current.settings
     val density = LocalDensity.current
     val collapseThreshold = with(density) { 16.dp.toPx() }
     val recordingNowState = rememberUpdatedState(recordingNow)
 
     // 二级面板打开时拦截返回 → 回聊天页；否则交给上级（MainScreen 详情返回）。
-    BackHandler(enabled = pane != null) { pane = null }
+    BackHandler(enabled = pane != null && !wqSettings.blockBackButton) { pane = null }
 
     // 有新消息时滚到最底部（最后一条消息 index = messages.size；空会话不滚）。
     val lastMessageId = messages.lastOrNull()?.id
@@ -171,7 +174,18 @@ fun ChatDetailScreen(
                 if (messages.isEmpty()) {
                     item { ChatEmptyState() }
                 }
-                items(messages, key = { it.id }) { m -> MessageBubble(m) }
+                messages.forEachIndexed { index, m ->
+                    item(key = m.id) {
+                        MessageBubble(
+                            m = m,
+                            isGroup = chat.kind == ChatKind.Group,
+                            prevSender = messages.getOrNull(index - 1)?.takeIf { !it.fromMe }?.senderName,
+                            showAvatar = wqSettings.showGroupAvatar,
+                            hideRepeated = wqSettings.hideRepeatedSender,
+                            textSizeSp = wqSettings.chatTextSizeSp,
+                        )
+                    }
+                }
             }
 
             // 底栏（M2-5）：固定贴底，不随消息列表滚动；按住麦克风会展开并显示音量波形。
@@ -179,13 +193,15 @@ fun ChatDetailScreen(
                 onEmoji = { pane = ChatPane.Emoji },
                 onInput = { pane = ChatPane.Input },
                 onVoiceDemo = { onSend("[语音消息]（演示）") },
+                swapInputVoiceButtons = wqSettings.swapInputVoiceButtons,
+                hideChatVoiceButton = wqSettings.hideChatVoiceButton,
                 onTooShort = { toast.show("录音时间太短") },
                 onRecordingChange = { active ->
                     recordingNow = active
                     if (active) collapsed = false
                 },
                 collapse = collapse,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (wqSettings.chatBottomBarLiftDp ?: 16).dp),
             )
         } else {
             when (pane) {
@@ -230,14 +246,28 @@ private fun ChatEmptyState() {
 }
 
 @Composable
-private fun MessageBubble(m: WqChatMessage) {
+private fun MessageBubble(
+    m: WqChatMessage,
+    isGroup: Boolean = false,
+    prevSender: String? = null,
+    showAvatar: Boolean = false,
+    hideRepeated: Boolean = false,
+    textSizeSp: Float = 12f,
+) {
     val cs = MaterialTheme.colorScheme
+    val repeatHidden = !m.fromMe && hideRepeated && prevSender == m.senderName
+    val avatar = WqAvatar(m.senderName.take(1).ifEmpty { "?" }, m.senderName.hashCode())
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (m.fromMe) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Top,
     ) {
+        if (!m.fromMe && showAvatar && !repeatHidden) {
+            rebuild.shell.ui.main.components.WqAvatar(avatar, 22.dp)
+            Spacer(Modifier.width(4.dp))
+        }
         Column(horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start) {
-            if (!m.fromMe) {
+            if (!m.fromMe && !repeatHidden) {
                 Text(
                     m.senderName,
                     color = cs.onSurfaceVariant,
@@ -253,7 +283,10 @@ private fun MessageBubble(m: WqChatMessage) {
                 Text(
                     m.text,
                     color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = textSizeSp.sp,
+                        lineHeight = (textSizeSp * 1.35f).sp,
+                    ),
                 )
             }
             Text(

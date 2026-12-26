@@ -47,6 +47,7 @@ import rebuild.shell.ui.main.components.WqBackButton
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqPillButton
 import rebuild.shell.ui.main.model.WqFriendCandidate
+import rebuild.shell.ui.main.settings.LocalWqSettings
 
 /** 添加好友页的子页（M2-4，仿原版 addFriendMenu：碰一碰 / 搜索加好友 / 创建群聊）。 */
 private enum class AddFriendSub { Search, Bump, CreateGroup }
@@ -63,7 +64,8 @@ fun AddFriendScreen(
     onBack: () -> Unit,
 ) {
     var sub by remember { mutableStateOf<AddFriendSub?>(null) }
-    BackHandler(enabled = sub != null) { sub = null }
+    val blockBack = LocalWqSettings.current.settings.blockBackButton
+    BackHandler(enabled = sub != null && !blockBack) { sub = null }
     when (sub) {
         null -> AddFriendMenu(onBack = onBack, onOpen = { sub = it })
         AddFriendSub.Search -> AddFriendSearch(candidates, onSendRequest, onBack = { sub = null })

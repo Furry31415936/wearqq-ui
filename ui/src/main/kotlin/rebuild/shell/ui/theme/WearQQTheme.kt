@@ -3,10 +3,59 @@ package rebuild.shell.ui.theme
 import android.util.Log
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.wear.compose.material3.ColorScheme as WearColorScheme
 import androidx.wear.compose.material3.MaterialTheme as WearMaterialTheme
 import androidx.wear.compose.material3.MotionScheme as WearMotionScheme
 import androidx.wear.compose.material3.dynamicColorScheme
+
+/**
+ * 「外观主题 → 应用自定义颜色」全局覆盖（ARGB，null=跟随系统动态取色/默认 seed）。
+ * 由设置状态在启动/变更时调用 [setWqThemeColorOverride]；旧调用方无需改签名即可生效。
+ */
+private var wqThemeColorOverrideState by mutableStateOf<Int?>(null)
+
+fun setWqThemeColorOverride(argb: Int?) {
+    wqThemeColorOverrideState = argb
+}
+
+/**
+ * 从自定义 seed 推导近似 Material You 色板：只重着色 primary/secondary 族，
+ * surface/tertiary/error 等沿用当前基础色板（不走 material-color-utilities）。
+ */
+private fun deriveWqScheme(base: WearColorScheme, seed: Color): WearColorScheme {
+    val dark = base.background.luminance() < 0.5f
+    val white = Color.White
+    val black = Color.Black
+    val primary = seed
+    val onPrimary = if (seed.luminance() > 0.55f) black else white
+    val primaryDim = if (dark) lerp(seed, white, 0.16f) else lerp(seed, white, 0.10f)
+    val primaryContainer = if (dark) lerp(seed, base.surfaceContainerHigh, 0.70f) else lerp(seed, white, 0.80f)
+    val onPrimaryContainer = if (dark) lerp(seed, white, 0.85f) else lerp(seed, black, 0.62f)
+    val secondary = lerp(seed, Color(0xFF808080), 0.70f)
+    val onSecondary = if (secondary.luminance() > 0.55f) black else white
+    val secondaryDim = if (dark) lerp(secondary, white, 0.16f) else lerp(secondary, white, 0.10f)
+    val secondaryContainer = if (dark) lerp(secondary, base.surfaceContainerHigh, 0.55f) else lerp(secondary, white, 0.84f)
+    val onSecondaryContainer = if (dark) lerp(secondary, white, 0.85f) else lerp(secondary, black, 0.62f)
+    return base.copy(
+        primary = primary,
+        primaryDim = primaryDim,
+        primaryContainer = primaryContainer,
+        onPrimary = onPrimary,
+        onPrimaryContainer = onPrimaryContainer,
+        secondary = secondary,
+        secondaryDim = secondaryDim,
+        secondaryContainer = secondaryContainer,
+        onSecondary = onSecondary,
+        onSecondaryContainer = onSecondaryContainer,
+    )
+}
 
 /**
  * Material You 主题 —— 只用 **Wear MaterialTheme 单一体系**（不再混用手机端 androidx.compose.material3）。
@@ -23,8 +72,10 @@ fun WearQQTheme(content: @Composable () -> Unit) {
     // API35- / 未开启表盘动态色 → null（内部已判 SDK 与 Settings.Global）。
     val dynamic = dynamicColorScheme(context)
     val dark = isSystemInDarkTheme()
-    val scheme = dynamic ?: if (dark) WqWearDarkColors else WqWearLightColors
-    Log.i("WearShell", "THEME dynamic=${dynamic != null} dark=$dark")
+    val baseScheme = dynamic ?: if (dark) WqWearDarkColors else WqWearLightColors
+    val override = wqThemeColorOverrideState
+    val scheme = override?.let { deriveWqScheme(baseScheme, Color(it)) } ?: baseScheme
+    Log.i("WearShell", "THEME dynamic=${dynamic != null} dark=$dark custom=${override != null}")
     val typography = rememberWqTypography()
     WearMaterialTheme(
         colorScheme = scheme,

@@ -24,13 +24,15 @@ import rebuild.shell.ui.StatementKind
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqActionRow
 import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.settings.LocalWqSettings
 import rebuild.shell.ui.screens.StatementScreen
 
 /** 我的 → 声明与许可：列表 → 正文（复用 M1-A 的 StatementScreen，assets 文本）。 */
 @Composable
 fun StatementsDetailScreen(onBack: () -> Unit) {
     var kind by remember { mutableStateOf<StatementKind?>(null) }
-    BackHandler(enabled = kind != null) { kind = null }
+    val blockBack = LocalWqSettings.current.settings.blockBackButton
+    BackHandler(enabled = kind != null && !blockBack) { kind = null }
     val k = kind
     if (k == null) {
         Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {

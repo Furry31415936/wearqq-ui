@@ -89,6 +89,8 @@ fun ChatComposerBar(
     onEmoji: () -> Unit,
     onInput: () -> Unit,
     onVoiceDemo: () -> Unit,
+    swapInputVoiceButtons: Boolean = false,
+    hideChatVoiceButton: Boolean = false,
     onTooShort: () -> Unit = {},
     onRecordingChange: (Boolean) -> Unit = {},
     collapse: Float = 0f,
@@ -129,6 +131,14 @@ fun ChatComposerBar(
     val btnHeight by animateDpAsState(if (recording) 64.dp else 40.dp, springSpec, label = "chat_voice_button_height")
     val otherAlpha by animateFloatAsState(if (recording) 0f else 1f, tween(160), label = "chat_voice_other_buttons_alpha")
     val gap by animateDpAsState(if (recording) 0.dp else 4.dp, springSpec, label = "chat_voice_button_gap")
+    val showVoice = !hideChatVoiceButton
+
+    LaunchedEffect(showVoice) {
+        if (!showVoice && recording) {
+            recording = false
+            onRecordingChange(false)
+        }
+    }
 
     BoxWithConstraints(
         modifier.fillMaxWidth()
@@ -142,7 +152,8 @@ fun ChatComposerBar(
             },
     ) {
         val fullWidth = maxWidth - 72.dp          // 原版：水平 padding 36dp × 2
-        val pillWidth = (fullWidth - 8.dp) / 3    // 原版 fD = (W - 8dp) / 3
+        // 原版 fD = (W - 8dp) / 3；隐藏语音按钮时改为两键等宽。
+        val pillWidth = if (showVoice) (fullWidth - 8.dp) / 3 else (fullWidth - 4.dp) / 2
         val sideWidth by animateDpAsState(if (recording) 0.dp else pillWidth, springSpec, label = "chat_voice_button_width")
         val micWidth by animateDpAsState(if (recording) fullWidth else pillWidth, springSpec, label = "chat_voice_button_width")
 
@@ -154,40 +165,58 @@ fun ChatComposerBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                ComposerPill(
-                    icon = WqIcons.Mood,
-                    contentDescription = "表情",
-                    width = sideWidth,
-                    height = btnHeight,
-                    container = cs.surfaceContainerHigh,
-                    contentColor = cs.onSurfaceVariant,
-                    enabled = !recording,
-                    onClick = onEmoji,
-                    modifier = Modifier.alpha(otherAlpha),
-                )
-                VoiceRecordButton(
-                    width = micWidth,
-                    height = btnHeight,
-                    levels = levels,
-                    recording = recording,
-                    onPress = {
-                        pressStart = SystemClock.elapsedRealtime()
-                        recording = true
-                        onRecordingChange(true)
-                    },
-                    onRelease = { releaseVoice() },
-                )
-                ComposerPill(
-                    icon = WqIcons.KeyboardTab,
-                    contentDescription = "打开输入页面",
-                    width = sideWidth,
-                    height = btnHeight,
-                    container = cs.surfaceContainerHigh,
-                    contentColor = cs.onSurfaceVariant,
-                    enabled = !recording,
-                    onClick = onInput,
-                    modifier = Modifier.alpha(otherAlpha),
-                )
+                val emojiPill: @Composable () -> Unit = {
+                    ComposerPill(
+                        icon = WqIcons.Mood,
+                        contentDescription = "表情",
+                        width = sideWidth,
+                        height = btnHeight,
+                        container = cs.surfaceContainerHigh,
+                        contentColor = cs.onSurfaceVariant,
+                        enabled = !recording,
+                        onClick = onEmoji,
+                        modifier = Modifier.alpha(otherAlpha),
+                    )
+                }
+                val voicePill: @Composable () -> Unit = {
+                    VoiceRecordButton(
+                        width = micWidth,
+                        height = btnHeight,
+                        levels = levels,
+                        recording = recording,
+                        onPress = {
+                            pressStart = SystemClock.elapsedRealtime()
+                            recording = true
+                            onRecordingChange(true)
+                        },
+                        onRelease = { releaseVoice() },
+                    )
+                }
+                val keyboardPill: @Composable () -> Unit = {
+                    ComposerPill(
+                        icon = WqIcons.KeyboardTab,
+                        contentDescription = "打开输入页面",
+                        width = sideWidth,
+                        height = btnHeight,
+                        container = cs.surfaceContainerHigh,
+                        contentColor = cs.onSurfaceVariant,
+                        enabled = !recording,
+                        onClick = onInput,
+                        modifier = Modifier.alpha(otherAlpha),
+                    )
+                }
+                if (!showVoice) {
+                    emojiPill()
+                    keyboardPill()
+                } else if (swapInputVoiceButtons) {
+                    emojiPill()
+                    keyboardPill()
+                    voicePill()
+                } else {
+                    emojiPill()
+                    voicePill()
+                    keyboardPill()
+                }
             }
         }
     }

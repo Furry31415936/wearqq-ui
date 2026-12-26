@@ -45,6 +45,7 @@ import rebuild.shell.ui.main.components.WqTopCapsule
 import rebuild.shell.ui.main.components.WqUnreadBadge
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.settings.LocalWqSettings
 
 /** ① 聊天：会话列表（置顶在前；未读/静音/时间；长按→置顶/免打扰/标为已读）。 */
 @Composable
@@ -63,7 +64,8 @@ fun ChatsPage(
     var actionChat by remember { mutableStateOf<WqChatSummary?>(null) }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
 
-    BackHandler(enabled = actionChat != null) { actionChat = null }
+    val blockBack = LocalWqSettings.current.settings.blockBackButton
+    BackHandler(enabled = actionChat != null && !blockBack) { actionChat = null }
 
     Box(Modifier.fillMaxSize()) {
         ScalingLazyColumn(
