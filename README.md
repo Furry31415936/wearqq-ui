@@ -27,6 +27,7 @@
 - **纯 UI**：不含任何 QQ 内核、协议、账号、网络逻辑；也不包含原版 APK 的代码与资源。仓库内所有界面代码均为自研 Compose 代码，演示数据全部是合成的示例数据（`DemoBackend`）。
 - **一个接口接世界**：UI 只依赖 `WqBackend`（`StateFlow<WqMainData>` + 动作方法）。本仓库自带 `demo` 模块，用 `DemoBackend` 即可离线跑起来；换成自己的实现即可接任意数据源。
 - **为小圆屏而作**：Wear OS 手表（456×456 圆屏、Material You 动态取色、Wear M3 Expressive 动效）。
+- **与原版 UI 的不同与改进**：详见 [docs/vs-original.md](docs/vs-original.md)（Material You 动态色、Roboto Flex、Material Symbols Outlined、空态小奖杯、自研组件，以及尚未实现/演示边界等）。
 
 ### 功能一览
 
@@ -125,6 +126,7 @@ This is the **standalone UI part** rebuilt by re-creating WearQQ Next (a third-p
 - **Pure UI**: no QQ engine, protocol, account or network logic; no original APK code or assets. Every screen is our own Compose code, and every piece of demo data is synthetic (`DemoBackend`).
 - **One interface to the world**: the UI only talks to `WqBackend` (`StateFlow<WqMainData>` plus action methods). The bundled `demo` module runs offline with `DemoBackend`; implement your own backend to feed real data.
 - **Made for small round screens**: 456×456, Wear Material You dynamic color, Wear M3 Expressive motion.
+- **Differences & improvements vs. the original**: see [docs/vs-original.md](docs/vs-original.md) (Material You dynamic colour, Roboto Flex, Material Symbols Outlined, the empty-state trophy, our own components, and what is not yet implemented / demo boundaries).
 
 ### Features
 
