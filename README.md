@@ -79,7 +79,7 @@
 - JDK 17+（本项目在 JDK 27 上验证）；
 - Gradle 9.9.4（仓库带 `./gradlew`，首次会自动下载）；
 - Android SDK Platform **API 37.2**（`compileSdk = 37.2`，AGP 9.5.3；Android Studio 需能识别该平台）；
-- 设备/模拟器：Wear OS（minSdk 26 / targetSdk 37），推荐 456×456 圆屏（如 Pixel Watch 3 45mm 模拟器，Wear OS 7.1 / API 37.2 / x86_64）。
+- 设备/模拟器：Wear OS（minSdk 26 / targetSdk 37）
 
 **命令**
 
