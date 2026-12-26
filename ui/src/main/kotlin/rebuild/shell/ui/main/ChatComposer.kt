@@ -61,8 +61,6 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ConfirmationDialog
-import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.delay
@@ -84,32 +82,31 @@ private enum class VoicePhase { Idle, Recording }
  *  - 两侧按钮淡出/淡入：tween(160ms)（原版 util.S_GET_SMS=160）
  *  - 录音中：26 根音量条（宽 3dp、间距 3dp、高 6dp+level*26dp、圆角）
  *  - 收起：collapse 0..1（chat_bottom_bar_collapse）→ 下移自身高度 + 缩到 0.8 + 淡出到 0
- *  - 按住时长 < 800ms（原版 o8d「录音时间太短」）→ 不发送，Wear M3 ConfirmationDialog 瞬态提示
+ *  - 按住时长 < 800ms（原版 o8d「录音时间太短」）→ 不发送，原版同款 RoundToast（弧形底边吐司）提示
  */
 @Composable
 fun ChatComposerBar(
     onEmoji: () -> Unit,
     onInput: () -> Unit,
     onVoiceDemo: () -> Unit,
+    onTooShort: () -> Unit = {},
     onRecordingChange: (Boolean) -> Unit = {},
     collapse: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
     var recording by remember { mutableStateOf(false) }
-    var tooShort by remember { mutableStateOf(false) }
     var levels by remember { mutableStateOf(listOf<Float>()) }
     var pressStart by remember { mutableStateOf(0L) }
     var barHeight by remember { mutableStateOf(0) }
 
-    // 原版 o8d：按住 < 800ms → Error「录音时间太短」（c8d 原为系统 Toast），不发送。
-    // 本项目改为 Wear Material 3 的瞬态确认组件 ConfirmationDialog（MY 规范），自动消失。
+    // 原版 o8d：按住 < 800ms → Error「录音时间太短」→ c8d 调 kx9.a（原版通用 RoundToast），不发送。
     fun releaseVoice() {
         val held = SystemClock.elapsedRealtime() - pressStart
         recording = false
         onRecordingChange(false)
         if (held < 800L) {
-            tooShort = true
+            onTooShort()
         } else {
             onVoiceDemo()
         }
@@ -195,22 +192,6 @@ fun ChatComposerBar(
         }
     }
 
-    // 「录音时间太短」瞬态提示（Wear M3 ConfirmationDialog）：
-    // 居中形变图标容器（Primary 图标 / OnPrimary 底）+ 居中文字；默认 ~2s 自动消失，
-    // 无障碍设置会由组件自动延长；支持右滑关闭。不发送、不阻塞后续操作。
-    ConfirmationDialog(
-        visible = tooShort,
-        onDismissRequest = { tooShort = false },
-        text = { Text("录音时间太短") },
-        durationMillis = 2_000L,
-        content = {
-            Icon(
-                WqIcons.Mic,
-                contentDescription = null,
-                modifier = Modifier.size(ConfirmationDialogDefaults.SmallIconSize),
-            )
-        },
-    )
 }
 
 @Composable

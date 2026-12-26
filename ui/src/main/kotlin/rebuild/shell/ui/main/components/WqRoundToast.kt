@@ -1,0 +1,130 @@
+package rebuild.shell.ui.main.components
+
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.min
+
+/**
+ * 原版 RoundToast（WearQQ 1.8.7：`kx9.a` 叠加 + `lx9` 自绘；是全应用 17 处轻提示的通用组件）：
+ *  - 沿圆屏底边的弧形深色胶囊带（内带 24dp `0xCC1A1A1A`、外描边 26dp `0x33FFFFFF`，圆头）；
+ *  - 白色粗体 13dp 文字沿弧线居中排布（letterSpacing 0.05，fake bold）；
+ *  - 圆心 = 屏幕中心，radius = min(w,h)/2 − 8dp − 13dp；
+ *    sweep = clamp((textWidth + 20dp) / (radius×2π) × 360°, 20°, 140°)；addArc(90° + sweep/2, −sweep)；
+ *  - 动画（原版 `ViewPropertyAnimator`）：进场 translationY 100px→0 + alpha 0→1（400ms，
+ *    OvershootInterpolator(1.2f)）→ 停留 2000ms → 退场 translationY 0→100px + alpha 1→0
+ *    （400ms，默认 AccelerateDecelerate）；新的 Toast 会取消旧的并重播；
+ *  - 非阻塞：不拦截触摸（对应原版 FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE）。
+ */
+@Composable
+fun WqRoundToast(
+    trigger: Int,
+    text: String,
+    modifier: Modifier = Modifier,
+    onFinished: () -> Unit = {},
+) {
+    val density = LocalDensity.current
+    val progress = remember { Animatable(0f) }
+    val curText by rememberUpdatedState(text)
+    val curOnFinished by rememberUpdatedState(onFinished)
+    val paints = remember(density.density) { ToastPaints(density.density) }
+
+    LaunchedEffect(trigger) {
+        if (trigger <= 0) return@LaunchedEffect
+        // 原版：先移除旧 Toast / 取消旧计时，再从初始态重播。
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(400, easing = OvershootEasing),
+        )
+        delay(2_000L)
+        progress.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(400, easing = AccelDecelEasing),
+        )
+        curOnFinished()
+    }
+
+    Box(
+        modifier = modifier.fillMaxSize().graphicsLayer {
+            alpha = progress.value.coerceIn(0f, 1f)
+            translationY = 100f * (1f - progress.value)
+        },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val msg = curText
+            if (msg.isEmpty()) return@Canvas
+            val w = size.width
+            val h = size.height
+            val bandPx = 24.dp.toPx()
+            val borderPx = 1.dp.toPx()
+            val marginPx = 8.dp.toPx()
+            val radius = min(w, h) / 2f - marginPx - (borderPx * 2f + bandPx) / 2f
+            if (radius <= 0f) return@Canvas
+            val textWidth = paints.text.measureText(msg)
+            val sweep = (((textWidth + 20.dp.toPx()) / (radius * 2f * PI.toFloat())) * 360f)
+                .coerceIn(20f, 140f)
+            val cx = w / 2f
+            val cy = h / 2f
+            val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+            paints.path.reset()
+            paints.path.addArc(rect, 90f + sweep / 2f, -sweep)
+            paints.outer.strokeWidth = bandPx + borderPx * 2f
+            paints.inner.strokeWidth = bandPx
+            drawIntoCanvas { canvas ->
+                val nc = canvas.nativeCanvas
+                nc.drawPath(paints.path, paints.outer)
+                nc.drawPath(paints.path, paints.inner)
+                val fm = paints.text.fontMetrics
+                val vOffset = -(fm.ascent + fm.descent) / 2f
+                nc.drawTextOnPath(msg, paints.path, 0f, vOffset, paints.text)
+            }
+        }
+    }
+}
+
+private val OvershootEasing = Easing { t -> OvershootInterpolator(1.2f).getInterpolation(t) }
+private val AccelDecelEasing = Easing { t -> AccelerateDecelerateInterpolator().getInterpolation(t) }
+
+/** 原版 lx9 的三个 Paint 与 Path（颜色/线宽/字距逐项对齐）。 */
+private class ToastPaints(density: Float) {
+    val path = Path()
+    val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = 0x33FFFFFF
+        strokeCap = Paint.Cap.ROUND
+    }
+    val inner = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = 0xCC1A1A1A.toInt()
+        strokeCap = Paint.Cap.ROUND
+    }
+    val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFFFFF.toInt()
+        textSize = 13f * density
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+        letterSpacing = 0.05f
+    }
+}
