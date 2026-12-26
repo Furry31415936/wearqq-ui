@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -344,6 +345,7 @@ fun ChatInputPane(onSend: (String) -> Unit, onBack: () -> Unit) {
     val focus = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     var text by remember { mutableStateOf("") }
+    var focused by remember { mutableStateOf(false) }
 
     fun doSend() {
         // 必须在这里读最新 text（IME 提交后立即触发 onSend 时，组合时捕获的旧值不可用）
@@ -375,10 +377,11 @@ fun ChatInputPane(onSend: (String) -> Unit, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
                 .clip(MaterialTheme.shapes.extraLarge)
                 .background(cs.surfaceContainerHigh)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Box {
-                    if (text.isEmpty()) {
+                    if (text.isEmpty() && !focused) {
                         Text("说点什么…", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     }
                     inner()

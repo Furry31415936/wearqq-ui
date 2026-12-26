@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -105,6 +106,7 @@ private fun AddFriendSearch(
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val focus = LocalFocusManager.current
     var query by remember { mutableStateOf("") }
+    var focused by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf<String?>(null) }
     val q = query.trim()
     val filtering = submitted != null
@@ -150,10 +152,11 @@ private fun AddFriendSearch(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { doSearch() }),
                     modifier = Modifier.weight(1f).clip(MaterialTheme.shapes.extraLarge)
-                        .background(cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 9.dp),
+                        .background(cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 9.dp)
+                        .onFocusChanged { focused = it.isFocused },
                     decorationBox = { inner ->
                         Box {
-                            if (query.isEmpty()) {
+                            if (query.isEmpty() && !focused) {
                                 Text("QQ号/手机号", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                             }
                             inner()
