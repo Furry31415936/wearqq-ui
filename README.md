@@ -120,7 +120,7 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 
 ### What is this
 
-This is the **standalone UI part** rebuilt by re-creating WearQQ Next (a third-party QQ client for Wear OS): a self-contained, reusable UI kit for circular smartwatches — chat & social screens built with Kotlin and Jetpack Compose for Wear OS.
+This is the **standalone UI part** rebuilt by re-creating WearQQ Next (a third-party QQ client for Wear OS), with some changes made while recreating the UI: a self-contained, reusable UI kit for circular smartwatches — chat & social screens built with Kotlin and Jetpack Compose for Wear OS.
 
 - **Pure UI**: no QQ engine, protocol, account or network logic; no original APK code or assets. Every screen is our own Compose code, and every piece of demo data is synthetic (`DemoBackend`).
 - **One interface to the world**: the UI only talks to `WqBackend` (`StateFlow<WqMainData>` plus action methods). The bundled `demo` module runs offline with `DemoBackend`; implement your own backend to feed real data.
