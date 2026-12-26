@@ -133,7 +133,11 @@ fun WqEmptyState(text: String, icon: ImageVector = WqIcons.Info) {
     }
 }
 
-/** 我的页 / 列表用的操作行：icon + 标题 + 可选右侧文字 + chevron。 */
+/**
+ * 我的页 / 列表用的操作行：icon + 标题 + 可选右侧文字 + chevron。
+ * 图标带 36dp 圆形底（primaryContainer / onPrimaryContainer，图标 24dp）——
+ * 规格对齐原版共享菜单行组件（yf5.a → 36dp Circle + x12.c/e = primaryContainer / onPrimaryContainer）。
+ */
 @Composable
 fun WqActionRow(
     icon: ImageVector,
@@ -145,17 +149,22 @@ fun WqActionRow(
     Row(
         modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
             .background(cs.surfaceContainerLow).clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = cs.primary, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier.size(36.dp).clip(CircleShape).background(cs.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = cs.onPrimaryContainer, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(6.dp))
         Text(title, color = cs.onSurface, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1)
         if (trailingText != null) {
             Text(trailingText, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(2.dp))
         }
-        Icon(WqIcons.ChevronRight, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Icon(WqIcons.ChevronRight, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }
 

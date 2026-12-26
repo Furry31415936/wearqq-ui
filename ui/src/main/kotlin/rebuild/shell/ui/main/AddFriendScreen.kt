@@ -78,7 +78,7 @@ private fun AddFriendMenu(onBack: () -> Unit, onOpen: (AddFriendSub) -> Unit) {
     ScalingLazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 30.dp, bottom = 22.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
         autoCentering = null,
     ) {
