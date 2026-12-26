@@ -1,0 +1,177 @@
+package rebuild.shell.ui.main.demo
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import rebuild.shell.ui.backend.WqBackend
+import rebuild.shell.ui.main.model.ChatKind
+import rebuild.shell.ui.main.model.ContactKind
+import rebuild.shell.ui.main.model.WqAvatar
+import rebuild.shell.ui.main.model.WqChatMessage
+import rebuild.shell.ui.main.model.WqChatSummary
+import rebuild.shell.ui.main.model.WqContact
+import rebuild.shell.ui.main.model.WqFriendCandidate
+import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.model.WqMe
+import rebuild.shell.ui.main.model.WqNotice
+import rebuild.shell.ui.main.model.WqNoticeKind
+import rebuild.shell.ui.main.model.WqQzonePost
+
+/**
+ * 独立 UI dev 包的示例后端（合成数据，全部自拟，不含真实账号数据）。
+ * 实现 WqBackend 的主界面数据与本地模拟动作；真实内核接入由 EngineBackend 承担。
+ */
+object DemoBackend : WqBackend {
+    private var seq = 0
+    private val _main = MutableStateFlow(seed())
+    override val main: StateFlow<WqMainData> = _main
+
+    override fun classExists(fqcn: String): Boolean = false
+
+    override fun refreshMain() { /* 示例数据：无操作 */ }
+
+    override fun toggleChatPinned(chatId: String) {
+        _main.update { d ->
+            d.copy(chats = d.chats
+                .map { if (it.id == chatId) it.copy(pinned = !it.pinned) else it }
+                .sortedWith(PINNED_FIRST))
+        }
+    }
+
+    override fun toggleChatMuted(chatId: String) {
+        _main.update { d ->
+            d.copy(chats = d.chats.map { if (it.id == chatId) it.copy(muted = !it.muted) else it })
+        }
+    }
+
+    override fun markChatRead(chatId: String) {
+        _main.update { d ->
+            d.copy(chats = d.chats.map { if (it.id == chatId) it.copy(unread = 0) else it })
+        }
+    }
+
+    override fun markAllChatsRead() {
+        _main.update { d -> d.copy(chats = d.chats.map { it.copy(unread = 0) }) }
+    }
+
+    override fun toggleQzoneLike(postId: String) {
+        _main.update { d ->
+            d.copy(posts = d.posts.map { p ->
+                if (p.id == postId) {
+                    val liked = !p.likedByMe
+                    p.copy(likedByMe = liked, likes = (p.likes + if (liked) 1 else -1).coerceAtLeast(0))
+                } else p
+            })
+        }
+    }
+
+    override fun sendChatMessage(chatId: String, text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        _main.update { d ->
+            val msg = WqChatMessage("local-${++seq}", true, d.me.nickname, t, "刚刚")
+            d.copy(
+                messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
+                chats = d.chats.map { c ->
+                    if (c.id == chatId) c.copy(preview = t, timeLabel = "刚刚", unread = 0) else c
+                }.sortedWith(PINNED_FIRST),
+            )
+        }
+    }
+
+    override fun markNoticeRead(id: String) {
+        _main.update { d ->
+            d.copy(notifications = d.notifications.map { if (it.id == id) it.copy(unread = false) else it })
+        }
+    }
+
+    override fun markAllNoticesRead() {
+        _main.update { d -> d.copy(notifications = d.notifications.map { it.copy(unread = false) }) }
+    }
+
+    override fun handleNotice(id: String, accept: Boolean) {
+        _main.update { d ->
+            d.copy(notifications = d.notifications.map {
+                if (it.id == id && !it.handled) it.copy(handled = true, accepted = accept, unread = false) else it
+            })
+        }
+    }
+
+    override fun sendFriendRequest(candidateId: String) {
+        _main.update { d ->
+            d.copy(friendSuggestions = d.friendSuggestions.map {
+                if (it.id == candidateId) it.copy(requested = true) else it
+            })
+        }
+    }
+
+    private val PINNED_FIRST = compareByDescending<WqChatSummary> { it.pinned }
+
+    private fun seed(): WqMainData = WqMainData(
+        me = WqMe(
+            uin = "28601",
+            nickname = "青柠",
+            signature = "把每一天过成喜欢的样子。",
+            avatar = WqAvatar("青", 2),
+        ),
+        chats = listOf(
+            WqChatSummary("c0", "WearQQ 开发者群", "林可：新的主界面稿子已经贴到仓库了", "10:24", 3, true, false, ChatKind.Group, WqAvatar("开", 0)),
+            WqChatSummary("c1", "林可", "周末一起去看展吗？", "09:12", 0, false, false, ChatKind.Friend, WqAvatar("林", 1)),
+            WqChatSummary("c2", "产品讨论组", "周报记得在周五前提交~", "昨天", 12, false, true, ChatKind.Group, WqAvatar("产", 2)),
+            WqChatSummary("c3", "陈屿", "[图片] 新一期的封面做好了", "周三", 0, false, false, ChatKind.Friend, WqAvatar("陈", 3)),
+            WqChatSummary("c4", "摄影同好会", "今晚八点线上分享会，别迟到", "周二", 0, false, true, ChatKind.Group, WqAvatar("摄", 1)),
+            WqChatSummary("c5", "妈妈", "天冷了记得加衣服", "周一", 0, false, false, ChatKind.Friend, WqAvatar("妈", 2)),
+        ),
+        contacts = listOf(
+            WqContact("g0", "WearQQ 开发者群", "128 人", ContactKind.Group, memberCount = 128, avatar = WqAvatar("开", 0), chatId = "c0"),
+            WqContact("g1", "产品讨论组", "24 人", ContactKind.Group, memberCount = 24, avatar = WqAvatar("产", 2), chatId = "c2"),
+            WqContact("g2", "摄影同好会", "57 人", ContactKind.Group, memberCount = 57, avatar = WqAvatar("摄", 1), chatId = "c4"),
+            WqContact("f0", "林可", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("林", 1), chatId = "c1"),
+            WqContact("f1", "陈屿", "2 小时前在线", ContactKind.Friend, online = false, avatar = WqAvatar("陈", 3), chatId = "c3"),
+            WqContact("f2", "妈妈", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("妈", 2), chatId = "c5"),
+            WqContact("f3", "周小满", "昨天在线", ContactKind.Friend, online = false, avatar = WqAvatar("周", 0)),
+            WqContact("f4", "顾北", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("顾", 1)),
+            WqContact("f5", "苏木", "刚刚在线", ContactKind.Friend, online = true, avatar = WqAvatar("苏", 3)),
+        ),
+        posts = listOf(
+            WqQzonePost("p1", "林可", "20011", "傍晚的风很温柔，沿着江边走了四十分钟。城市的灯一点点亮起来。", "10 分钟前", 2, 12, 3, false, WqAvatar("林", 1)),
+            WqQzonePost("p2", "陈屿", "20012", "新一期播客更新了：聊聊手表上的信息密度。", "1 小时前", 1, 8, 2, false, WqAvatar("陈", 3)),
+            WqQzonePost("p3", "苏木", "20013", "周末读书笔记——《设计中的设计》。设计不是一种技能，而是捕捉事物本质的感觉能力和洞察能力。", "昨天", 0, 21, 5, true, WqAvatar("苏", 3)),
+            WqQzonePost("p4", "周小满", "20014", "今天的晚霞是橘子味的，分享给屏幕前的你。", "周二", 3, 33, 7, false, WqAvatar("周", 0)),
+        ),
+        messages = mapOf(
+            "c0" to listOf(
+                WqChatMessage("m-c0-0", false, "林可", "新的主界面稿子已经贴到仓库了", "10:20"),
+                WqChatMessage("m-c0-1", false, "陈屿", "收到，我下面把接口再对一遍", "10:21"),
+                WqChatMessage("m-c0-2", true, "我", "好，我这边先把四页的骨架搭起来", "10:24"),
+            ),
+            "c1" to listOf(
+                WqChatMessage("m-c1-0", false, "林可", "周末一起去看展吗？", "09:05"),
+                WqChatMessage("m-c1-1", true, "我", "好呀，几点？", "09:12"),
+            ),
+            "c2" to listOf(
+                WqChatMessage("m-c2-0", false, "周小满", "周报记得在周五前提交~", "昨天 18:20"),
+                WqChatMessage("m-c2-1", true, "我", "收到，我今晚写好", "昨天 18:32"),
+            ),
+            "c3" to listOf(
+                WqChatMessage("m-c3-0", false, "陈屿", "[图片] 新一期的封面做好了", "周三 21:10"),
+            ),
+            "c5" to listOf(
+                WqChatMessage("m-c5-0", false, "妈妈", "天冷了记得加衣服", "周一 08:00"),
+                WqChatMessage("m-c5-1", true, "我", "知道啦，您也是", "周一 08:15"),
+            ),
+        ),
+        notifications = listOf(
+            WqNotice("n1", WqNoticeKind.FriendRequest, "好友通知", "周小满", "请求加为好友", "10:25", unread = true, avatar = WqAvatar("周", 0)),
+            WqNotice("n2", WqNoticeKind.FriendRequest, "好友通知", "顾北", "请求加为好友", "09:40", unread = true, avatar = WqAvatar("顾", 1)),
+            WqNotice("n3", WqNoticeKind.GroupInvite, "群通知", "摄影同好会", "邀请你加入群聊", "昨天", unread = true, avatar = WqAvatar("摄", 1)),
+            WqNotice("n4", WqNoticeKind.FriendRequest, "好友通知", "苏木", "请求加为好友", "周二", unread = false, handled = true, accepted = true, avatar = WqAvatar("苏", 3)),
+        ),
+        friendSuggestions = listOf(
+            WqFriendCandidate("s1", "小满", "20021", "可能认识的人", WqAvatar("满", 0)),
+            WqFriendCandidate("s2", "林深", "20022", "同校好友", WqAvatar("深", 1)),
+            WqFriendCandidate("s3", "顾一", "20023", "同城", WqAvatar("一", 2)),
+            WqFriendCandidate("s4", "Zoe", "20024", "兴趣群友", WqAvatar("Z", 3)),
+        ),
+    )
+}

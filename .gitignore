@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.idsig
+.DS_Store
+Thumbs.db

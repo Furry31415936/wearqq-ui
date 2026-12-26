@@ -1,0 +1,105 @@
+package rebuild.shell.ui.main
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import rebuild.shell.ui.icons.WqIcons
+import rebuild.shell.ui.main.components.WqActionRow
+import rebuild.shell.ui.main.components.WqAvatar
+import rebuild.shell.ui.main.components.WqPageHeader
+import rebuild.shell.ui.main.model.ContactKind
+import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.model.WqMe
+
+/** ④ 我的：个人资料 + 统计 + 声明/设置/退出登录。 */
+@Composable
+fun MePage(
+    data: WqMainData,
+    onOpenStatements: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onLogout: () -> Unit,
+) {
+    val me = data.me
+    val friendCount = data.contacts.count { it.kind == ContactKind.Friend }
+    val groupCount = data.contacts.count { it.kind == ContactKind.Group }
+    val postCount = data.posts.size
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    ScalingLazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 58.dp, bottom = 22.dp), // 顶部留出圆屏安全区（同原版顶部内容区）
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
+    ) {
+        item { WqPageHeader("我的") }
+        item { ProfileCard(me) }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                StatCell("好友", friendCount, Modifier.weight(1f))
+                StatCell("群聊", groupCount, Modifier.weight(1f))
+                StatCell("动态", postCount, Modifier.weight(1f))
+            }
+        }
+        item { Spacer(Modifier.height(2.dp)) }
+        item { WqActionRow(WqIcons.Info, "声明与许可", onOpenStatements) }
+        item { WqActionRow(WqIcons.Settings, "设置", onOpenSettings) }
+        item { WqActionRow(WqIcons.Logout, "退出登录", onLogout) }
+        item {
+            Text(
+                "WearQQ Next · UI 预览版",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyExtraSmall,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileCard(me: WqMe) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+            .background(cs.surfaceContainerLow).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WqAvatar(me.avatar, 50.dp)
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(me.nickname, color = cs.onSurface, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            Text("QQ ${me.uin}", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Text(me.signature, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun StatCell(label: String, value: Int, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.clip(MaterialTheme.shapes.large).background(cs.surfaceContainerLow).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value.toString(), color = cs.primary, style = MaterialTheme.typography.titleMedium)
+        Text(label, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
+    }
+}

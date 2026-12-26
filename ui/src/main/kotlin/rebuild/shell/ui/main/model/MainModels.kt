@@ -1,0 +1,120 @@
+package rebuild.shell.ui.main.model
+
+import androidx.compose.runtime.Immutable
+
+/** 会话类型（与内核无关的 UI 模型，由 WqBackend 适配）。 */
+enum class ChatKind { Friend, Group }
+
+/**
+ * 头像占位：自研（不加载图片/不联网）。
+ * seed 用来在 theme 的 tonal 容器色里轮换底色；text 是头像上的首字。
+ */
+@Immutable
+data class WqAvatar(val text: String, val seed: Int)
+
+@Immutable
+data class WqChatSummary(
+    val id: String,
+    val title: String,
+    val preview: String,
+    val timeLabel: String,
+    val unread: Int = 0,
+    val pinned: Boolean = false,
+    val muted: Boolean = false,
+    val kind: ChatKind = ChatKind.Friend,
+    val avatar: WqAvatar,
+)
+
+enum class ContactKind { Friend, Group }
+
+@Immutable
+data class WqContact(
+    val id: String,
+    val name: String,
+    val subtitle: String,
+    val kind: ContactKind,
+    val online: Boolean = false,
+    val memberCount: Int? = null,
+    val avatar: WqAvatar,
+    /** 与之对应的会话 id（没有可为 null，用于「发消息」入口）。 */
+    val chatId: String? = null,
+)
+
+@Immutable
+data class WqQzonePost(
+    val id: String,
+    val author: String,
+    val authorUin: String,
+    val content: String,
+    val timeLabel: String,
+    val imageCount: Int = 0,
+    val likes: Int = 0,
+    val comments: Int = 0,
+    val likedByMe: Boolean = false,
+    val avatar: WqAvatar,
+)
+
+@Immutable
+data class WqMe(
+    val uin: String,
+    val nickname: String,
+    val signature: String,
+    val avatar: WqAvatar,
+)
+
+@Immutable
+data class WqChatMessage(
+    val id: String,
+    val fromMe: Boolean,
+    val senderName: String,
+    val text: String,
+    val timeLabel: String,
+)
+
+/** 通知类型（M2-4：通知中心，仿原版 notificationMenu 的好友通知/群通知）。 */
+enum class WqNoticeKind { FriendRequest, GroupInvite }
+
+/**
+ * 一条通知（好友申请 / 群通知）。
+ * handled=false 为待处理；accepted=null 表示待处理，true/false 表示已同意/已拒绝。
+ */
+@Immutable
+data class WqNotice(
+    val id: String,
+    val kind: WqNoticeKind,
+    val title: String,        // 「好友通知」/「群通知」
+    val sender: String,       // 申请人 / 群名
+    val text: String,         // 「请求加为好友」/「申请加入群聊…」
+    val timeLabel: String,
+    val unread: Boolean = false,
+    val handled: Boolean = false,
+    val accepted: Boolean? = null,
+    val avatar: WqAvatar? = null,
+)
+
+/** 添加好友页的候选账号（Demo：本地合成数据；搜索/添加都为客户端模拟）。 */
+@Immutable
+data class WqFriendCandidate(
+    val id: String,
+    val name: String,
+    val uin: String,
+    val subtitle: String,
+    val avatar: WqAvatar,
+    val requested: Boolean = false,
+)
+
+/** 主界面一次性数据快照（由 WqBackend.main 提供；未接内核时为空）。 */
+@Immutable
+data class WqMainData(
+    val chats: List<WqChatSummary> = emptyList(),
+    val contacts: List<WqContact> = emptyList(),
+    val posts: List<WqQzonePost> = emptyList(),
+    val me: WqMe = WqMe(uin = "", nickname = "", signature = "", avatar = WqAvatar("?", 0)),
+    val messages: Map<String, List<WqChatMessage>> = emptyMap(),
+    val notifications: List<WqNotice> = emptyList(),
+    val friendSuggestions: List<WqFriendCandidate> = emptyList(),
+) {
+    companion object {
+        val Empty = WqMainData()
+    }
+}

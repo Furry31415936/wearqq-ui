@@ -1,0 +1,44 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// :ui —— 纯自研 UI 库（Compose）：主题 / 图标 / 登录前流程 / 旧 M1-A 屏。
+// 约束：不引用任何 QQ 内核（rebuild.shell.engine、cfd/fl6…）；与内核的唯一缝是
+// rebuild.shell.ui.backend.WqBackend。可独立运行（由 :shell application 组装），
+// 也可被整合包（inject 流水线）使用。
+plugins {
+  id("com.android.library")
+  id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+  namespace = "rebuild.shell.ui"
+  compileSdk {
+    version = release(37) {
+      minorApiLevel = 2
+    }
+  }
+  defaultConfig { minSdk = 26 }
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+  buildFeatures { compose = true }
+  // 注意：库模块不配 --stable-ids（不用壳自身资源 ID）。整合时资源由原版 arsc 提供；
+  // UI 代码不得新增资源 ID 引用（字体/声明文本走 assets）。
+}
+
+kotlin {
+  compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+}
+
+dependencies {
+  api("androidx.compose.runtime:runtime:1.14.0-alpha03")
+  api("androidx.compose.ui:ui:1.14.0-alpha03")
+  api("androidx.compose.foundation:foundation:1.14.0-alpha03")
+  api("androidx.compose.animation:animation:1.14.0-alpha03")
+  api("androidx.compose.material3:material3:1.6.0-alpha03")
+  api("androidx.wear.compose:compose-material3:1.8.0-beta01")
+  api("androidx.wear.compose:compose-foundation:1.8.0-beta01")
+  api("androidx.activity:activity-compose:1.14.0-alpha03")
+  api("androidx.core:core:1.20.0")
+  api("androidx.lifecycle:lifecycle-runtime:2.12.0-rc01")
+}

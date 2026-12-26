@@ -1,0 +1,51 @@
+package rebuild.shell.ui.backend
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import rebuild.shell.ui.main.model.WqMainData
+
+/**
+ * UI ↔ QQ 内核（QQ 协议/业务引擎）的唯一出接口。
+ *
+ * - UI 模块（:ui）只依赖本接口，不引用 rebuild.shell.engine / cfd / fl6 等内核类。
+ * - 独立 UI dev 包（无内核）：DemoBackend（合成示例数据，可交互）。
+ * - 整合包（原版 APK + 注入壳 dex）：EngineBackend（反射 EngineBridge；主界面数据待 M2-2 接 cfd）。
+ * - 后续登录态、会话数据、发送消息等全部从这里扩接口；UI 不感知内核是否在位。
+ */
+interface WqBackend {
+    /** 内核类是否可加载（M1-A 锚点探测；dev 包恒 false）。 */
+    fun classExists(fqcn: String): Boolean
+
+    /** 主界面数据流（M2）。demo = 本地示例状态；engine 后续由 cfd/mgd 的 StateFlow 派生。 */
+    val main: StateFlow<WqMainData>
+
+    // —— 预留内核动作（M2-2 才接实现；demo 在本地模拟）——
+    /** 刷新主界面数据。 */
+    fun refreshMain() {}
+    /** 置顶 / 取消置顶会话。 */
+    fun toggleChatPinned(chatId: String) {}
+    /** 免打扰 / 取消免打扰会话（M2-2）。 */
+    fun toggleChatMuted(chatId: String) {}
+    /** 单个会话未读清零（M2-2：进入会话 / 长按「标为已读」）。 */
+    fun markChatRead(chatId: String) {}
+    /** 全部会话未读清零（M2-2：聊天页头「全部已读」）。 */
+    fun markAllChatsRead() {}
+    /** 点赞 / 取消点赞一条动态。 */
+    fun toggleQzoneLike(postId: String) {}
+    /** 发送一条聊天消息。 */
+    fun sendChatMessage(chatId: String, text: String) {}
+    /** 通知中心（M2-4）：单条通知标已读。 */
+    fun markNoticeRead(id: String) {}
+    /** 通知中心（M2-4）：全部通知标已读。 */
+    fun markAllNoticesRead() {}
+    /** 通知中心（M2-4）：处理待处理通知（同意/拒绝申请）。 */
+    fun handleNotice(id: String, accept: Boolean) {}
+    /** 添加好友（M2-4）：向候选账号发送好友申请（Demo 本地模拟）。 */
+    fun sendFriendRequest(candidateId: String) {}
+}
+
+/** 无内核时的空实现。 */
+object NoopBackend : WqBackend {
+    override fun classExists(fqcn: String): Boolean = false
+    override val main: StateFlow<WqMainData> = MutableStateFlow(WqMainData.Empty)
+}

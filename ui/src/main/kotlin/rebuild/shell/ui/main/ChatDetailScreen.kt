@@ -1,0 +1,264 @@
+package rebuild.shell.ui.main
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import rebuild.shell.ui.icons.WqIcons
+import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.model.ChatKind
+import rebuild.shell.ui.main.model.WqChatMessage
+import rebuild.shell.ui.main.model.WqChatSummary
+import kotlin.math.abs
+
+/**
+ * 聊天详情（M2-5）：
+ * 顶栏 + 消息/空态 在 ScalingLazyColumn 内滚动；底栏固定贴底（表情 / 按住录音 / 打开输入页面，仿原版 pf1.h）。
+ * 输入/表情是聊天页内的二级全屏面板（ChatComposer.kt），返回逐层回聊天页。
+ */
+@Composable
+fun ChatDetailScreen(
+    chat: WqChatSummary,
+    messages: List<WqChatMessage>,
+    onSend: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    var pane by remember { mutableStateOf<ChatPane?>(null) }
+    var recordingNow by remember { mutableStateOf(false) }
+    var collapsed by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val collapseThreshold = with(density) { 16.dp.toPx() }
+    val recordingNowState = rememberUpdatedState(recordingNow)
+
+    // 二级面板打开时拦截返回 → 回聊天页；否则交给上级（MainScreen 详情返回）。
+    BackHandler(enabled = pane != null) { pane = null }
+
+    // 有新消息时滚到最底部（最后一条消息 index = messages.size；空会话不滚）。
+    val lastMessageId = messages.lastOrNull()?.id
+    LaunchedEffect(lastMessageId, messages.size, pane) {
+        if (pane == null && messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.size)
+        }
+    }
+
+    // 原版 ka1 + ia1 底栏滚动收起状态机（原版列表 reverseLayout：index==0=最新/底部）：
+    //  - 可见最后一项 == 最后一项（到最新/底部）→ 展开并清零；非滚动 → 清零（保持状态）；index 变化 → 不累计
+    //  - lastScrolledBackward（向下拖/回看更早）累计 ≥16dp → 收起
+    //  - 反向（向上拖/看更新）累计 ≥16dp → 展开
+    LaunchedEffect(listState, collapseThreshold) {
+        var lastIndex = -1
+        var lastOffset = 0
+        var collapseAcc = 0f
+        var expandAcc = 0f
+        snapshotFlow {
+            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+            Triple(info?.index ?: 0, info?.offset ?: 0, listState.isScrollInProgress)
+        }.collect { (idx, off, scrolling) ->
+            val delta = off - lastOffset
+            val sameIndex = idx == lastIndex
+            lastIndex = idx
+            lastOffset = off
+            val li = listState.layoutInfo
+            val atLatest = li.totalItemsCount > 0 &&
+                li.visibleItemsInfo.lastOrNull()?.index == li.totalItemsCount - 1
+            if (recordingNowState.value) {
+                collapseAcc = 0f
+                expandAcc = 0f
+                return@collect
+            }
+            if (atLatest) {
+                collapsed = false
+                collapseAcc = 0f
+                expandAcc = 0f
+                return@collect
+            }
+            if (!scrolling) {
+                collapseAcc = 0f
+                expandAcc = 0f
+                return@collect
+            }
+            if (!sameIndex) return@collect
+            if (listState.lastScrolledBackward) {
+                collapseAcc += abs(delta)
+                expandAcc = 0f
+            } else {
+                expandAcc += abs(delta)
+                collapseAcc = 0f
+            }
+            if (!collapsed && collapseAcc >= collapseThreshold) {
+                collapsed = true
+            } else if (collapsed && expandAcc >= collapseThreshold) {
+                collapsed = false
+            }
+        }
+    }
+
+    // 原版 ka1：chat_bottom_bar_collapse（spring(0.5f, 400f)）
+    val collapse by animateFloatAsState(
+        targetValue = if (collapsed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 400f),
+        label = "chat_bottom_bar_collapse",
+    )
+
+    Box(Modifier.fillMaxSize()) {
+        if (pane == null) {
+            ScalingLazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 72.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                autoCentering = null, // 同主界面：顶部对齐（页头/空态在上，底栏固定贴底）
+            ) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        WqBackButton(onBack)
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                chat.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = cs.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                if (chat.kind == ChatKind.Group) "群聊" else "好友",
+                                color = cs.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyExtraSmall,
+                            )
+                        }
+                    }
+                }
+                if (messages.isEmpty()) {
+                    item { ChatEmptyState() }
+                }
+                items(messages, key = { it.id }) { m -> MessageBubble(m) }
+            }
+
+            // 底栏（M2-5）：固定贴底，不随消息列表滚动；按住麦克风会展开并显示音量波形。
+            ChatComposerBar(
+                onEmoji = { pane = ChatPane.Emoji },
+                onInput = { pane = ChatPane.Input },
+                onVoiceDemo = { onSend("[语音消息]（演示）") },
+                onRecordingChange = { active ->
+                    recordingNow = active
+                    if (active) collapsed = false
+                },
+                collapse = collapse,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+            )
+        } else {
+            when (pane) {
+                ChatPane.Emoji -> ChatEmojiPane(onSend = onSend, onBack = { pane = null })
+                ChatPane.Input -> ChatInputPane(onSend = onSend, onBack = { pane = null })
+                null -> Unit
+            }
+        }
+    }
+}
+
+/** 空会话提示（原版 us1「暂无消息 / 发条消息，和大家打个招呼吧」）+ Pixel Watch 同款小奖杯。 */
+@Composable
+private fun ChatEmptyState() {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "暂无消息",
+            color = cs.onSurface,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "发条消息，和大家打个招呼吧",
+            color = cs.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 160.dp),
+        )
+        Spacer(Modifier.height(10.dp))
+        Icon(
+            WqIcons.Trophy,
+            contentDescription = null,
+            tint = cs.primary,
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun MessageBubble(m: WqChatMessage) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (m.fromMe) Arrangement.End else Arrangement.Start,
+    ) {
+        Column(horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start) {
+            if (!m.fromMe) {
+                Text(
+                    m.senderName,
+                    color = cs.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyExtraSmall,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 1.dp),
+                )
+            }
+            Box(
+                modifier = Modifier.widthIn(max = 170.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (m.fromMe) cs.primaryContainer else cs.surfaceContainerHigh)
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    m.text,
+                    color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Text(
+                m.timeLabel,
+                color = cs.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyExtraSmall,
+                modifier = Modifier.padding(top = 1.dp, start = 4.dp, end = 4.dp),
+            )
+        }
+    }
+}
