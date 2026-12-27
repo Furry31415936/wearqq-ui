@@ -2,6 +2,9 @@
 
 # WearQQ UI
 
+> [!NOTE]
+> **AI assistance**: AI was used in building this project (code, documentation and testing). If you prefer not to use AI-assisted projects, you are free not to use it.
+
 > A standalone Wear OS chat / social client UI kit built with Kotlin, Jetpack Compose for Wear OS and Wear Material 3 Expressive.
 
 <p align="center">

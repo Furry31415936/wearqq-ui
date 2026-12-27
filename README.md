@@ -2,6 +2,9 @@
 
 # WearQQ UI
 
+> [!NOTE]
+> **AI 参与说明**：本项目在代码编写、文档撰写与测试过程中使用了 AI 辅助。如果你介意由 AI 参与的项目，可以选择不使用。
+
 > 一个独立的 Wear OS 聊天/社交客户端 UI 套件 —— Kotlin + Jetpack Compose for Wear OS + Wear Material 3 Expressive。
 
 <p align="center">
