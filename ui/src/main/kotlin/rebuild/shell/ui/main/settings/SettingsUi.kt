@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -114,14 +115,18 @@ fun SettingsScaffold(
     }
 }
 
-/** 分组标题（原版 s5b.s：primary 色 titleSmall）。 */
+/**
+ * 分组标题（原版 j66.b）：TitleSmall、OnSurface、最小高 48dp、内边距 14/16/14/8。
+ * 用于外观主题「强调色 / 聊天背景」与聊天设置「超级表情」等分组。
+ */
 @Composable
 fun SettingsSectionHeader(title: String) {
     Text(
         title,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.onSurface,
         style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 1.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 8.dp),
     )
 }
 
@@ -226,7 +231,10 @@ private fun WqSwitchVisual(checked: Boolean, enabled: Boolean) {
     }
 }
 
-/** 滑块行（原版 s5b.q）：图标 + 标题 + 当前值 + Wear M3 Slider。 */
+/**
+ * 滑块行（原版 s5b.q / w71.f）：18dp 圆角卡片、12dp 内边距、10dp 行间距、
+ * 22dp 图标、TitleSmall 标题、LabelSmall Primary 数值 + Wear M3 Slider。
+ */
 @Composable
 fun SettingSliderRow(
     icon: ImageVector?,
@@ -241,22 +249,27 @@ fun SettingSliderRow(
     val cs = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f)
-            .clip(MaterialTheme.shapes.large)
+            .clip(RoundedCornerShape(18.dp))
             .background(cs.surfaceContainer)
-            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
+            .padding(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = cs.onSurface, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(8.dp))
+                Icon(icon, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(22.dp))
             }
             Text(
                 title,
                 color = cs.onSurface,
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Text(valueLabel, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
+            Text(valueLabel, color = cs.primary, style = MaterialTheme.typography.labelSmall)
         }
         Slider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),

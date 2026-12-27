@@ -17,7 +17,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
@@ -49,6 +51,9 @@ fun WqOptionRow(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     subtitleColor: Color = contentColor.copy(alpha = 0.8f),
+    titleStyle: TextStyle = MaterialTheme.typography.titleMedium,
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodyExtraSmall,
+    verticalPadding: Dp = 6.dp,
     enabled: Boolean = true,
 ) {
     Row(
@@ -57,7 +62,7 @@ fun WqOptionRow(
             .background(containerColor)
             .then(modifier)
             .heightIn(min = 52.dp)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) {
@@ -77,7 +82,7 @@ fun WqOptionRow(
             Text(
                 title,
                 color = contentColor,
-                style = MaterialTheme.typography.titleMedium,
+                style = titleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -85,7 +90,7 @@ fun WqOptionRow(
                 Text(
                     subtitle,
                     color = subtitleColor,
-                    style = MaterialTheme.typography.bodyExtraSmall,
+                    style = subtitleStyle,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )

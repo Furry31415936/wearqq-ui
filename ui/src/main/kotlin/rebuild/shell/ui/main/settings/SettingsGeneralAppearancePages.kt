@@ -2,15 +2,19 @@ package rebuild.shell.ui.main.settings
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
@@ -30,6 +41,12 @@ import rebuild.shell.ui.main.components.WqOptionRow
 import kotlin.math.roundToInt
 
 private val MicGainOptions = listOf("关闭", "轻度 ×1.5", "中度 ×2.0", "强力 ×3.0")
+private val AccentPresetColors = listOf(
+    "#9ECAFF", "#BBC3FF", "#D0BCFF",
+    "#E8B9C8", "#FFB0CE", "#FFB4AB",
+    "#FFB77D", "#E9C349", "#C0CC7A",
+    "#9CD67D", "#7ED8C6", "#4FD8EB",
+)
 
 private fun micGainLabel(level: Int): String = MicGainOptions.getOrElse(level) { MicGainOptions[0] }
 
@@ -102,94 +119,112 @@ fun GeneralSettingsPage(onBack: () -> Unit) {
     }
 }
 
-/** 外观主题（原版 o50.a）：主题色预览 + 自定义颜色 + 聊天背景三项（背景为外壳）。 */
+/**
+ * 外观主题（原版 o50.a）：强调色分组（跟随系统单选行 + 12 色预设网格 + 自定义颜色输入/应用）
+ * + 聊天背景分组（选择/清除背景 + 变暗滑块）。背景选择仍为外壳 no-op。
+ */
 @Composable
 fun AppearanceSettingsPage(onBack: () -> Unit) {
     val state = LocalWqSettings.current
     val s = state.settings
     val cs = MaterialTheme.colorScheme
-    val customArgb = s.themeColorHex?.let { parseWqHexColor(it) }
-    var editingColor by remember { mutableStateOf(false) }
-    var colorInput by remember { mutableStateOf(s.themeColorHex ?: "") }
-    val inputArgb = parseWqHexColor(colorInput)
+    val isSystemAccent = s.themeColorHex.isNullOrBlank()
+    // 原版：输入框状态以当前强调色为 key（选择系统/预设/应用后重置为当前色）；输入本身不实时生效。
+    var colorInput by remember(s.themeColorHex) { mutableStateOf(s.themeColorHex ?: "") }
+    val normalizedInput = normalizeWqHexColor(colorInput)
     val inputBlank = colorInput.trim().isEmpty()
-    val hint = if (!inputBlank && inputArgb == null) "请输入 6 位十六进制颜色" else "例如 #4FC3F7"
+    val hint = if (inputBlank || normalizedInput != null) "例如 #4FC3F7" else "请输入 6 位十六进制颜色"
 
     SettingsScaffold("外观主题", onBack) {
-        item(key = "theme_preview") {
-            SettingRowBasePublic(
-                icon = WqIcons.Palette,
-                title = if (customArgb != null) "已启用自定义主题色" else "当前使用",
-                subtitle = if (customArgb != null) "主题色 ${s.themeColorHex}" else "主题色 跟随系统动态取色 / 默认",
-                leading = {
+        item(key = "accent_header") { SettingsSectionHeader("强调色") }
+        item(key = "system_accent") {
+            val container = if (isSystemAccent) cs.primaryContainer else cs.surfaceContainer
+            val content = if (isSystemAccent) cs.onPrimaryContainer else cs.onSurface
+            WqOptionRow(
+                title = "跟随系统强调色",
+                modifier = Modifier.selectable(
+                    selected = isSystemAccent,
+                    role = Role.RadioButton,
+                    onClick = { state.update { it.copy(themeColorHex = null) } },
+                ),
+                icon = WqIcons.PaletteFilled,
+                subtitle = if (isSystemAccent) "当前使用" else "已启用自定义主题色",
+                trailing = {
                     Box(
-                        Modifier.padding(end = 2.dp).size(28.dp).clip(RoundedCornerShape(50))
-                            .background(if (customArgb != null) Color(customArgb) else cs.primary),
-                    )
+                        modifier = Modifier.size(width = 32.dp, height = 24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        WqRadioMark(selected = isSystemAccent, color = if (isSystemAccent) content else cs.outline)
+                    }
                 },
+                containerColor = container,
+                contentColor = content,
+                subtitleColor = content,
+                titleStyle = MaterialTheme.typography.labelMedium.copy(lineHeight = 22.sp),
+                subtitleStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 20.sp),
+                verticalPadding = 8.dp,
             )
         }
-        item(key = "apply_color") {
-            SettingActionRow(
-                icon = WqIcons.Colorize,
-                title = "应用自定义颜色",
-                subtitle = hint,
-                selected = customArgb != null,
-            ) { editingColor = !editingColor }
-        }
-        if (editingColor) {
-            item(key = "color_editor") {
-                Column(Modifier.fillMaxWidth()) {
-                    SettingTextField(
-                        label = "输入自定义颜色",
-                        value = colorInput,
-                        onValueChange = { raw ->
-                            colorInput = raw
-                            val parsed = parseWqHexColor(raw)
-                            when {
-                                parsed != null -> {
-                                    val hex = String.format("#%06X", parsed and 0xFFFFFF)
-                                    state.update { it.copy(themeColorHex = hex) }
-                                }
-                                raw.trim().isEmpty() -> state.update { it.copy(themeColorHex = null) }
-                            }
-                        },
-                        icon = WqIcons.Edit,
-                        placeholder = "例如 #4FC3F7",
-                        singleLine = true,
-                    )
-                    if (!inputBlank && inputArgb == null) {
-                        Text(
-                            "请输入 6 位十六进制颜色",
-                            color = cs.error,
-                            style = MaterialTheme.typography.bodyExtraSmall,
-                            modifier = Modifier.padding(start = 4.dp, top = 2.dp),
+        // 原版 qbc.f8237a：12 个预设强调色，按 3 列分块（每块一个列表项，配合 4dp 项间距）。
+        AccentPresetColors.chunked(3).forEachIndexed { rowIndex, rowColors ->
+            item(key = "accent_presets_$rowIndex") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    rowColors.forEach { color ->
+                        AccentSwatch(
+                            color = color,
+                            selected = s.themeColorHex?.trim()?.equals(color, ignoreCase = true) == true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { state.update { it.copy(themeColorHex = color) } },
                         )
                     }
                 }
             }
         }
-        item(key = "bg_pick") {
+        item(key = "custom_accent_input") {
+            SettingTextField(
+                label = "输入自定义颜色",
+                value = colorInput,
+                onValueChange = { raw -> colorInput = raw.take(7) },
+                singleLine = true,
+            )
+        }
+        item(key = "apply_custom_accent") {
             SettingActionRow(
-                icon = WqIcons.Wallpaper,
+                icon = WqIcons.PaletteFilled,
+                title = "应用自定义颜色",
+                subtitle = hint,
+                selected = normalizedInput != null,
+            ) {
+                normalizedInput?.let { hex -> state.update { it.copy(themeColorHex = hex) } }
+            }
+        }
+        item(key = "background_header") { SettingsSectionHeader("聊天背景") }
+        item(key = "pick_chat_background") {
+            SettingActionRow(
+                icon = WqIcons.ImageFilled,
                 title = "选择背景图片",
                 subtitle = if (s.chatBackgroundSet) "已设置，重新选择将替换当前图片" else "未设置，使用默认背景",
             ) {
                 // 外壳：我方聊天页暂不支持背景图片，不触发系统选图。
             }
         }
-        item(key = "bg_clear") {
-            SettingActionRow(
-                icon = WqIcons.Delete,
-                title = "清除背景图片",
-                subtitle = "恢复默认聊天背景",
-            ) {
-                state.update { it.copy(chatBackgroundSet = false) }
+        if (s.chatBackgroundSet) {
+            item(key = "clear_chat_background") {
+                SettingActionRow(
+                    icon = WqIcons.DeleteFilled,
+                    title = "清除背景图片",
+                    subtitle = "恢复默认聊天背景",
+                ) {
+                    state.update { it.copy(chatBackgroundSet = false) }
+                }
             }
         }
-        item(key = "bg_darken") {
+        item(key = "chat_background_darken") {
             SettingSliderRow(
-                icon = WqIcons.BrightnessMedium,
+                icon = WqIcons.ImageFilled,
                 title = "背景变暗程度",
                 valueLabel = "${(s.chatBackgroundDarken * 100).roundToInt()}%",
                 value = s.chatBackgroundDarken,
@@ -199,27 +234,65 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
                 state.update { it.copy(chatBackgroundDarken = v) }
             }
         }
+        item(key = "bottom_spacing") { Spacer(Modifier.height(20.dp)) }
     }
 }
 
-/** 外观预览卡（原版 b9c/yma 预览块）：与设置行同度量（p11.b 52dp/26dp 胶囊），左侧可插入色板圆点。 */
+/**
+ * 单选指示（原版 uh9.c / Wear 单选 20dp）：外环 20dp、环宽 2dp、选中内点 10dp。
+ * 放在原版 32×24dp 尾部盒内；行本身 selectable 负责交互与语义。
+ */
 @Composable
-private fun SettingRowBasePublic(
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
-    title: String,
-    subtitle: String?,
-    leading: @Composable (() -> Unit)? = null,
+private fun WqRadioMark(selected: Boolean, color: Color) {
+    Canvas(Modifier.size(20.dp).clearAndSetSemantics {}) {
+        val stroke = 2.dp.toPx()
+        val outerRadius = size.minDimension / 2f - stroke / 2f
+        drawCircle(color = color, radius = outerRadius, style = Stroke(width = stroke))
+        if (selected) {
+            drawCircle(color = color, radius = 5.dp.toPx())
+        }
+    }
+}
+
+/**
+ * 预设强调色块（原版 o50.a 色块）：52dp 高；未选中 50% 胶囊；
+ * 选中 18dp 圆角 + 2dp OnSurface 描边 + 对比色 Check（24dp）。
+ */
+@Composable
+private fun AccentSwatch(
+    color: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    WqOptionRow(
-        title = title,
-        icon = icon,
-        subtitle = subtitle,
-        leading = leading,
-        containerColor = cs.surfaceContainer,
-        contentColor = cs.onSurface,
-        subtitleColor = cs.onSurfaceVariant,
-    )
+    val argb = parseWqHexColor(color)
+    val fill = argb?.let { Color(it) } ?: Color.Transparent
+    val shape = if (selected) RoundedCornerShape(18.dp) else RoundedCornerShape(50)
+    Box(
+        modifier = modifier.height(52.dp).clip(shape).background(fill)
+            .then(if (selected) Modifier.border(2.dp, cs.onSurface, shape) else Modifier)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = "主题色 $color" },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            val tint = when {
+                argb == null -> Color.White
+                accentLuminance(argb) > 0.5f -> Color.Black
+                else -> Color.White
+            }
+            Icon(WqIcons.Check, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/** 原版色块对勾对比色算法：sRGB 分量加权（0.2126R + 0.7152G + 0.0722B）> 0.5 → 黑，否则白。 */
+private fun accentLuminance(argb: Int): Float {
+    val r = ((argb shr 16) and 0xFF) / 255f
+    val g = ((argb shr 8) and 0xFF) / 255f
+    val b = (argb and 0xFF) / 255f
+    return 0.2126f * r + 0.7152f * g + 0.0722f * b
 }
 
 /** 保活设置（原版 s5b.m）：三项外壳；无障碍行尝试跳系统无障碍设置。 */

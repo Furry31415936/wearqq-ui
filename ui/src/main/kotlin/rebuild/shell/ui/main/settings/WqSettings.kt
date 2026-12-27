@@ -110,12 +110,21 @@ data class WqSettings(
 
 private const val WQ_SETTINGS_PREFS = "wq_ui_settings"
 
-/** 6 位十六进制颜色（可带 #）→ 解析为 0xFFRRGGBB；非法返回 null。 */
-fun parseWqHexColor(text: String): Int? {
-    val s = text.trim().removePrefix("#")
+/**
+ * 原版 qbc.a 语义：trim、去前缀 #、移除全部空白、转大写；必须为 6 位 [0-9A-F]，
+ * 返回规范化的 `#RRGGBB`，否则 null。
+ */
+fun normalizeWqHexColor(text: String): String? {
+    val s = text.trim().removePrefix("#").filterNot { it.isWhitespace() }.uppercase()
     if (s.length != 6) return null
-    if (!s.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
-    return 0xFF000000.toInt() or s.toLong(16).toInt()
+    if (!s.all { it in '0'..'9' || it in 'A'..'F' }) return null
+    return "#$s"
+}
+
+/** 6 位十六进制颜色（可带 # / 空白）→ 解析为 0xFFRRGGBB；非法返回 null。 */
+fun parseWqHexColor(text: String): Int? {
+    val hex = normalizeWqHexColor(text) ?: return null
+    return 0xFF000000.toInt() or hex.substring(1).toLong(16).toInt()
 }
 
 @Stable
