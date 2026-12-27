@@ -76,6 +76,8 @@
 - Gradle 9.9.4（仓库带 `./gradlew`，首次会自动下载）；
 - Android SDK Platform **API 37.2**（`compileSdk = 37.2`，AGP 9.5.3；Android Studio 需能识别该平台）；
 - 设备/模拟器：Wear OS（minSdk 26 / targetSdk 37）
+  - 最低支持 Android 8.0（API 26），对应 Wear OS 2.x（基于 Android 8.1 / API 27）及以上；Wear OS 1.x（Android 7.1 / API 25）不支持。Material You 动态取色需 Android 15+（API 35+）且表盘开启动态色，低版本自动回退到内置浅/深色板。
+  - 同时打包 32 位与 64 位 ABI：`arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86`。实际验证环境为 Wear OS 7.1 AVD（API 37.2，x86_64）；尚未在 Wear OS 2.x（API 27 左右）设备/模拟器上实测。
 
 **命令**
 

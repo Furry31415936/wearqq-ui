@@ -58,6 +58,8 @@ This is the **standalone UI part** rebuilt by re-creating WearQQ Next (a third-p
 - Gradle 9.9.4 (the `./gradlew` wrapper downloads it);
 - Android SDK Platform **API 37.2** (`compileSdk = 37.2`, AGP 9.5.3);
 - Device/emulator: Wear OS (minSdk 26 / targetSdk 37)
+  - Minimum Android 8.0 (API 26): installable on Wear OS 2.x (based on Android 8.1 / API 27) and later; Wear OS 1.x (Android 7.1 / API 25) is not supported. Material You dynamic colour requires Android 15+ (API 35+) with dynamic colour enabled on the watch face; older versions fall back to the built-in light/dark palettes.
+  - Ships both 32-bit and 64-bit ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. Verified on a Wear OS 7.1 AVD (API 37.2, x86_64); not yet tested on a Wear OS 2.x (around API 27) device/emulator.
 
 ```bash
 ./gradlew :demo:assembleDebug
