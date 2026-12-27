@@ -13,21 +13,27 @@
   <img src="docs/screenshots/chat-detail.png" width="150" alt="chat detail" />
   <img src="docs/screenshots/chat-empty.png" width="150" alt="empty chat" />
   <img src="docs/screenshots/emoji.png" width="150" alt="emoji panel" />
+  <img src="docs/screenshots/appearance.png" width="150" alt="appearance" />
+  <img src="docs/screenshots/appearance-dark.png" width="150" alt="appearance dark" />
 </p>
 
 ## What is this
 
 This is the **standalone UI part** rebuilt by re-creating WearQQ Next (a third-party QQ client for Wear OS), with some changes made while recreating the UI: a self-contained, reusable UI kit for circular smartwatches — chat & social screens built with Kotlin and Jetpack Compose for Wear OS.
 
-- **Pure UI**: no QQ engine, protocol, account or network logic; no original APK code or assets. Every screen is our own Compose code, and every piece of demo data is synthetic (`DemoBackend`).
+- **Pure UI**: no QQ engine, protocol, account or network logic; no original APK code or assets (the only exception is the original app launcher icon, included so the launcher icon matches the original). Every screen is our own Compose code, and every piece of demo data is synthetic (`DemoBackend`).
 - **One interface to the world**: the UI only talks to `WqBackend` (`StateFlow<WqMainData>` plus action methods). The bundled `demo` module runs offline with `DemoBackend`; implement your own backend to feed real data.
 - **Made for small round screens**: 456×456, Wear Material You dynamic color, Wear M3 Expressive motion.
-- **Differences & improvements vs. the original**: see [docs/vs-original.en.md](docs/vs-original.en.md) (Material You dynamic colour, Roboto Flex, Material Symbols Outlined, the empty-state trophy, our own components, and what is not yet implemented / demo boundaries).
+- **Differences & improvements vs. the original**: see [docs/vs-original.en.md](docs/vs-original.en.md) (Material You dynamic colour, Roboto Flex, Material Symbols Outlined, the empty-state trophy, the **new dark-mode switch**, the original launcher icon, our own components, and what is not yet implemented / demo boundaries).
+
+## Download
+
+The signed demo APK (package `rebuild.shell.demo`) is published on GitHub Releases: <https://github.com/Furry31415936/wearqq-ui/releases> (latest **v0.3.0**). Each release lists the package, version, ABIs, signing certificate and SHA-256.
 
 ## Features
 
 - **Four main tabs**: Chats / Contacts & Groups / Qzone / Me — `HorizontalPager` with a header that scrolls & scales, pill buttons, unread badges, page dots.
-- **Chat list**: pin, mute, mark-all-read, long-press menu, notification capsule, unread badges.
+- **Chat list**: pin, mute, mark-all-read, full-screen long-press action page (pin / mute / mark read / cancel), notification capsule, unread badges.
 - **Chat screen**:
   - Left/right message bubbles, auto-scroll to the newest message, long histories scroll.
   - Empty state: `暂无消息` / `发条消息，和大家打个招呼吧` + a little trophy (the Pixel Watch "You're all caught up!" trophy gag; Material Symbols `trophy`).
@@ -36,15 +42,17 @@ This is the **standalone UI part** rebuilt by re-creating WearQQ Next (a third-p
   - **Collapse on scroll**: dragging down into history by 16dp slides the bar down by its own height, scales it to 0.8 and fades it out; scrolling toward the newest (or reaching the latest message) brings it back; it stays visible while the newest message is visible.
   - Emoji panel (4×4, tap to send) and input page (`ImeAction.Send` + send button, auto-focused).
 - **Notifications / Add friend**: friend & group notices, mark read, accept/decline; bump demo, search-add, create-group demo (all UI-only).
-- **Contacts & groups**, **Qzone** feed / likes / post detail, **Me** profile / settings / statements & licenses, and a **pre-login onboarding** flow (welcome, signal demo, screen-fit, privacy / non-commercial statement / disclaimer, QR placeholder).
-- **Theme**: single `Wear MaterialTheme`; Wear `dynamicColorScheme()` when available (API 35+ with watch dynamic color enabled), otherwise built-in light/dark schemes (MCU seed `#4285F4`); Roboto Flex (`assets/fonts`); `MotionScheme.expressive()`.
-- **Icons**: Material Symbols outlined as inline `ImageVector`s (no resource IDs) + a hand-drawn QQ logo, 30 icons total.
+- **Contacts & groups**; **Qzone** with the three header options 「发布动态」/「我的动态」/「动态消息」, feed, text-only posting demo, likes, post detail, user space and Qzone notices (reply is a stub); **Me** profile / settings / statements & licenses; and a **pre-login onboarding** flow (welcome, signal demo, screen-fit, privacy / non-commercial statement / disclaimer, QR placeholder).
+- **Settings**: 17 pages rebuilt from the original 1.8.7 settings sub-graph (home's 10 rows + General / Appearance / Keep-alive / Notifications / Chat / Display & scale / AI features / Groups / Storage / Developer / Miao assistant + scope); persisted in `wq_ui_settings`. Really effective: haptic feedback, keep screen on, block back button (with confirmation), return to chats on back, custom accent color, swap input/voice buttons, hide chat voice button, UI scale, chat bottom-bar offset, chat text size, group avatars, merge consecutive message headers, etc.; the rest are operable persistent shells.
+- **Appearance**: reproduces the original `o50.a` accent section (「跟随系统强调色」 radio row, 12-color 3-column pill swatches with an 18dp rounded + 2dp outline + check selected state, always-visible custom color input and 「应用自定义颜色」 row) and chat background section (pick/clear background, darken slider); adds a **dark-mode switch** not present in the original (follow system by default, or force dark/light, persisted).
+- **Theme**: single `Wear MaterialTheme`; Wear `dynamicColorScheme()` when available (API 35+ with watch dynamic color enabled), otherwise built-in light/dark schemes (MCU seed `#4285F4`); the Appearance dark-mode switch forces dark/light explicitly (falling back to the built-in palette when the dynamic scheme's light/dark differs; a custom accent still applies); Roboto Flex (`assets/fonts`); `MotionScheme.expressive()`.
+- **Icons & launcher icon**: Material Symbols outlined as inline `ImageVector`s (no resource IDs) + Material Symbols Filled on the Appearance page (Palette / Image / Delete) + `DarkMode` + a hand-drawn QQ logo (`WqIcons.QqLogo`); the **app launcher icon uses the original QQ penguin adaptive icon** (`ui/src/main/res/mipmap-*`, taken from the original APK — see [THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md)).
 
 ## Repository layout
 
 ```
 .
-├─ ui/      :ui   Android library — all UI sources (rebuild.shell.ui.*)
+├─ ui/      :ui   Android library — all UI sources (rebuild.shell.ui.*) + launcher icon resources (src/main/res/mipmap-*)
 ├─ demo/    :demo Demo app (applicationId rebuild.shell.demo, assets: Roboto Flex, statement texts)
 ├─ docs/screenshots/
 └─ gradlew, settings.gradle.kts, build.gradle.kts
@@ -65,6 +73,9 @@ This is the **standalone UI part** rebuilt by re-creating WearQQ Next (a third-p
 ./gradlew :demo:assembleDebug
 # -> demo/build/outputs/apk/debug/demo-debug.apk
 adb install -r demo/build/outputs/apk/debug/demo-debug.apk
+
+./gradlew :demo:assembleRelease
+# -> demo/build/outputs/apk/release/demo-release-unsigned.apk (zipalign + apksigner before distribution)
 ```
 
 Or open the repository root in Android Studio and run the `demo` configuration.
@@ -86,7 +97,7 @@ Networking, accounts, recording and Bluetooth are out of scope for this reposito
 - Demo data is synthetic; the QR code is a placeholder; voice is a synthetic-waveform demo (no recording permission, no real recording); emoji are sent as text; bump / create-group are UI-only demos.
 - `demo/src/main/assets/wq/*.txt` are the on-screen texts for the non-commercial statement / disclaimer / CN Wear Overlay license (kept from the upstream app; rights belong to their author); `RobotoFlex.ttf` is from Google Fonts (OFL-1.1, `OFL.txt` included). See [THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md).
 - A personal, non-commercial UI recreation. Not affiliated with Tencent QQ or the original WearQQ author; no QQ protocol/account capability is provided.
-- **Not included**: QQ engine/protocol, original APK, original image assets, real user data.
+- **Not included**: QQ engine/protocol, original APK, original image assets (the only exception is the original app launcher icon in `ui/src/main/res/mipmap-*`, see [THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md)), real user data.
 
 ## License
 
