@@ -27,6 +27,8 @@ data class WqSettings(
     val returnToChatsOnBack: Boolean = false,
     // ── 外观主题（原版 o50）──
     val themeColorHex: String? = null,
+    // 新增（原版没有）：深色模式开关。null=跟随系统，true=强制深色，false=强制浅色。
+    val darkModeOverride: Boolean? = null,
     val chatBackgroundSet: Boolean = false,
     val chatBackgroundDarken: Float = 0f,
     // ── 保活设置（原版 s5b.m）──
@@ -150,6 +152,8 @@ class WqSettingsState internal constructor(
         e.putBoolean("setting_return_to_chats_on_back", s.returnToChatsOnBack)
         val hex = s.themeColorHex
         if (hex == null) e.remove("setting_theme_color") else e.putString("setting_theme_color", hex)
+        if (s.darkModeOverride == null) e.remove("wq_dark_mode_override")
+        else e.putBoolean("wq_dark_mode_override", s.darkModeOverride)
         e.putBoolean("wq_chat_background_set", s.chatBackgroundSet)
         e.putFloat("wq_chat_background_darken", s.chatBackgroundDarken)
         e.putBoolean("setting_background_message_service", s.backgroundMessageServiceEnabled)
@@ -234,6 +238,7 @@ private fun loadWqSettings(p: SharedPreferences): WqSettings {
         disableSwipeToDismiss = !p.getBoolean("setting_swipe_to_dismiss", !d.disableSwipeToDismiss),
         returnToChatsOnBack = p.getBoolean("setting_return_to_chats_on_back", d.returnToChatsOnBack),
         themeColorHex = p.getString("setting_theme_color", d.themeColorHex),
+        darkModeOverride = if (p.contains("wq_dark_mode_override")) p.getBoolean("wq_dark_mode_override", false) else null,
         chatBackgroundSet = p.getBoolean("wq_chat_background_set", d.chatBackgroundSet),
         chatBackgroundDarken = p.getFloat("wq_chat_background_darken", d.chatBackgroundDarken),
         backgroundMessageServiceEnabled = p.getBoolean("setting_background_message_service", d.backgroundMessageServiceEnabled),

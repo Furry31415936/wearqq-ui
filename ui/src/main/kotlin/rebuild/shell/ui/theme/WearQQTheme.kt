@@ -26,6 +26,17 @@ fun setWqThemeColorOverride(argb: Int?) {
 }
 
 /**
+ * 「外观主题 → 深色模式」全局覆盖（原版没有的新增开关）：
+ * null=跟随系统深浅（默认），true=强制深色，false=强制浅色。
+ * 由设置状态在启动/变更时调用 [setWqDarkModeOverride]。
+ */
+private var wqDarkModeOverrideState by mutableStateOf<Boolean?>(null)
+
+fun setWqDarkModeOverride(value: Boolean?) {
+    wqDarkModeOverrideState = value
+}
+
+/**
  * 从自定义 seed 推导近似 Material You 色板：只重着色 primary/secondary 族，
  * surface/tertiary/error 等沿用当前基础色板（不走 material-color-utilities）。
  */
@@ -71,11 +82,25 @@ fun WearQQTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     // API35- / 未开启表盘动态色 → null（内部已判 SDK 与 Settings.Global）。
     val dynamic = dynamicColorScheme(context)
-    val dark = isSystemInDarkTheme()
-    val baseScheme = dynamic ?: if (dark) WqWearDarkColors else WqWearLightColors
+    val systemDark = isSystemInDarkTheme()
+    val darkOverride = wqDarkModeOverrideState
+    val dark = darkOverride ?: systemDark
+    val dynamicDark = dynamic?.background?.luminance()?.let { it < 0.5f }
+    // 默认（override=null）保持原路径：动态取色优先，否则跟随系统。
+    // 显式覆盖时仅在动态方案明暗与目标一致时采用动态方案，否则退回静态深/浅色板，
+    // 确保「深色模式」开关强制深/浅可靠（自定义强调色仍在其后覆盖）。
+    val baseScheme = when {
+        darkOverride == null -> dynamic ?: if (systemDark) WqWearDarkColors else WqWearLightColors
+        dynamic != null && dynamicDark == darkOverride -> dynamic
+        darkOverride -> WqWearDarkColors
+        else -> WqWearLightColors
+    }
     val override = wqThemeColorOverrideState
     val scheme = override?.let { deriveWqScheme(baseScheme, Color(it)) } ?: baseScheme
-    Log.i("WearShell", "THEME dynamic=${dynamic != null} dark=$dark custom=${override != null}")
+    Log.i(
+        "WearShell",
+        "THEME dynamic=${dynamic != null} dark=$dark systemDark=$systemDark darkOverride=$darkOverride custom=${override != null}",
+    )
     val typography = rememberWqTypography()
     WearMaterialTheme(
         colorScheme = scheme,

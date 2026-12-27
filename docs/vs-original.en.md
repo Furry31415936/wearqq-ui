@@ -21,28 +21,32 @@
    - Result: light / dark / watch-dynamic colours unified — a modern Wear OS + Material You look (the original uses a fixed palette).
 
 2. **Icons and font switched to Google's public resources**
-   - Icons: original uses Material Icons (Filled style, e.g. `EmojiEmotions`, `Mic`, `KeyboardTab`); this app uses **Material Symbols Outlined** (24px paths inlined as `ImageVector`s — no material-icons library or resource IDs), 30 icons; the QQ logo is a hand-drawn approximation.
+   - Icons: original uses Material Icons (Filled style, e.g. `EmojiEmotions`, `Mic`, `KeyboardTab`); this app uses **Material Symbols Outlined** (24px paths inlined as `ImageVector`s — no material-icons library or resource IDs; the Appearance page uses Filled variants like the original); the QQ logo is a hand-drawn approximation; the **app launcher icon now matches the original** (QQ penguin adaptive icon copied from the original APK, see section 3).
    - Font: original brings its own type scale; this app uses **Roboto Flex** (OFL-1.1) + Wear typography slots; Chinese falls back to system Noto.
 
-3. **A little trophy in the empty chat state** (new; not in the original)
+3. **A 「深色模式」 (dark mode) switch in Appearance** (new; not in the original)
+   - First row of 「设置 → 外观主题」 (`SettingSwitchRow`, Moon icon); defaults to `null` (follow the system light/dark mode — no change for fresh installs or upgrades); the switch reflects the effective theme and, once toggled, fixes an explicit dark/light override persisted in `wq_dark_mode_override`.
+   - Theme: `WearQQTheme` supports the explicit light/dark override; the dynamic colour scheme (`dynamicColorScheme()`) is used only when its own light/dark matches the requested mode, otherwise the app's static light/dark palette is used (a custom accent still applies), so forced modes are reliable; the pre-login `WearQQLoginTheme` stays dark as in the original.
+
+4. **A little trophy in the empty chat state** (new; not in the original)
    - The original empty state has only 「暂无消息」 + 「发条消息，和大家打个招呼吧」.
    - This app adds Material Symbols `trophy` (28dp, primary) below the subtitle — a nod to Pixel Watch's *You're all caught up!* trophy.
 
-4. **Our own Material 3 components and interactions**
+5. **Our own Material 3 components and interactions**
    - All shared components are self-written and token-based: `WqPillButton`, `WqPillTabs`, `WqTopCapsule`, `WqAvatar`, `WqPageHeader`, `WqUnreadBadge`, `WqActionRow`, `WqOptionRow`, `WqEmptyState`, …
    - Four main tabs: Wear `HorizontalPager` + `HorizontalPagerScaffold` (page dots); header and top capsule are the first list items and scale as you scroll; `autoCentering = null` top anchor + round-screen safe-area padding; switching tabs / returning from details preserves the current page and filter.
    - Chat list: long-press action page (full-screen list: pin / mute / mark read / cancel; follows the original `jn6.a`), mark-all-read, auto-read on entering a chat, unread badges, pin/mute marks.
    - Other screens: notification centre (friend/group notices, mark read, mark all read, accept/decline), add friend (bump demo / search add / create group demo), contacts & groups (list + detail), Qzone (a 「空间动态」 header with three options — Publish / My Posts / Qzone Notices — plus feed, like, detail, user space and Qzone notices), Me (profile, settings, statements & licences, logout), and the pre-login onboarding flow. All of these are local-state demos.
 
-5. **Chat details: matched to original parameters, plus a few extras**
+6. **Chat details: matched to original parameters, plus a few extras**
    - Three-pill bottom bar follows the original `pf1.f` dimensions: pill width `(W−8)/3`, 4dp gaps, 36dp horizontal padding, 16dp from the bottom, 24dp icons (measured 456px screen: pill bottom 416px ≈ original 415px).
    - Hold-to-record follows the original `pf1.h / pf1.i / pf1.j` motion: row height 48↔72dp, button height 40↔64dp, mic expands to the whole row, side buttons fade in 160ms and are disabled, `spring(0.5, 400)`, 26 waveform bars 3dp wide (height `6 + level×26`dp, zero-padded with 0.08f).
    - Collapse-on-scroll follows the original `ka1 / ia1`: dragging down into history (≥16dp) collapses the bar — slide down by its own height, scale to 0.8, fade to 0; scrolling toward the newest (≥16dp) or reaching the newest message brings it back; short chats stay expanded.
    - Extras: holding for less than **800ms** shows the Toast 「录音时间太短」 and sends nothing (matching the original `o8d / c8d` duration rule); a 4×4 emoji panel (tap to send); an input page (auto-focus, `ImeAction.Send` + send button, `doSend` reads the latest text so IME composing state cannot send stale text); auto-scroll to the newest message after sending.
 
-6. **Engineering & open-source improvements**
+7. **Engineering & open-source improvements**
    - `:ui` pure UI library + a single `WqBackend` seam (`StateFlow<WqMainData>` + action methods): zero engine dependency, pluggable into any backend; `NoopBackend` / `DemoBackend` interchangeable.
-   - `:demo` standalone demo app (`rebuild.shell.demo`) carrying only fonts and statement texts; the repository contains **no original APK, images, icons or proprietary resources**.
+   - `:demo` standalone demo app (`rebuild.shell.demo`) carrying fonts, statement texts and the app launcher icon (matching the original); the repository contains **no original APK or other original images / proprietary resources**.
    - Clean, readable Kotlin/Compose sources (unobfuscated); MIT licence; bilingual README, screenshots and third-party notices.
    - Small UI-only footprint: dev build process PSS ≈ 34MB (the engine-integrated build ≈ 483MB, for reference only).
    - Round-screen regression tooling: `round_audit.py` (text-node corners from a uiautomator dump vs R=228) + real-gesture walkthroughs (Pixel Watch 3 45mm / Wear OS 7.1 / 456×456).
@@ -55,6 +59,7 @@
 - Four-tab information architecture: Chats / Contacts & Groups / Qzone / Me, plus notifications, contacts, Qzone, settings, statements & licences.
 - Qzone header options (original 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`): centred primary 「空间动态」 + full-width pill rows — 「发布动态」 (`primary`/`onPrimary` highlight, pencil icon), 「我的动态」 (`surfaceContainer`/`onSurface`, person), 「动态消息」 (same container, bell; trailing `error`/`onError` pill badge when unread > 0, capped at 99+). The publish page copy 「发动态」「说点什么」「发表动态」, counter 「N 字」, success toast 「发表成功」, user-space title = nickname (fallback 「QQ空间」) and empty copy 「该用户还没有发布动态」, Qzone-notice empty copy 「暂无动态消息 / 空间互动会显示在这里」 and the 「该消息暂不支持回复」 toast all come from the original strings.
 - 456px round-screen dimension and safe-area conventions: 16dp bottom margin, 24dp icons, etc.
+- The **app launcher icon** matches the original: the QQ penguin adaptive icon copied byte-for-byte from the original APK (`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` `ic_launcher` / background / foreground / monochrome PNGs), active in both the dev build `rebuild.shell` and the open-source demo `rebuild.shell.demo` (`:shell` stable-ids map `mipmap/ic_launcher*` to the original 0x7f0e0000–0003).
 
 - Option-row metrics follow the original 1.8.7 `p11.b`: settings option rows, the three Qzone options, storage category/session rows and AI scope rows all use a 52dp minimum height, 26dp full pill, 14dp horizontal / 6dp vertical padding, a 24dp icon with 6dp gap and a 16sp title (`titleMedium`); the chat long-press action page follows the original `jn6.a` as a full-screen list.
 - The Appearance page replicates the original 1.8.7 `o50.a`: section headers 「强调色」/「聊天背景」 (`j66.b`: TitleSmall, OnSurface, 48dp minimum height, 14/16/14/8 padding); the 「跟随系统强调色」 radio row (26dp pill, 52dp minimum height, 14/8dp padding, 24dp Filled Palette icon, 15sp/500 title + 12sp/500 subtitle, 20dp radio at the end (2dp ring + 10dp dot); checked `primaryContainer/onPrimaryContainer`, unchecked `surfaceContainer/onSurface`; tapping clears the custom accent); 12 preset accent swatches (`qbc.f8237a`: 3 columns × 4 rows, 52dp high, 4dp gaps; 50% pill when unselected; 18dp corner + 2dp OnSurface border + 24dp black/white contrast check when selected; semantics `contentDescription = "主题色 #RRGGBB"`); the always-visible 「输入自定义颜色」 field (no icon/placeholder, max 7 characters, no live apply); the 「应用自定义颜色」 row (Filled Palette icon, highlighted while the input is valid, subtitle switching between 「例如 #4FC3F7」 and 「请输入 6 位十六进制颜色」, applies only on tap and normalises to `#RRGGBB`); the chat background section (pick background Filled Image, clear background Filled Delete shown **only when a background is set**, background darken slider with 22dp Filled Image / 18dp rounded card / 12dp padding / TitleSmall title / LabelSmall primary value); a 20dp spacer at the end; the shared `SettingsSectionHeader` and `SettingSliderRow` were aligned to the original as well. The Appearance page uses Material Symbols Filled icons to match the original Filled Palette/Image/Delete.

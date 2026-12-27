@@ -36,6 +36,7 @@ import rebuild.shell.ui.main.settings.LocalWqSettings
 import rebuild.shell.ui.main.settings.parseWqHexColor
 import rebuild.shell.ui.main.settings.rememberWqSettingsState
 import rebuild.shell.ui.theme.setWqThemeColorOverride
+import rebuild.shell.ui.theme.setWqDarkModeOverride
 
 /**
  * 声明类型枚举（标题 + 原包 raw 名）：
@@ -77,6 +78,8 @@ fun WearQQApp(backend: WqBackend = NoopBackend, startInMain: Boolean = false) {
     // 「外观主题 → 应用自定义颜色」：把持久化的 hex 同步给 WearQQTheme（全局覆盖 primary/secondary 族）。
     SideEffect {
         setWqThemeColorOverride(settings.themeColorHex?.let { parseWqHexColor(it) })
+        // 「外观主题 → 深色模式」：把持久化的显式深浅同步给 WearQQTheme（null=跟随系统）。
+        setWqDarkModeOverride(settings.darkModeOverride)
     }
 
     // 「通用设置 → 保持屏幕常亮」：给 Activity 窗口加/清 FLAG_KEEP_SCREEN_ON。

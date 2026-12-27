@@ -21,28 +21,32 @@
    - 结果：浅色/深色/表盘动态色统一，观感更贴近现代 Wear OS 与 Material You（原版使用固定配色）。
 
 2. **图标与字体换成 Google 公开资源**
-   - 图标：原版为 Material Icons（Filled 风格，如 `EmojiEmotions` / `Mic` / `KeyboardTab`）；本应用使用 **Material Symbols Outlined**（24px 路径内联为 `ImageVector`，不依赖 material-icons 库或资源 ID），共 30 枚；QQ logo 为自绘近似矢量。
+   - 图标：原版为 Material Icons（Filled 风格，如 `EmojiEmotions` / `Mic` / `KeyboardTab`）；本应用使用 **Material Symbols Outlined**（24px 路径内联为 `ImageVector`，不依赖 material-icons 库或资源 ID；外观主题页按原版使用 Filled 变体）；QQ logo 为自绘近似矢量；**应用 Launcher 图标改为原版同款**（从原版 APK 复制的 QQ 企鹅自适应图标，见第三节）。
    - 字体：原版自带字阶；本应用 **Roboto Flex**（OFL-1.1）+ Wear typography 字号槽位；中文回退系统 Noto。
 
-3. **聊天空态新增「小奖杯」**（原创，原版没有）
+3. **外观主题新增「深色模式」开关**（原创，原版没有）
+   - 放在「设置 → 外观主题」首项（`SettingSwitchRow`，Moon 图标）；默认 `null` 跟随系统深浅（升级/首次安装行为不变）；开关显示当前实际明暗，切换后固定为显式强制深色/浅色并持久化（`wq_dark_mode_override`）。
+   - 主题：`WearQQTheme` 支持显式深浅覆盖；动态取色方案（`dynamicColorScheme()`）明暗与目标一致时采用，否则退回应用静态深/浅色板（自定义强调色仍生效），确保强制模式可靠；登录前 `WearQQLoginTheme` 保持原版恒深色。
+
+4. **聊天空态新增「小奖杯」**（原创，原版没有）
    - 原版空态只有「暂无消息」+「发条消息，和大家打个招呼吧」。
    - 本应用在副标题下增加 Material Symbols `trophy`（28dp，primary 着色）——致敬 Pixel Watch 清空通知 *You're all caught up!* 的小奖杯。
 
-4. **自研的 Material 3 组件与交互**
+5. **自研的 Material 3 组件与交互**
    - 通用组件全部自研并 token 化：`WqPillButton`、`WqPillTabs`、`WqTopCapsule`、`WqAvatar`、`WqPageHeader`、`WqUnreadBadge`、`WqActionRow`、`WqOptionRow`、`WqEmptyState` 等。
    - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；页头与顶部胶囊作为列表首项，随滚动缩放；`autoCentering = null` 顶部锚定 + 圆屏安全区 padding；切页/从详情返回保留当前页与筛选。
    - 会话列表：长按动作页（全屏列表，置顶 / 免打扰 / 标为已读 / 取消；对齐原版 `jn6.a`）、全部已读、进入会话自动已读、未读角标与静音/置顶标记。
    - 其它页面：通知中心（好友/群通知、已读、全部已读、同意/拒绝）、添加好友（碰一碰演示 / 搜索加好友 / 创建群聊演示）、联系人/群列表与详情、QQ 空间（「空间动态」页头 + 发布动态 / 我的动态 / 动态消息三选项、动态 feed、点赞、详情、用户空间、动态消息）、我的（资料、设置、声明与许可、退出登录）、登录前引导流程。以上均为本地状态演示。
 
-5. **聊天页细节：对齐原版参数 + 少量补强**
+6. **聊天页细节：对齐原版参数 + 少量补强**
    - 三胶囊底栏照原版 `pf1.f` 尺寸：键宽 `(W−8)/3`、间距 4dp、水平 36dp、距底 16dp、图标 24dp（实测 456px 屏下键底 416px ≈ 原版 415px）。
    - 按住录音照原版 `pf1.h / pf1.i / pf1.j` 动效：行高 48↔72dp、键高 40↔64dp、麦克风变宽整行、两侧 160ms 淡出并禁用、`spring(0.5, 400)`、26 根 3dp 波形条（高 `6 + level×26`dp、不足前置 0.08f）。
    - 滚动收起照原版 `ka1 / ia1`：向下回看（≥16dp）收起——下移自身高度 + 缩到 0.8 + 淡出到 0；向最新方向滚动（≥16dp）或回到最新可见处恢复；短会话恒展开。
    - 补强：按住不足 **800ms** → Toast「录音时间太短」且不发送（对齐原版 `o8d / c8d` 的时长规则）；4×4 表情面板（点选发送）；输入页（自动聚焦、`ImeAction.Send` + 发送按钮，`doSend` 读取最新文本，避免输入法组合态旧闭包）；发送后自动滚到最后一条。
 
-6. **工程与开源改进**
+7. **工程与开源改进**
    - `:ui` 纯 UI 库 + `WqBackend` 单一缝（`StateFlow<WqMainData>` + 动作方法）：零内核依赖，可嵌入任意后端；`NoopBackend` / `DemoBackend` 可切换。
-   - `:demo` 独立演示 App（`rebuild.shell.demo`），仅携带字体与声明文本；仓库**不含原版 APK、原版图片/图标/闭源资源**。
+   - `:demo` 独立演示 App（`rebuild.shell.demo`），携带字体、声明文本与应用 Launcher 图标（原版同款）；仓库**不含原版 APK 或其它原版图片/闭源资源**。
    - 干净可读的 Kotlin / Compose 源码（无混淆）；MIT 许可；中英双语 README、截图与第三方声明。
    - 纯 UI 运行开销小：开发包进程 PSS ≈ 34MB（整合内核版 ≈ 483MB，仅作对比参考）。
    - 圆屏回归工具：`round_audit.py`（uiautomator dump 文本四角 vs R=228）+ 真机手势走查（Pixel Watch 3 45mm / Wear OS 7.1 / 456×456）。
@@ -55,6 +59,7 @@
 - 四页信息架构：聊天 / 好友群聊 / QQ空间 / 我的；以及通知、联系人、动态、设置、声明与许可等入口。
 - QQ空间页头三选项（原版 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`）：居中主色「空间动态」+ 整行胶囊「发布动态」（`primary`/`onPrimary` 高亮、铅笔图标）、「我的动态」（`surfaceContainer`/`onSurface`、人像）、「动态消息」（同底色、铃铛；未读 >0 时尾部 `error`/`onError` 胶囊角标、上限 99+）；发布页「发动态」「说点什么」「发表动态」与字数「N 字」、成功吐司「发表成功」、用户空间标题=昵称（空则「QQ空间」）与空态「该用户还没有发布动态」、动态消息空态「暂无动态消息 / 空间互动会显示在这里」及「该消息暂不支持回复」吐司均取自原版字符串。
 - 456px 圆屏的尺寸与安全区体系、底栏 16dp 底距、图标 24dp 等。
+- **应用 Launcher 图标**与原版一致：从原版 APK 逐字节复制的 QQ 企鹅自适应图标（`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` 的 `ic_launcher` / background / foreground / monochrome PNG），dev 包 `rebuild.shell` 与开源 demo 包 `rebuild.shell.demo` 均生效（`:shell` 的 stable-ids 中 `mipmap/ic_launcher*` 与原版 0x7f0e0000–0003 一致）。
 
 - 选项行度量对齐原版 1.8.7 `p11.b`：设置选项行、QQ空间三选项、存储分类/会话选择、AI 生效范围统一为最小高 52dp、26dp 全胶囊、水平 14dp / 垂直 6dp 内边距、24dp 图标 + 6dp 间距、16sp 标题（`titleMedium`）；会话长按动作页按原版 `jn6.a` 为全屏列表。
 - 外观主题页按原版 1.8.7 `o50.a` 复刻：「强调色」「聊天背景」分组标题（`j66.b`：TitleSmall、OnSurface、最小高 48dp、内边距 14/16/14/8）；「跟随系统强调色」单选行（26dp 胶囊、最小高 52dp、14/8dp 内边距、24dp Filled Palette 图标、15sp/500 标题 + 12sp/500 副标题、右侧 20dp 单选圈（环 2dp + 内点 10dp）；选中 `primaryContainer/onPrimaryContainer`，未选中 `surfaceContainer/onSurface`，点击清空自定义色）；12 色预设色块（`qbc.f8237a`：3 列 × 4 行、52dp 高、4dp 间距；未选中 50% 胶囊；选中 18dp 圆角 + 2dp OnSurface 描边 + 24dp 黑白对比对勾；语义 `contentDescription = 主题色 #RRGGBB`）；「输入自定义颜色」常显（无图标/占位、最多 7 字符、不实时生效）；「应用自定义颜色」行（Filled Palette 图标、输入合法时选中高亮、副标题在「例如 #4FC3F7」/「请输入 6 位十六进制颜色」间切换、点击才应用并规范化为 `#RRGGBB`）；聊天背景区（选择背景 Filled Image、清除背景 Filled Delete **仅已设置背景时显示**、背景变暗滑块 Filled Image 22dp / 18dp 圆角卡片 / 12dp 内边距 / TitleSmall 标题 / LabelSmall primary 数值）；页面尾部 20dp 留白；`SettingsSectionHeader` 与 `SettingSliderRow` 共享组件同步对齐原版。外观主题页图标使用 Material Symbols Filled 以对齐原版 Filled Palette/Image/Delete。

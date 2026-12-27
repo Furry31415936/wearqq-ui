@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -128,6 +129,13 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
     val state = LocalWqSettings.current
     val s = state.settings
     val cs = MaterialTheme.colorScheme
+    val systemDark = isSystemInDarkTheme()
+    val effectiveDark = s.darkModeOverride ?: systemDark
+    val darkSubtitle = when (s.darkModeOverride) {
+        null -> "跟随系统（当前${if (systemDark) "深色" else "浅色"}）"
+        true -> "始终使用深色"
+        false -> "始终使用浅色"
+    }
     val isSystemAccent = s.themeColorHex.isNullOrBlank()
     // 原版：输入框状态以当前强调色为 key（选择系统/预设/应用后重置为当前色）；输入本身不实时生效。
     var colorInput by remember(s.themeColorHex) { mutableStateOf(s.themeColorHex ?: "") }
@@ -136,6 +144,16 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
     val hint = if (inputBlank || normalizedInput != null) "例如 #4FC3F7" else "请输入 6 位十六进制颜色"
 
     SettingsScaffold("外观主题", onBack) {
+        // 新增（原版没有）：深色模式开关。默认跟随系统；切换后强制深/浅并持久化。
+        item(key = "dark_mode") {
+            SettingSwitchRow(
+                icon = WqIcons.DarkMode,
+                title = "深色模式",
+                subtitle = darkSubtitle,
+                checked = effectiveDark,
+                onCheckedChange = { v -> state.update { it.copy(darkModeOverride = v) } },
+            )
+        }
         item(key = "accent_header") { SettingsSectionHeader("强调色") }
         item(key = "system_accent") {
             val container = if (isSystemAccent) cs.primaryContainer else cs.surfaceContainer
