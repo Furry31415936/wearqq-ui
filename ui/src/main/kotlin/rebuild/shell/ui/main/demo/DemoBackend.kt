@@ -15,6 +15,7 @@ import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqMe
 import rebuild.shell.ui.main.model.WqNotice
 import rebuild.shell.ui.main.model.WqNoticeKind
+import rebuild.shell.ui.main.model.WqQzoneNotice
 import rebuild.shell.ui.main.model.WqQzonePost
 
 /**
@@ -62,6 +63,34 @@ object DemoBackend : WqBackend {
                     p.copy(likedByMe = liked, likes = (p.likes + if (liked) 1 else -1).coerceAtLeast(0))
                 } else p
             })
+        }
+    }
+
+    override fun publishQzonePost(content: String): Boolean {
+        val t = content.trim()
+        if (t.isEmpty()) return false
+        val now = System.currentTimeMillis()
+        _main.update { d ->
+            val post = WqQzonePost(
+                id = "my-$now",
+                author = d.me.nickname,
+                authorUin = d.me.uin,
+                content = t,
+                timeLabel = "刚刚",
+                imageCount = 0,
+                likes = 0,
+                comments = 0,
+                likedByMe = false,
+                avatar = d.me.avatar,
+            )
+            d.copy(posts = listOf(post) + d.posts)
+        }
+        return true
+    }
+
+    override fun markQzoneNoticesRead() {
+        _main.update { d ->
+            d.copy(qzoneNotices = d.qzoneNotices.map { if (it.unread) it.copy(unread = false) else it })
         }
     }
 
@@ -138,6 +167,11 @@ object DemoBackend : WqBackend {
             WqQzonePost("p2", "陈屿", "20012", "新一期播客更新了：聊聊手表上的信息密度。", "1 小时前", 1, 8, 2, false, WqAvatar("陈", 3)),
             WqQzonePost("p3", "苏木", "20013", "周末读书笔记——《设计中的设计》。设计不是一种技能，而是捕捉事物本质的感觉能力和洞察能力。", "昨天", 0, 21, 5, true, WqAvatar("苏", 3)),
             WqQzonePost("p4", "周小满", "20014", "今天的晚霞是橘子味的，分享给屏幕前的你。", "周二", 3, 33, 7, false, WqAvatar("周", 0)),
+            WqQzonePost("p5", "青柠", "28601", "把每一天过成喜欢的样子。", "昨天", 0, 5, 0, false, WqAvatar("青", 2)),
+        ),
+        qzoneNotices = listOf(
+            WqQzoneNotice("q1", "20011", "林可", "赞了你的动态", "", "10 分钟前", unread = false, avatar = WqAvatar("林", 1)),
+            WqQzoneNotice("q2", "20012", "陈屿", "评论了你的动态", "周末一起去看展吗？", "1 小时前", unread = false, avatar = WqAvatar("陈", 3)),
         ),
         messages = mapOf(
             "c0" to listOf(

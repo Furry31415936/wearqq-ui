@@ -121,7 +121,7 @@ fun <T> WqPillTabs(
 
 /** 空态：图标 + 文案（列表空 / 未命中时）。 */
 @Composable
-fun WqEmptyState(text: String, icon: ImageVector = WqIcons.Info) {
+fun WqEmptyState(text: String, icon: ImageVector = WqIcons.Info, subtitle: String? = null) {
     val cs = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
@@ -130,6 +130,10 @@ fun WqEmptyState(text: String, icon: ImageVector = WqIcons.Info) {
         Icon(icon, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(28.dp))
         Spacer(Modifier.height(6.dp))
         Text(text, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        if (!subtitle.isNullOrEmpty()) {
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
+        }
     }
 }
 

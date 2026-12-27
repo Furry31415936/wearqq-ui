@@ -54,6 +54,22 @@ data class WqQzonePost(
     val avatar: WqAvatar,
 )
 
+/**
+ * QQ空间互动消息（仿原版 fa9 / QzoneNotifyItem 的精简 UI 模型）。
+ * action 形如「赞了你的动态」「评论了你的动态」；text 为评论内容（点赞可为空）。
+ */
+@Immutable
+data class WqQzoneNotice(
+    val id: String,
+    val actorUin: String,
+    val actorName: String,
+    val action: String,
+    val text: String = "",
+    val timeLabel: String,
+    val unread: Boolean = false,
+    val avatar: WqAvatar,
+)
+
 @Immutable
 data class WqMe(
     val uin: String,
@@ -109,6 +125,7 @@ data class WqMainData(
     val chats: List<WqChatSummary> = emptyList(),
     val contacts: List<WqContact> = emptyList(),
     val posts: List<WqQzonePost> = emptyList(),
+    val qzoneNotices: List<WqQzoneNotice> = emptyList(),
     val me: WqMe = WqMe(uin = "", nickname = "", signature = "", avatar = WqAvatar("?", 0)),
     val messages: Map<String, List<WqChatMessage>> = emptyMap(),
     val notifications: List<WqNotice> = emptyList(),

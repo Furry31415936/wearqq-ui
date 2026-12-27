@@ -32,6 +32,10 @@ interface WqBackend {
     fun markAllChatsRead() {}
     /** 点赞 / 取消点赞一条动态。 */
     fun toggleQzoneLike(postId: String) {}
+    /** 发布一条 QQ空间动态（纯文本；Demo 本地插入 feed；返回是否成功）。 */
+    fun publishQzonePost(content: String): Boolean = false
+    /** QQ空间动态消息标为已读（进入动态消息页时调用）。 */
+    fun markQzoneNoticesRead() {}
     /** 发送一条聊天消息。 */
     fun sendChatMessage(chatId: String, text: String) {}
     /** 通知中心（M2-4）：单条通知标已读。 */

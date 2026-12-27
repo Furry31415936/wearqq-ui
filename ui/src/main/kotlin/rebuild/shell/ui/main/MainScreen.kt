@@ -35,6 +35,8 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.settings.LocalWqSettings
 import kotlinx.coroutines.launch
@@ -51,11 +53,26 @@ enum class MainTab(val label: String, val icon: ImageVector) {
 sealed interface MainDetail {
     data class Chat(val chatId: String) : MainDetail
     data class Contact(val id: String) : MainDetail
-    data class QzonePost(val postId: String) : MainDetail
+    data class QzonePost(val postId: String, val returnTo: MainDetail? = null) : MainDetail
+    data object QzonePublish : MainDetail
+    data class QzoneUserSpace(
+        val uin: String,
+        val name: String = "",
+        val avatar: WqAvatar? = null,
+        val returnTo: MainDetail? = null,
+    ) : MainDetail
+    data object QzoneNotifications : MainDetail
     data object Statements : MainDetail
     data object Settings : MainDetail
     data object Notifications : MainDetail
     data object AddFriend : MainDetail
+}
+
+/** 逐级返回目标（Qzone 嵌套：动态消息→对方空间→动态 等；其余详情返回 null=回到 Pager）。 */
+private fun MainDetail.backTarget(): MainDetail? = when (this) {
+    is MainDetail.QzonePost -> returnTo
+    is MainDetail.QzoneUserSpace -> returnTo
+    else -> null
 }
 
 /**
@@ -70,7 +87,8 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
     val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
     var contactFilter by remember { mutableStateOf(ContactFilter.All) }
     val wqSettings = LocalWqSettings.current.settings
-    BackHandler(enabled = detail != null && !wqSettings.blockBackButton) { detail = null }
+    val toast = LocalWqToast.current
+    BackHandler(enabled = detail != null && !wqSettings.blockBackButton) { detail = detail?.backTarget() }
     // 「通用设置 → 返回时先回消息」：在其它顶层页（无详情）按系统返回时先切回聊天页。
     val scope = rememberCoroutineScope()
     BackHandler(
@@ -83,6 +101,7 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
     // 进入聊天 → 该会话未读清零（M2-2）。
     LaunchedEffect(detail) {
         (detail as? MainDetail.Chat)?.let { backend.markChatRead(it.chatId) }
+        if (detail == MainDetail.QzoneNotifications) backend.markQzoneNoticesRead()
     }
 
     AnimatedContent(
@@ -102,7 +121,6 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 onMarkRead = { backend.markChatRead(it) },
                 onMarkAllRead = { backend.markAllChatsRead() },
                 onToggleLike = { backend.toggleQzoneLike(it) },
-                onRefresh = { backend.refreshMain() },
                 onLogout = onLogout,
                 onOpenNotifications = { detail = MainDetail.Notifications },
                 onOpenAddFriend = { detail = MainDetail.AddFriend },
@@ -138,15 +156,61 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
             is MainDetail.QzonePost -> {
                 val post = data.posts.firstOrNull { it.id == d.postId }
                 if (post == null) {
-                    MissingDetail("动态不存在了", onBack = { detail = null })
+                    MissingDetail("动态不存在了", onBack = { detail = d.backTarget() })
                 } else {
                     QzonePostDetailScreen(
                         post = post,
-                        onBack = { detail = null },
+                        onBack = { detail = d.backTarget() },
                         onToggleLike = { backend.toggleQzoneLike(post.id) },
                     )
                 }
             }
+
+            MainDetail.QzonePublish -> QzonePublishScreen(
+                onBack = { detail = null },
+                onPublish = { text ->
+                    if (backend.publishQzonePost(text)) {
+                        toast.show("发表成功")
+                        detail = null
+                    } else {
+                        toast.show("发表失败")
+                    }
+                },
+            )
+
+            is MainDetail.QzoneUserSpace -> {
+                val me = data.me
+                val isMe = d.uin == me.uin
+                val name = d.name.ifBlank { if (isMe) me.nickname else "" }
+                val avatar = d.avatar ?: if (isMe) me.avatar else WqAvatar(
+                    text = name.take(1).ifEmpty { "?" },
+                    seed = d.uin.hashCode(),
+                )
+                QzoneUserSpaceScreen(
+                    uin = d.uin,
+                    name = name,
+                    avatar = avatar,
+                    signature = if (isMe) me.signature else "",
+                    posts = data.posts.filter { it.authorUin == d.uin },
+                    onOpenPost = { postId -> detail = MainDetail.QzonePost(postId, returnTo = d) },
+                    onToggleLike = { backend.toggleQzoneLike(it) },
+                    onBack = { detail = d.backTarget() },
+                )
+            }
+
+            MainDetail.QzoneNotifications -> QzoneNotificationsScreen(
+                notices = data.qzoneNotices,
+                onOpenActor = { n ->
+                    detail = MainDetail.QzoneUserSpace(
+                        uin = n.actorUin,
+                        name = n.actorName,
+                        avatar = n.avatar,
+                        returnTo = d,
+                    )
+                },
+                onReplyUnsupported = { toast.show("该消息暂不支持回复") },
+                onBack = { detail = null },
+            )
 
             MainDetail.Statements -> StatementsDetailScreen(onBack = { detail = null })
             MainDetail.Settings -> SettingsScreen(
@@ -182,7 +246,6 @@ private fun MainTabs(
     onMarkRead: (String) -> Unit,
     onMarkAllRead: () -> Unit,
     onToggleLike: (String) -> Unit,
-    onRefresh: () -> Unit,
     onLogout: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenAddFriend: () -> Unit,
@@ -208,9 +271,8 @@ private fun MainTabs(
                 )
                 MainTab.Qzone -> QzonePage(
                     data = data,
-                    onOpenPost = { onOpen(MainDetail.QzonePost(it)) },
+                    onOpen = onOpen,
                     onToggleLike = onToggleLike,
-                    onRefresh = onRefresh,
                 )
                 MainTab.Me -> MePage(
                     data = data,
