@@ -29,9 +29,9 @@
    - 本应用在副标题下增加 Material Symbols `trophy`（28dp，primary 着色）——致敬 Pixel Watch 清空通知 *You're all caught up!* 的小奖杯。
 
 4. **自研的 Material 3 组件与交互**
-   - 通用组件全部自研并 token 化：`WqPillButton`、`WqPillTabs`、`WqTopCapsule`、`WqAvatar`、`WqPageHeader`、`WqUnreadBadge`、`WqActionRow`、`WqEmptyState` 等。
+   - 通用组件全部自研并 token 化：`WqPillButton`、`WqPillTabs`、`WqTopCapsule`、`WqAvatar`、`WqPageHeader`、`WqUnreadBadge`、`WqActionRow`、`WqOptionRow`、`WqEmptyState` 等。
    - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；页头与顶部胶囊作为列表首项，随滚动缩放；`autoCentering = null` 顶部锚定 + 圆屏安全区 padding；切页/从详情返回保留当前页与筛选。
-   - 会话列表：长按菜单（置顶 / 免打扰 / 标为已读 / 取消）、全部已读、进入会话自动已读、未读角标与静音/置顶标记。
+   - 会话列表：长按动作页（全屏列表，置顶 / 免打扰 / 标为已读 / 取消；对齐原版 `jn6.a`）、全部已读、进入会话自动已读、未读角标与静音/置顶标记。
    - 其它页面：通知中心（好友/群通知、已读、全部已读、同意/拒绝）、添加好友（碰一碰演示 / 搜索加好友 / 创建群聊演示）、联系人/群列表与详情、QQ 空间（「空间动态」页头 + 发布动态 / 我的动态 / 动态消息三选项、动态 feed、点赞、详情、用户空间、动态消息）、我的（资料、设置、声明与许可、退出登录）、登录前引导流程。以上均为本地状态演示。
 
 5. **聊天页细节：对齐原版参数 + 少量补强**
@@ -55,6 +55,8 @@
 - 四页信息架构：聊天 / 好友群聊 / QQ空间 / 我的；以及通知、联系人、动态、设置、声明与许可等入口。
 - QQ空间页头三选项（原版 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`）：居中主色「空间动态」+ 整行胶囊「发布动态」（`primary`/`onPrimary` 高亮、铅笔图标）、「我的动态」（`surfaceContainer`/`onSurface`、人像）、「动态消息」（同底色、铃铛；未读 >0 时尾部 `error`/`onError` 胶囊角标、上限 99+）；发布页「发动态」「说点什么」「发表动态」与字数「N 字」、成功吐司「发表成功」、用户空间标题=昵称（空则「QQ空间」）与空态「该用户还没有发布动态」、动态消息空态「暂无动态消息 / 空间互动会显示在这里」及「该消息暂不支持回复」吐司均取自原版字符串。
 - 456px 圆屏的尺寸与安全区体系、底栏 16dp 底距、图标 24dp 等。
+
+- 选项行度量对齐原版 1.8.7 `p11.b`：设置选项行、QQ空间三选项、存储分类/会话选择、AI 生效范围、外观预览行统一为最小高 52dp、26dp 全胶囊、水平 14dp / 垂直 6dp 内边距、24dp 图标 + 6dp 间距、16sp 标题（`titleMedium`）；会话长按动作页按原版 `jn6.a` 为全屏列表。
 
 ## 四、尚未实现 / 演示边界（与原版的差距）
 

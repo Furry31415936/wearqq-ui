@@ -29,9 +29,9 @@
    - This app adds Material Symbols `trophy` (28dp, primary) below the subtitle — a nod to Pixel Watch's *You're all caught up!* trophy.
 
 4. **Our own Material 3 components and interactions**
-   - All shared components are self-written and token-based: `WqPillButton`, `WqPillTabs`, `WqTopCapsule`, `WqAvatar`, `WqPageHeader`, `WqUnreadBadge`, `WqActionRow`, `WqEmptyState`, …
+   - All shared components are self-written and token-based: `WqPillButton`, `WqPillTabs`, `WqTopCapsule`, `WqAvatar`, `WqPageHeader`, `WqUnreadBadge`, `WqActionRow`, `WqOptionRow`, `WqEmptyState`, …
    - Four main tabs: Wear `HorizontalPager` + `HorizontalPagerScaffold` (page dots); header and top capsule are the first list items and scale as you scroll; `autoCentering = null` top anchor + round-screen safe-area padding; switching tabs / returning from details preserves the current page and filter.
-   - Chat list: long-press menu (pin / mute / mark read / cancel), mark-all-read, auto-read on entering a chat, unread badges, pin/mute marks.
+   - Chat list: long-press action page (full-screen list: pin / mute / mark read / cancel; follows the original `jn6.a`), mark-all-read, auto-read on entering a chat, unread badges, pin/mute marks.
    - Other screens: notification centre (friend/group notices, mark read, mark all read, accept/decline), add friend (bump demo / search add / create group demo), contacts & groups (list + detail), Qzone (a 「空间动态」 header with three options — Publish / My Posts / Qzone Notices — plus feed, like, detail, user space and Qzone notices), Me (profile, settings, statements & licences, logout), and the pre-login onboarding flow. All of these are local-state demos.
 
 5. **Chat details: matched to original parameters, plus a few extras**
@@ -55,6 +55,8 @@
 - Four-tab information architecture: Chats / Contacts & Groups / Qzone / Me, plus notifications, contacts, Qzone, settings, statements & licences.
 - Qzone header options (original 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`): centred primary 「空间动态」 + full-width pill rows — 「发布动态」 (`primary`/`onPrimary` highlight, pencil icon), 「我的动态」 (`surfaceContainer`/`onSurface`, person), 「动态消息」 (same container, bell; trailing `error`/`onError` pill badge when unread > 0, capped at 99+). The publish page copy 「发动态」「说点什么」「发表动态」, counter 「N 字」, success toast 「发表成功」, user-space title = nickname (fallback 「QQ空间」) and empty copy 「该用户还没有发布动态」, Qzone-notice empty copy 「暂无动态消息 / 空间互动会显示在这里」 and the 「该消息暂不支持回复」 toast all come from the original strings.
 - 456px round-screen dimension and safe-area conventions: 16dp bottom margin, 24dp icons, etc.
+
+- Option-row metrics follow the original 1.8.7 `p11.b`: settings option rows, the three Qzone options, storage category/session rows, AI scope rows and the appearance preview row all use a 52dp minimum height, 26dp full pill, 14dp horizontal / 6dp vertical padding, a 24dp icon with 6dp gap and a 16sp title (`titleMedium`); the chat long-press action page follows the original `jn6.a` as a full-screen list.
 
 ## 4. Not yet implemented / demo boundaries (gaps vs. the original)
 

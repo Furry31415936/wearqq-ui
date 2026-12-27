@@ -18,6 +18,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.WqSettingsPage
+import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqContact
 
@@ -404,41 +405,29 @@ fun MiaoScopePage(
             val key = c.chatId ?: c.id
             item(key = "scope_${c.id}") {
                 val selected = key in s.miaoTargetChatIds
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .clip(MaterialTheme.shapes.large)
-                        .background(if (selected) cs.primaryContainer else cs.surfaceContainer)
-                        .clickable {
-                            state.update { cur ->
-                                val next = if (selected) cur.miaoTargetChatIds - key else cur.miaoTargetChatIds + key
-                                cur.copy(miaoTargetChatIds = next)
-                            }
+                val content = if (selected) cs.onPrimaryContainer else cs.onSurface
+                WqOptionRow(
+                    title = c.name,
+                    modifier = Modifier.clickable {
+                        state.update { cur ->
+                            val next = if (selected) cur.miaoTargetChatIds - key else cur.miaoTargetChatIds + key
+                            cur.copy(miaoTargetChatIds = next)
                         }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        if (c.kind == ContactKind.Group) WqIcons.Group else WqIcons.Person,
-                        contentDescription = null,
-                        tint = if (selected) cs.onPrimaryContainer else cs.onSurface,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        c.name,
-                        color = if (selected) cs.onPrimaryContainer else cs.onSurface,
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (selected) {
-                        Icon(
-                            WqIcons.Check,
-                            contentDescription = "已选择",
-                            tint = cs.onPrimaryContainer,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
+                    },
+                    icon = if (c.kind == ContactKind.Group) WqIcons.Group else WqIcons.Person,
+                    containerColor = if (selected) cs.primaryContainer else cs.surfaceContainer,
+                    contentColor = content,
+                    trailing = if (selected) {
+                        {
+                            Icon(
+                                WqIcons.Check,
+                                contentDescription = "已选择",
+                                tint = content,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    } else null,
+                )
             }
         }
     }

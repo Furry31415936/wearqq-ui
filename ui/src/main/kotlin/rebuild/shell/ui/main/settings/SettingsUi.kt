@@ -48,6 +48,7 @@ import androidx.wear.compose.material3.Slider
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqOptionRow
 
 /** 选项选择请求（tpa.a 的等价物：标题 + 选项 + 当前选中）。 */
 data class WqChoiceRequest(
@@ -125,7 +126,8 @@ fun SettingsSectionHeader(title: String) {
 }
 
 /**
- * 设置行卡片底：与 s5b.p 一致 —— 圆角卡片、24dp 图标、标题 + 可选副标题，无 chevron。
+ * 设置行卡片底：与 s5b.p 一致 —— 26dp 全胶囊、最小高 52dp（原版 p11.b 度量，
+ * 见 [WqOptionRow]）、24dp 图标 + 6dp 间距、16sp 标题（titleMedium）+ 可选副标题，无 chevron。
  * selected=true 时用 primaryContainer / onPrimaryContainer（原版 z2 高亮态）。
  */
 @Composable
@@ -142,40 +144,17 @@ private fun SettingRowBase(
     val container = if (selected) cs.primaryContainer else cs.surfaceContainer
     val content = if (selected) cs.onPrimaryContainer else cs.onSurface
     val subColor = if (selected) cs.onPrimaryContainer.copy(alpha = 0.8f) else cs.onSurfaceVariant
-    Row(
-        modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f)
-            .clip(MaterialTheme.shapes.large)
-            .background(container)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                color = content,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!subtitle.isNullOrEmpty()) {
-                Text(
-                    subtitle,
-                    color = subColor,
-                    style = MaterialTheme.typography.bodyExtraSmall,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (trailing != null) {
-            Spacer(Modifier.width(6.dp))
-            trailing()
-        }
-    }
+    WqOptionRow(
+        title = title,
+        modifier = modifier,
+        icon = icon,
+        subtitle = subtitle,
+        trailing = trailing,
+        containerColor = container,
+        contentColor = content,
+        subtitleColor = subColor,
+        enabled = enabled,
+    )
 }
 
 /** 动作/入口行（原版 s5b.p）：整行可点。 */
@@ -370,24 +349,17 @@ fun SettingChoiceSheet(
                     val selected = index == selectedIndex
                     val container = if (selected) cs.primaryContainer else cs.surfaceContainer
                     val content = if (selected) cs.onPrimaryContainer else cs.onSurface
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .clip(MaterialTheme.shapes.large)
-                            .background(container)
-                            .clickable { onSelect(index) }
-                            .padding(horizontal = 10.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            option,
-                            color = content,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (selected) {
+                    WqOptionRow(
+                        title = option,
+                        modifier = Modifier.clickable { onSelect(index) },
+                        containerColor = container,
+                        contentColor = content,
+                        trailing = if (selected) {
+                            {
                             Icon(WqIcons.Check, contentDescription = "已选择", tint = content, modifier = Modifier.size(18.dp))
-                        }
-                    }
+                            }
+                        } else null,
+                    )
                 }
             }
         }

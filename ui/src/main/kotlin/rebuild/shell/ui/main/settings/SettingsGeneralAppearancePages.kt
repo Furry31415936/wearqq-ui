@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
+import rebuild.shell.ui.main.components.WqOptionRow
 import kotlin.math.roundToInt
 
 private val MicGainOptions = listOf("关闭", "轻度 ×1.5", "中度 ×2.0", "强力 ×3.0")
@@ -201,7 +202,7 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
     }
 }
 
-/** 外观预览卡（原版 b9c/yma 预览块）：与设置行同卡片风格，左侧可插入色板圆点。 */
+/** 外观预览卡（原版 b9c/yma 预览块）：与设置行同度量（p11.b 52dp/26dp 胶囊），左侧可插入色板圆点。 */
 @Composable
 private fun SettingRowBasePublic(
     icon: androidx.compose.ui.graphics.vector.ImageVector?,
@@ -210,28 +211,15 @@ private fun SettingRowBasePublic(
     leading: @Composable (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(cs.surfaceContainer).padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leading != null) leading()
-        if (icon != null) {
-            androidx.wear.compose.material3.Icon(
-                icon,
-                contentDescription = null,
-                tint = cs.onSurface,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(title, color = cs.onSurface, style = MaterialTheme.typography.titleSmall)
-            if (!subtitle.isNullOrEmpty()) {
-                Text(subtitle, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
-            }
-        }
-    }
+    WqOptionRow(
+        title = title,
+        icon = icon,
+        subtitle = subtitle,
+        leading = leading,
+        containerColor = cs.surfaceContainer,
+        contentColor = cs.onSurface,
+        subtitleColor = cs.onSurfaceVariant,
+    )
 }
 
 /** 保活设置（原版 s5b.m）：三项外壳；无障碍行尝试跳系统无障碍设置。 */

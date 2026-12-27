@@ -28,6 +28,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqMiniButton
+import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPillButton
 import rebuild.shell.ui.main.model.WqChatSummary
 
@@ -109,45 +110,40 @@ fun StorageSettingsPage(
         chats.forEach { chat ->
             item(key = "storage_chat_${chat.id}") {
                 val checked = chat.id in selected
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-                        .background(if (checked) cs.primaryContainer else cs.surfaceContainer)
-                        .clickable {
-                            selected = if (checked) selected - chat.id else selected + chat.id
+                WqOptionRow(
+                    title = chat.title,
+                    modifier = Modifier.clickable {
+                        selected = if (checked) selected - chat.id else selected + chat.id
+                    },
+                    containerColor = if (checked) cs.primaryContainer else cs.surfaceContainer,
+                    contentColor = if (checked) cs.onPrimaryContainer else cs.onSurface,
+                    leading = {
+                        Box(
+                            modifier = Modifier.size(18.dp).clip(RoundedCornerShape(4.dp))
+                                .then(
+                                    if (checked) Modifier.background(cs.primaryContainer)
+                                    else Modifier.border(2.dp, cs.outline, RoundedCornerShape(4.dp))
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (checked) {
+                                Icon(
+                                    WqIcons.Check,
+                                    contentDescription = "已选择",
+                                    tint = cs.onPrimaryContainer,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
                         }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier.size(18.dp).clip(RoundedCornerShape(4.dp))
-                            .then(
-                                if (checked) Modifier.background(cs.primaryContainer)
-                                else Modifier.border(2.dp, cs.outline, RoundedCornerShape(4.dp))
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (checked) {
-                            Icon(
-                                WqIcons.Check,
-                                contentDescription = "已选择",
-                                tint = cs.onPrimaryContainer,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        chat.title,
-                        color = if (checked) cs.onPrimaryContainer else cs.onSurface,
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "0 B",
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyExtraSmall,
-                    )
-                }
+                    },
+                    trailing = {
+                        Text(
+                            "0 B",
+                            color = cs.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyExtraSmall,
+                        )
+                    },
+                )
             }
         }
         item(key = "clear_selected") {
@@ -191,14 +187,13 @@ fun StorageSettingsPage(
 @Composable
 private fun StorageCategoryRow(icon: ImageVector, title: String) {
     val cs = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(cs.surfaceContainer).padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = cs.onSurface, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(title, color = cs.onSurface, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        Text("0 B", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
-    }
+    WqOptionRow(
+        title = title,
+        icon = icon,
+        containerColor = cs.surfaceContainer,
+        contentColor = cs.onSurface,
+        trailing = {
+            Text("0 B", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
+        },
+    )
 }

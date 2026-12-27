@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -40,6 +41,7 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqMiniButton
+import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.components.WqTopCapsule
 import rebuild.shell.ui.main.components.WqUnreadBadge
@@ -175,7 +177,11 @@ private fun ConversationRow(c: WqChatSummary, onClick: () -> Unit, onLongClick: 
     }
 }
 
-/** 长按会话弹出的自研动作卡：置顶 / 免打扰 / 标为已读 / 取消。 */
+/**
+ * 长按会话的动作页 —— 对齐原版 `jn6.a`（全屏列表 + `p11.b` 选项行）：
+ * 顶部居中 primary 会话名；置顶 / 免打扰 / 标为已读 / 取消 均为 52dp 全胶囊行。
+ * 关闭方式：返回键/右滑（ChatsPage 的 BackHandler，受屏蔽返回键设置约束）或「取消」行。
+ */
 @Composable
 private fun ChatActionMenu(
     chat: WqChatSummary,
@@ -185,46 +191,61 @@ private fun ChatActionMenu(
     onMarkRead: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onDismiss),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            modifier = Modifier.widthIn(min = 128.dp, max = 196.dp)
-                .clip(MaterialTheme.shapes.extraLarge)
-                .background(cs.surfaceContainerHigh)
-                .clickable(onClick = {})
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    Box(Modifier.fillMaxSize().background(cs.background)) {
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            autoCentering = null,
         ) {
-            Text(
-                chat.title,
-                color = cs.onSurface,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(4.dp))
-            ChatMenuRow(WqIcons.PushPin, if (chat.pinned) "取消置顶" else "置顶") { onPin(); onDismiss() }
-            ChatMenuRow(WqIcons.NotificationsOff, if (chat.muted) "取消免打扰" else "免打扰") { onMute(); onDismiss() }
-            if (chat.unread > 0) {
-                ChatMenuRow(WqIcons.Check, "标为已读") { onMarkRead(); onDismiss() }
+            item(key = "chat_action_header") {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        chat.title,
+                        color = cs.primary,
+                        style = MaterialTheme.typography.titleSmall,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
-            ChatMenuRow(WqIcons.Close, "取消", onDismiss)
+            item(key = "chat_action_pin") {
+                WqOptionRow(
+                    title = if (chat.pinned) "取消置顶" else "置顶",
+                    icon = WqIcons.PushPin,
+                    modifier = Modifier.clickable { onPin(); onDismiss() },
+                )
+            }
+            item(key = "chat_action_mute") {
+                WqOptionRow(
+                    title = if (chat.muted) "取消免打扰" else "免打扰",
+                    icon = WqIcons.NotificationsOff,
+                    modifier = Modifier.clickable { onMute(); onDismiss() },
+                )
+            }
+            if (chat.unread > 0) {
+                item(key = "chat_action_read") {
+                    WqOptionRow(
+                        title = "标为已读",
+                        icon = WqIcons.Check,
+                        modifier = Modifier.clickable { onMarkRead(); onDismiss() },
+                    )
+                }
+            }
+            item(key = "chat_action_cancel") {
+                WqOptionRow(
+                    title = "取消",
+                    icon = WqIcons.Close,
+                    modifier = Modifier.clickable(onClick = onDismiss),
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun ChatMenuRow(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = cs.primary, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = cs.onSurface, style = MaterialTheme.typography.titleSmall)
     }
 }

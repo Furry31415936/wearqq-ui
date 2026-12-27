@@ -33,6 +33,7 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqEmptyState
+import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqQzonePost
 
@@ -107,10 +108,11 @@ fun QzonePage(
 }
 
 /**
- * 空间页顶部选项行（原版 p11.b 在 Qzone 的用法）：
+ * 空间页顶部选项行（原版 p11.b 在 Qzone 的用法，度量统一走 [WqOptionRow]：
+ * 52dp 最小高 / 26dp 全胶囊 / 14-6dp 内边距 / 24dp 图标 + 6dp / titleMedium 16sp）：
  * - 发布动态：container=primary / content=onPrimary（截图里的高亮主色行）；
  * - 我的动态 / 动态消息：container=surfaceContainer / content=onSurface；
- * - 动态消息 unread>0 时尾部 error/onError 胶囊角标（>99 显示 99+）。
+ * - 动态消息 unread>0 时尾部 error/onError 胶囊角标（>99 显示 99+，原版 start=24dp/end=2dp）。
  */
 @Composable
 private fun QzoneOptionRow(
@@ -123,36 +125,30 @@ private fun QzoneOptionRow(
     val cs = MaterialTheme.colorScheme
     val container = if (highlighted) cs.primary else cs.surfaceContainer
     val content = if (highlighted) cs.onPrimary else cs.onSurface
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
-            .background(container).clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            title,
-            color = content,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (badgeCount > 0) {
-            Box(
-                modifier = Modifier.padding(start = 24.dp, end = 2.dp)
-                    .clip(RoundedCornerShape(50)).background(cs.error)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (badgeCount > 99) "99+" else badgeCount.toString(),
-                    color = cs.onError,
-                    style = MaterialTheme.typography.labelSmall,
-                )
+    WqOptionRow(
+        title = title,
+        modifier = Modifier.clickable(onClick = onClick),
+        icon = icon,
+        containerColor = container,
+        contentColor = content,
+        trailing = if (badgeCount > 0) {
+            {
+                // WqOptionRow 已在 trailing 前加 6dp；此处 18dp + 6dp = 原版 start=24dp。
+                Box(
+                    modifier = Modifier.padding(start = 18.dp, end = 2.dp)
+                        .clip(RoundedCornerShape(50)).background(cs.error)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (badgeCount > 99) "99+" else badgeCount.toString(),
+                        color = cs.onError,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
             }
-        }
-    }
+        } else null,
+    )
 }
 
 /** 动态卡片（feed 与详情共用；expanded=true 时正文不截断）。 */
