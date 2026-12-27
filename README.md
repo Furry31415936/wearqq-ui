@@ -5,6 +5,9 @@
 > [!NOTE]
 > **AI 参与说明**：本项目在代码编写、文档撰写与测试过程中使用了 AI 辅助。如果你介意由 AI 参与的项目，可以选择不使用。
 
+> [!NOTE]
+> **维护时间说明**：作者平时住宿，只能在周末维护本项目，因此 Issue / PR 的回复与更新可能会延迟到周末，敬请理解。
+
 > 一个独立的 Wear OS 聊天/社交客户端 UI 套件 —— Kotlin + Jetpack Compose for Wear OS + Wear Material 3 Expressive。
 
 <p align="center">
