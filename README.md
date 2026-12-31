@@ -19,6 +19,8 @@
   <img src="docs/screenshots/chat-detail.png" width="150" alt="chat detail" />
   <img src="docs/screenshots/chat-empty.png" width="150" alt="empty chat" />
   <img src="docs/screenshots/emoji.png" width="150" alt="emoji panel" />
+  <img src="docs/screenshots/sticker-chat.png" width="150" alt="animated sticker in chat" />
+  <img src="docs/screenshots/sticker-emoji.png" width="150" alt="animated sticker panel" />
   <img src="docs/screenshots/appearance.png" width="150" alt="appearance" />
   <img src="docs/screenshots/appearance-dark.png" width="150" alt="appearance dark" />
 </p>
@@ -49,6 +51,7 @@
   - **按住录音**：按压展开整行胶囊 + 26 根音量波形（`spring(0.5, 400)`、两侧淡出 160ms）；松开时按住不足 **800ms** 弹 Toast「录音时间太短」且不发送；≥800ms 发送演示语音消息。
   - **滚动收起**：向下拖（回看历史）超过 16dp 底栏下滑自身高度 + 缩到 0.8 + 淡出；向最新方向滚动超过 16dp 或回到最新消息处恢复；始终停留在最新可见时保持展开。
   - 表情面板（4×4，点选直接发送）、输入页（`ImeAction.Send` + 发送按钮，自动聚焦）。
+  - **动态表情**（新增）：表情面板在 4×4 表情下方新增「动态表情」分区，3 个原创循环 GIF 贴纸（心跳 / 弹跳球 / 旋转星，`assets/stickers/`）；点选发送后聊天消息气泡（96dp）与面板缩略图（46dp）均由 Coil 3（`coil-compose` + `coil-gif` 3.7.0）的 `AsyncImage` / `AnimatedImageDecoder` 渲染并循环播放；会话列表预览显示「[动态表情]」。
 - **通知中心 / 添加好友**：好友通知、群通知、已读、全部已读、同意/拒绝；碰一碰演示、搜索加好友、创建群聊演示（均为 UI 演示）。
 - **联系人 / 群**：列表与详情；**空间**：页头三选项「发布动态 / 我的动态 / 动态消息」、动态列表、发布（纯文本演示）、点赞、详情、用户空间、动态消息（回复为外壳）；**我的**：资料卡、设置、声明与许可（assets 文本）；**登录前引导**：欢迎、信号灯演示、选屏、隐私/非商业化声明/免责声明、二维码。登录界面按真实使用场景呈现，联网登录保持停用。
 - **设置**：按原版 1.8.7 的 18 条设置路由重建 17 页（首页 10 行 + 通用 / 外观主题 / 保活 / 通知 / 聊天 / 显示与缩放 / AI 功能设置 / 群聊 / 存储空间 / 开发者 / 猫娘助手及生效范围）；`wq_ui_settings` 持久化；已真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头等；其余为可操作并持久化的外壳。设置界面按真实使用场景呈现功能支持和操作体验，存储空间的设计要求为显示实际占用大小，当前显示 0 B。联网功能保持停用。
@@ -109,13 +112,13 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 
 也可以直接用 Android Studio 打开本仓库（根目录 `settings.gradle.kts` 已包含 `:ui` 与 `:demo`）并运行 `demo`。
 
-> 说明：Compose 依赖使用了较新的 alpha/beta 版本（`compose 1.14.0-alpha03`、`wear-compose 1.8.0-beta01`、`material3 1.6.0-alpha03`），因此需要对应的新 compileSdk。见 `ui/build.gradle.kts`。
+> 说明：Compose 依赖使用了较新的 alpha/beta 版本（`compose 1.14.0-alpha03`、`wear-compose 1.8.0-beta01`、`material3 1.6.0-alpha03`），因此需要对应的新 compileSdk。见 `ui/build.gradle.kts`。动态表情使用 Coil 3（`io.coil-kt.coil3:coil-compose` + `coil-gif` 3.7.0，Apache-2.0）；只引入 GIF 解码与 Compose 渲染组件，不含 Coil 的网络组件，演示包不申请联网权限。
 
 ## 接入自己的后端
 
 1. 实现 `rebuild.shell.ui.backend.WqBackend`：
-   - `val main: StateFlow<WqMainData>`：会话、消息、联系人、空间动态、通知、我的资料；
-   - 动作方法（默认空实现）：`refreshMain` / `toggleChatPinned` / `toggleChatMuted` / `markChatRead` / `markAllChatsRead` / `sendChatMessage` / `toggleQzoneLike` / `markNoticeRead` / `markAllNoticesRead` / `handleNotice` / `sendFriendRequest` / `classExists`。
+   - `val main: StateFlow<WqMainData>`：会话、消息、联系人、空间动态、通知、我的资料、动态表情（`stickers`）；
+   - 动作方法（默认空实现）：`refreshMain` / `toggleChatPinned` / `toggleChatMuted` / `markChatRead` / `markAllChatsRead` / `sendChatMessage` / `sendChatSticker` / `toggleQzoneLike` / `markNoticeRead` / `markAllNoticesRead` / `handleNotice` / `sendFriendRequest` / `classExists`。
 2. 参考 `ui/.../main/demo/DemoBackend.kt`（本地 `MutableStateFlow.update` 示例）与 `ui/.../main/model/MainModels.kt`（数据结构）。
 3. 在入口调用 `WearQQApp(backend = YourBackend, startInMain = true)`（或从登录前流程开始 `startInMain = false`）。
 
@@ -125,7 +128,7 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 
 - 演示包按真实使用场景呈现界面，包括存储占用、功能支持和操作体验。演示包只提供界面演示，联网功能保持停用，不发起网络请求。
 - 演示数据为合成数据，不代表任何真实账号。登录、语音、表情、碰一碰和创建群聊按真实使用场景呈现界面和操作体验。依赖联网的功能保持停用。
-- `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）；`demo/src/main/assets/stickers/*.gif` 为本项目自绘的原创动态表情 GIF。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 本项目为个人学习/自用目的的 UI 复刻与重制，与腾讯 QQ 及原 WearQQ 作者无关；不提供 QQ 协议或账号能力，请勿用于商业用途或违反任何服务条款。
 - 本仓库**不包含**：QQ 内核/协议、原版 APK、原版图标/图片资源（唯一例外：与原版一致的应用 Launcher 图标 `ui/src/main/res/mipmap-*`，权利归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）、任何真实用户数据。
 

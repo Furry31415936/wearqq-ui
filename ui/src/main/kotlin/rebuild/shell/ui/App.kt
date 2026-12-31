@@ -3,6 +3,7 @@ package rebuild.shell.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -25,6 +26,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Density
 import androidx.wear.compose.material3.MaterialTheme
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.gif.AnimatedImageDecoder
+import coil3.gif.GifDecoder
 import rebuild.shell.ui.backend.NoopBackend
 import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.login.LoginFlowScreen
@@ -74,6 +79,23 @@ fun WearQQApp(backend: WqBackend = NoopBackend, startInMain: Boolean = false) {
     val context = LocalContext.current
     val baseDensity = LocalDensity.current
     val baseHaptics = LocalHapticFeedback.current
+
+    // Coil 3 单例 ImageLoader（动态表情/本地图片；只引入 coil-compose + coil-gif，无网络组件）：
+    // API 28+ 走 AnimatedImageDecoder（ImageDecoder → AnimatedImageDrawable，与 1.8.2 一致），
+    // 低版本回退 GifDecoder。只作用于本 App 的 coil3.* 类（与原版 R8 后的 Coil 类互不影响）。
+    remember {
+        SingletonImageLoader.setSafe { appContext ->
+            ImageLoader.Builder(appContext)
+                .components {
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        add(AnimatedImageDecoder.Factory())
+                    } else {
+                        add(GifDecoder.Factory())
+                    }
+                }
+                .build()
+        }
+    }
 
     // 「外观主题 → 应用自定义颜色」：把持久化的 hex 同步给 WearQQTheme（全局覆盖 primary/secondary 族）。
     SideEffect {

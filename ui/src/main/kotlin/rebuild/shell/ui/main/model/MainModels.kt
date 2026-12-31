@@ -85,6 +85,21 @@ data class WqChatMessage(
     val senderName: String,
     val text: String,
     val timeLabel: String,
+    /** 动态表情消息（GIF 贴纸）；非空时气泡渲染动画表情而非纯文本。 */
+    val sticker: WqSticker? = null,
+)
+
+/**
+ * 动态表情（GIF 贴纸）。asset 为 APK assets 下的相对路径（如 stickers/wq_heart.gif），
+ * 由 Coil 3 AsyncImage 解码播放（对齐 1.8.2 聊天图片走 Coil AsyncImage / AsyncImagePainter 的路径，
+ * 见 unpack/report/anim-182-vs-185.md）。
+ */
+@Immutable
+data class WqSticker(
+    val id: String,
+    val asset: String,
+    val description: String,
+    val aspectRatio: Float = 1f,
 )
 
 /** 通知类型（M2-4：通知中心，仿原版 notificationMenu 的好友通知/群通知）。 */
@@ -127,6 +142,8 @@ data class WqMainData(
     val posts: List<WqQzonePost> = emptyList(),
     val qzoneNotices: List<WqQzoneNotice> = emptyList(),
     val me: WqMe = WqMe(uin = "", nickname = "", signature = "", avatar = WqAvatar("?", 0)),
+    /** 动态表情面板可用的贴纸（本演示包内置 3 个原创 GIF，位于 assets/stickers/）。 */
+    val stickers: List<WqSticker> = emptyList(),
     val messages: Map<String, List<WqChatMessage>> = emptyMap(),
     val notifications: List<WqNotice> = emptyList(),
     val friendSuggestions: List<WqFriendCandidate> = emptyList(),

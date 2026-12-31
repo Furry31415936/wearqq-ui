@@ -41,11 +41,13 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqAnimatedSticker
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.model.ChatKind
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
+import rebuild.shell.ui.main.model.WqSticker
 import rebuild.shell.ui.main.settings.LocalWqSettings
 import kotlin.math.abs
 
@@ -60,6 +62,8 @@ fun ChatDetailScreen(
     messages: List<WqChatMessage>,
     onSend: (String) -> Unit,
     onBack: () -> Unit,
+    stickers: List<WqSticker> = emptyList(),
+    onSendSticker: (WqSticker) -> Unit = {},
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
@@ -205,7 +209,12 @@ fun ChatDetailScreen(
             )
         } else {
             when (pane) {
-                ChatPane.Emoji -> ChatEmojiPane(onSend = onSend, onBack = { pane = null })
+                ChatPane.Emoji -> ChatEmojiPane(
+                    onSend = onSend,
+                    onBack = { pane = null },
+                    stickers = stickers,
+                    onSendSticker = onSendSticker,
+                )
                 ChatPane.Input -> ChatInputPane(onSend = onSend, onBack = { pane = null })
                 null -> Unit
             }
@@ -280,14 +289,34 @@ private fun MessageBubble(
                     .background(if (m.fromMe) cs.primaryContainer else cs.surfaceContainerHigh)
                     .padding(horizontal = 9.dp, vertical = 6.dp),
             ) {
-                Text(
-                    m.text,
-                    color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = textSizeSp.sp,
-                        lineHeight = (textSizeSp * 1.35f).sp,
-                    ),
-                )
+                if (m.sticker != null) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        WqAnimatedSticker(
+                            sticker = m.sticker,
+                            modifier = Modifier.size(96.dp),
+                        )
+                        if (m.text.isNotBlank()) {
+                            Text(
+                                m.text,
+                                color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = textSizeSp.sp,
+                                    lineHeight = (textSizeSp * 1.35f).sp,
+                                ),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        m.text,
+                        color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = textSizeSp.sp,
+                            lineHeight = (textSizeSp * 1.35f).sp,
+                        ),
+                    )
+                }
             }
             Text(
                 m.timeLabel,

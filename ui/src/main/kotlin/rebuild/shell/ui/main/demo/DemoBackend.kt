@@ -17,6 +17,7 @@ import rebuild.shell.ui.main.model.WqNotice
 import rebuild.shell.ui.main.model.WqNoticeKind
 import rebuild.shell.ui.main.model.WqQzoneNotice
 import rebuild.shell.ui.main.model.WqQzonePost
+import rebuild.shell.ui.main.model.WqSticker
 
 /**
  * 独立 UI dev 包的示例后端（合成数据，全部自拟，不含真实账号数据）。
@@ -24,6 +25,14 @@ import rebuild.shell.ui.main.model.WqQzonePost
  */
 object DemoBackend : WqBackend {
     private var seq = 0
+
+    /** 示例动态表情（原创 GIF，位于 assets/stickers 下；由 Coil 3 解码播放）。 */
+    private val demoStickers = listOf(
+        WqSticker("s-heart", "stickers/wq_heart.gif", "心跳"),
+        WqSticker("s-ball", "stickers/wq_ball.gif", "弹跳球"),
+        WqSticker("s-star", "stickers/wq_star.gif", "旋转星"),
+    )
+
     private val _main = MutableStateFlow(seed())
     override val main: StateFlow<WqMainData> = _main
 
@@ -108,6 +117,18 @@ object DemoBackend : WqBackend {
         }
     }
 
+    override fun sendChatSticker(chatId: String, sticker: WqSticker) {
+        _main.update { d ->
+            val msg = WqChatMessage("local-${++seq}", true, d.me.nickname, "", "刚刚", sticker = sticker)
+            d.copy(
+                messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
+                chats = d.chats.map { c ->
+                    if (c.id == chatId) c.copy(preview = "[动态表情]", timeLabel = "刚刚", unread = 0) else c
+                }.sortedWith(PINNED_FIRST),
+            )
+        }
+    }
+
     override fun markNoticeRead(id: String) {
         _main.update { d ->
             d.copy(notifications = d.notifications.map { if (it.id == id) it.copy(unread = false) else it })
@@ -143,6 +164,7 @@ object DemoBackend : WqBackend {
             signature = "把每一天过成喜欢的样子。",
             avatar = WqAvatar("青", 2),
         ),
+        stickers = demoStickers,
         chats = listOf(
             WqChatSummary("c0", "WearQQ 开发者群", "林可：新的主界面稿子已经贴到仓库了", "10:24", 3, true, false, ChatKind.Group, WqAvatar("开", 0)),
             WqChatSummary("c1", "林可", "周末一起去看展吗？", "09:12", 0, false, false, ChatKind.Friend, WqAvatar("林", 1)),
@@ -178,6 +200,7 @@ object DemoBackend : WqBackend {
                 WqChatMessage("m-c0-0", false, "林可", "新的主界面稿子已经贴到仓库了", "10:20"),
                 WqChatMessage("m-c0-1", false, "陈屿", "收到，我下面把接口再对一遍", "10:21"),
                 WqChatMessage("m-c0-2", true, "我", "好，我这边先把四页的骨架搭起来", "10:24"),
+                WqChatMessage("m-c0-s0", false, "林可", "", "10:25", sticker = demoStickers[0]),
             ),
             "c1" to listOf(
                 WqChatMessage("m-c1-0", false, "林可", "周末一起去看展吗？", "09:05"),

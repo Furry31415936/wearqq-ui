@@ -3,6 +3,7 @@ package rebuild.shell.ui.backend
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.model.WqSticker
 
 /**
  * UI ↔ QQ 内核（QQ 协议/业务引擎）的唯一出接口。
@@ -38,6 +39,8 @@ interface WqBackend {
     fun markQzoneNoticesRead() {}
     /** 发送一条聊天消息。 */
     fun sendChatMessage(chatId: String, text: String) {}
+    /** 发送动态表情（GIF 贴纸；demo 在本地插入消息，真实内核待接入）。 */
+    fun sendChatSticker(chatId: String, sticker: WqSticker) {}
     /** 通知中心（M2-4）：单条通知标已读。 */
     fun markNoticeRead(id: String) {}
     /** 通知中心（M2-4）：全部通知标已读。 */

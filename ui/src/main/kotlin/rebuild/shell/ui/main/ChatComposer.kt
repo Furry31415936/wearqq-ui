@@ -65,8 +65,10 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.delay
 import rebuild.shell.ui.icons.WqIcons
+import rebuild.shell.ui.main.components.WqAnimatedSticker
 import rebuild.shell.ui.main.components.WqBackButton
 import rebuild.shell.ui.main.components.WqPillButton
+import rebuild.shell.ui.main.model.WqSticker
 import kotlin.random.Random
 
 /** 聊天页底的二级面板（M2-5）。 */
@@ -318,9 +320,14 @@ private fun VoiceWaveform(levels: List<Float>, color: Color) {
     }
 }
 
-/** 表情面板（M2-5）：选一个表情即发送并返回聊天页。 */
+/** 表情面板（M2-5）：选一个表情/动态表情即发送并返回聊天页。 */
 @Composable
-fun ChatEmojiPane(onSend: (String) -> Unit, onBack: () -> Unit) {
+fun ChatEmojiPane(
+    onSend: (String) -> Unit,
+    onBack: () -> Unit,
+    stickers: List<WqSticker> = emptyList(),
+    onSendSticker: (WqSticker) -> Unit = {},
+) {
     val cs = MaterialTheme.colorScheme
     val emojis = remember {
         listOf(
@@ -331,6 +338,7 @@ fun ChatEmojiPane(onSend: (String) -> Unit, onBack: () -> Unit) {
         )
     }
     val rows = remember(emojis) { emojis.chunked(4) }
+    val stickerRows = remember(stickers) { stickers.chunked(3) }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     ScalingLazyColumn(
         state = listState,
@@ -359,6 +367,33 @@ fun ChatEmojiPane(onSend: (String) -> Unit, onBack: () -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(e, style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+            }
+        }
+        if (stickerRows.isNotEmpty()) {
+            item {
+                Text(
+                    "动态表情",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = cs.onSurface,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            items(stickerRows) { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { s ->
+                        Box(
+                            modifier = Modifier.size(46.dp).clip(CircleShape)
+                                .background(cs.surfaceContainerHigh)
+                                .clickable {
+                                    onSendSticker(s)
+                                    onBack()
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            WqAnimatedSticker(sticker = s, modifier = Modifier.size(40.dp))
+                        }
                     }
                 }
             }

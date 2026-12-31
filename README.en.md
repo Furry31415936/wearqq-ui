@@ -19,6 +19,8 @@
   <img src="docs/screenshots/chat-detail.png" width="150" alt="chat detail" />
   <img src="docs/screenshots/chat-empty.png" width="150" alt="empty chat" />
   <img src="docs/screenshots/emoji.png" width="150" alt="emoji panel" />
+  <img src="docs/screenshots/sticker-chat.png" width="150" alt="animated sticker in chat" />
+  <img src="docs/screenshots/sticker-emoji.png" width="150" alt="animated sticker panel" />
   <img src="docs/screenshots/appearance.png" width="150" alt="appearance" />
   <img src="docs/screenshots/appearance-dark.png" width="150" alt="appearance dark" />
 </p>
@@ -49,6 +51,7 @@ The signed demo APK (package `rebuild.shell.demo`) is published on GitHub Releas
   - **Hold to record**: the whole row expands into a capsule with a 26-bar waveform (`spring(0.5, 400)`, side buttons fade out in 160ms). Releasing before **800ms** shows a Toast "录音时间太短" and sends nothing; ≥800ms sends a demo voice message.
   - **Collapse on scroll**: dragging down into history by 16dp slides the bar down by its own height, scales it to 0.8 and fades it out; scrolling toward the newest (or reaching the latest message) brings it back; it stays visible while the newest message is visible.
   - Emoji panel (4×4, tap to send) and input page (`ImeAction.Send` + send button, auto-focused).
+  - **Animated stickers** (new): below the 4×4 emoji grid the emoji panel has an 「动态表情」 section with three original looping GIF stickers (heartbeat / bouncing ball / spinning star, under `assets/stickers/`). Tapping one sends it as a chat message; the bubble (96dp) and the panel thumbnail (46dp) are rendered and looped by Coil 3 (`coil-compose` + `coil-gif` 3.7.0) `AsyncImage` / `AnimatedImageDecoder`. The chat-list preview shows 「[动态表情]」.
 - **Notifications / Add friend**: friend & group notices, mark read, accept/decline; bump demo, search-add, create-group demo (all UI-only).
 - **Contacts & groups**; **Qzone** with the three header options 「发布动态」/「我的动态」/「动态消息」, feed, text-only posting demo, likes, post detail, user space and Qzone notices (reply is a stub); **Me** profile / settings / statements & licenses; and a **pre-login onboarding** flow (welcome, signal demo, screen-fit, privacy / non-commercial statement / disclaimer, QR code). The login screen follows real usage. Network login remains disabled.
 - **Settings**: 17 pages rebuilt from the original 1.8.7 settings sub-graph (home's 10 rows + General / Appearance / Keep-alive / Notifications / Chat / Display & scale / AI features / Groups / Storage / Developer / Miao assistant + scope); persisted in `wq_ui_settings`. Really effective: haptic feedback, keep screen on, block back button (with confirmation), return to chats on back, custom accent color, swap input/voice buttons, hide chat voice button, UI scale, chat bottom-bar offset, chat text size, group avatars, merge consecutive message headers, etc.; the rest are operable and persisted. Settings screens follow real feature support and interaction, and Storage is designed to show actual storage usage; it currently shows 0 B. Network features remain disabled.
@@ -88,13 +91,13 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 
 Or open the repository root in Android Studio and run the `demo` configuration.
 
-> Note: the Compose dependencies are recent alpha/beta versions (`compose 1.14.0-alpha03`, `wear-compose 1.8.0-beta01`, `material3 1.6.0-alpha03`) and require the matching compileSdk — see `ui/build.gradle.kts`.
+> Note: the Compose dependencies are recent alpha/beta versions (`compose 1.14.0-alpha03`, `wear-compose 1.8.0-beta01`, `material3 1.6.0-alpha03`) and require the matching compileSdk — see `ui/build.gradle.kts`. Animated stickers use Coil 3 (`io.coil-kt.coil3:coil-compose` + `coil-gif` 3.7.0, Apache-2.0): only GIF decoding and Compose rendering are pulled in, no Coil network components, and the demo requests no network permission.
 
 ## Plug in your own backend
 
 1. Implement `rebuild.shell.ui.backend.WqBackend`:
-   - `val main: StateFlow<WqMainData>` — chats, messages, contacts, qzone posts, notifications, profile;
-   - actions (no-op defaults): `refreshMain`, `toggleChatPinned`, `toggleChatMuted`, `markChatRead`, `markAllChatsRead`, `sendChatMessage`, `toggleQzoneLike`, `markNoticeRead`, `markAllNoticesRead`, `handleNotice`, `sendFriendRequest`, `classExists`.
+   - `val main: StateFlow<WqMainData>` — chats, messages, contacts, qzone posts, notifications, profile, stickers;
+   - actions (no-op defaults): `refreshMain`, `toggleChatPinned`, `toggleChatMuted`, `markChatRead`, `markAllChatsRead`, `sendChatMessage`, `sendChatSticker`, `toggleQzoneLike`, `markNoticeRead`, `markAllNoticesRead`, `handleNotice`, `sendFriendRequest`, `classExists`.
 2. See `ui/.../main/demo/DemoBackend.kt` for a local `MutableStateFlow` reference implementation and `ui/.../main/model/MainModels.kt` for the models.
 3. Call `WearQQApp(backend = YourBackend, startInMain = true)` (or `startInMain = false` to begin with onboarding).
 
@@ -104,7 +107,7 @@ Networking, accounts, recording and Bluetooth are out of scope for this reposito
 
 - The demo package presents the interface as it appears in real use, including storage usage, feature support and interaction. It is a UI-only demo. Network features remain disabled and no network requests are made.
 - Demo data is synthetic and does not represent a real account. Login, voice, emoji, bump and create-group follow the interface and interaction of real use. Features that depend on the network remain disabled.
-- `demo/src/main/assets/wq/*.txt` are the on-screen texts for the non-commercial statement / disclaimer / CN Wear Overlay license (kept from the upstream app; rights belong to their author); `RobotoFlex.ttf` is from Google Fonts (OFL-1.1, `OFL.txt` included). See [THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md).
+- `demo/src/main/assets/wq/*.txt` are the on-screen texts for the non-commercial statement / disclaimer / CN Wear Overlay license (kept from the upstream app; rights belong to their author); `RobotoFlex.ttf` is from Google Fonts (OFL-1.1, `OFL.txt` included); `demo/src/main/assets/stickers/*.gif` are original stickers drawn by this project. See [THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md).
 - A personal, non-commercial UI recreation. Not affiliated with Tencent QQ or the original WearQQ author; no QQ protocol/account capability is provided.
 - **Not included**: QQ engine/protocol, original APK, original image assets (the only exception is the original app launcher icon in `ui/src/main/res/mipmap-*`, see [THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md)), real user data.
 

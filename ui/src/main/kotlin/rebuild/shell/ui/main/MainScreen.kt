@@ -136,6 +136,8 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                         messages = data.messages[chat.id].orEmpty(),
                         onSend = { backend.sendChatMessage(chat.id, it) },
                         onBack = { detail = null },
+                        stickers = data.stickers,
+                        onSendSticker = { backend.sendChatSticker(chat.id, it) },
                     )
                 }
             }

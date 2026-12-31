@@ -41,4 +41,7 @@ dependencies {
   api("androidx.activity:activity-compose:1.14.0-alpha03")
   api("androidx.core:core:1.20.0")
   api("androidx.lifecycle:lifecycle-runtime:2.12.0-rc01")
+  // Coil 3（用户指定引入；动态表情/本地图片加载）：AsyncImage/AsyncImagePainter + GIF 解码。
+  api("io.coil-kt.coil3:coil-compose:3.7.0")
+  api("io.coil-kt.coil3:coil-gif:3.7.0")
 }
