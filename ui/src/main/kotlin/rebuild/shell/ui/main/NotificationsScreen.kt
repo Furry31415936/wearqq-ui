@@ -27,7 +27,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
-import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.model.WqNotice
@@ -57,7 +57,7 @@ fun NotificationsScreen(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackButton(onBack)
+                WqBackEscapeChip(onBack)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "通知",

@@ -21,12 +21,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.model.WqAvatar
+import rebuild.shell.ui.main.settings.LocalWqSettings
 
 /**
  * 主界面自研组件（原创设计，Material You token；不照搬原版布局/代码）。
@@ -196,16 +198,30 @@ fun WqPillButton(
     }
 }
 
-/** 顶栏返回按钮（详情页用）。 */
+/**
+ * 「屏蔽返回键」的退出退路：只在「通用设置 → 屏蔽返回键」开启时显示的小胶囊。
+ * 系统返回被 App 根部 BackHandler 拦截后，用它逐级返回（设置子页 → 设置首页 → 我的；详情 → 上一级），
+ * 保证用户仍能回到设置关闭该开关。未开启时不显示、不占位（手表不需要返回按钮，靠系统返回手势/按键）。
+ */
 @Composable
-fun WqBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.size(34.dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onBack),
-        contentAlignment = Alignment.Center,
+fun WqBackEscapeChip(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val blocked = LocalWqSettings.current.settings.blockBackButton
+    if (!blocked) return
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier.clip(RoundedCornerShape(50)).background(cs.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = onBack)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(WqIcons.ArrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+        Icon(
+            WqIcons.ArrowBack,
+            contentDescription = "返回",
+            tint = cs.onSurface,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(2.dp))
+        Text("返回", color = cs.onSurface, style = MaterialTheme.typography.labelSmall)
     }
 }
 

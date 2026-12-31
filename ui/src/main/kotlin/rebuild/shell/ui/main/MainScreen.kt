@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +35,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.icons.WqIcons
-import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqMainData
@@ -51,7 +52,7 @@ enum class MainTab(val label: String, val icon: ImageVector) {
 
 /** 主界面的一层详情页路由。 */
 sealed interface MainDetail {
-    data class Chat(val chatId: String) : MainDetail
+    data class Chat(val chatId: String, val returnTo: MainDetail? = null) : MainDetail
     data class Contact(val id: String) : MainDetail
     data class QzonePost(val postId: String, val returnTo: MainDetail? = null) : MainDetail
     data object QzonePublish : MainDetail
@@ -70,9 +71,61 @@ sealed interface MainDetail {
 
 /** 逐级返回目标（Qzone 嵌套：动态消息→对方空间→动态 等；其余详情返回 null=回到 Pager）。 */
 private fun MainDetail.backTarget(): MainDetail? = when (this) {
+    is MainDetail.Chat -> returnTo
     is MainDetail.QzonePost -> returnTo
     is MainDetail.QzoneUserSpace -> returnTo
     else -> null
+}
+
+/** 详情路由的可保存编码（rememberSaveable 用；URL 编码字段避免分隔符冲突；空串 = 无详情）。 */
+private fun enc(s: String): String = java.net.URLEncoder.encode(s, "UTF-8")
+
+private fun dec(s: String): String = java.net.URLDecoder.decode(s, "UTF-8")
+
+internal fun MainDetail?.encodeToken(): String {
+    val d = this ?: return ""
+    return when (d) {
+        is MainDetail.Chat -> "chat|${enc(d.chatId)}|${d.returnTo.encodeToken()}"
+        is MainDetail.Contact -> "contact|${enc(d.id)}"
+        is MainDetail.QzonePost -> "qpost|${enc(d.postId)}|${d.returnTo.encodeToken()}"
+        MainDetail.QzonePublish -> "qpublish"
+        is MainDetail.QzoneUserSpace -> "qspace|${enc(d.uin)}|${enc(d.name)}|" +
+            "${enc(d.avatar?.text.orEmpty())}|${d.avatar?.seed ?: 0}|${if (d.avatar != null) 1 else 0}|" +
+            "${d.returnTo.encodeToken()}"
+        MainDetail.QzoneNotifications -> "qnotices"
+        MainDetail.Statements -> "statements"
+        MainDetail.Settings -> "settings"
+        MainDetail.Notifications -> "notifications"
+        MainDetail.AddFriend -> "addfriend"
+    }
+}
+
+internal fun String.decodeDetailToken(): MainDetail? {
+    if (isEmpty()) return null
+    val p = split("|")
+    return when (p[0]) {
+        // returnTo 链嵌在最后一段：把它之后的所有段重新拼回再递归解码（嵌套 token 自身也含 '|'）。
+        "chat" -> MainDetail.Chat(dec(p[1]), p.drop(2).joinToString("|").decodeDetailToken())
+        "contact" -> MainDetail.Contact(dec(p[1]))
+        "qpost" -> MainDetail.QzonePost(dec(p[1]), p.drop(2).joinToString("|").decodeDetailToken())
+        "qpublish" -> MainDetail.QzonePublish
+        "qspace" -> MainDetail.QzoneUserSpace(
+            uin = dec(p[1]),
+            name = dec(p.getOrNull(2).orEmpty()),
+            avatar = if (p.getOrNull(5) == "1") {
+                WqAvatar(dec(p.getOrNull(3).orEmpty()), p.getOrNull(4)?.toIntOrNull() ?: 0)
+            } else {
+                null
+            },
+            returnTo = p.drop(6).joinToString("|").decodeDetailToken(),
+        )
+        "qnotices" -> MainDetail.QzoneNotifications
+        "statements" -> MainDetail.Statements
+        "settings" -> MainDetail.Settings
+        "notifications" -> MainDetail.Notifications
+        "addfriend" -> MainDetail.AddFriend
+        else -> null
+    }
 }
 
 /**
@@ -82,13 +135,16 @@ private fun MainDetail.backTarget(): MainDetail? = when (this) {
 @Composable
 fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
     val data by backend.main.collectAsState()
-    var detail by remember { mutableStateOf<MainDetail?>(null) }
+    // 详情路由存成可保存 token：界面重建/进程回收后回到原详情（嵌套 returnTo 链也保留）。
+    var detailToken by rememberSaveable { mutableStateOf("") }
+    val detail = detailToken.decodeDetailToken()
+    val go: (MainDetail?) -> Unit = { detailToken = it.encodeToken() }
     // 跨详情保留：当前 tab（pagerState）+ 好友群聊筛选。
     val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
-    var contactFilter by remember { mutableStateOf(ContactFilter.All) }
+    var contactFilter by rememberSaveable { mutableStateOf(ContactFilter.All) }
     val wqSettings = LocalWqSettings.current.settings
     val toast = LocalWqToast.current
-    BackHandler(enabled = detail != null && !wqSettings.blockBackButton) { detail = detail?.backTarget() }
+    BackHandler(enabled = detail != null && !wqSettings.blockBackButton) { go(detail?.backTarget()) }
     // 「通用设置 → 返回时先回消息」：在其它顶层页（无详情）按系统返回时先切回聊天页。
     val scope = rememberCoroutineScope()
     BackHandler(
@@ -115,27 +171,27 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 pagerState = pagerState,
                 contactFilter = contactFilter,
                 onContactFilterChange = { contactFilter = it },
-                onOpen = { detail = it },
+                onOpen = { go(it) },
                 onPin = { backend.toggleChatPinned(it) },
                 onMute = { backend.toggleChatMuted(it) },
                 onMarkRead = { backend.markChatRead(it) },
                 onMarkAllRead = { backend.markAllChatsRead() },
                 onToggleLike = { backend.toggleQzoneLike(it) },
                 onLogout = onLogout,
-                onOpenNotifications = { detail = MainDetail.Notifications },
-                onOpenAddFriend = { detail = MainDetail.AddFriend },
+                onOpenNotifications = { go(MainDetail.Notifications) },
+                onOpenAddFriend = { go(MainDetail.AddFriend) },
             )
 
             is MainDetail.Chat -> {
                 val chat = data.chats.firstOrNull { it.id == d.chatId }
                 if (chat == null) {
-                    MissingDetail("会话不存在了", onBack = { detail = null })
+                    MissingDetail("会话不存在了", onBack = { go(d.backTarget()) })
                 } else {
                     ChatDetailScreen(
                         chat = chat,
                         messages = data.messages[chat.id].orEmpty(),
                         onSend = { backend.sendChatMessage(chat.id, it) },
-                        onBack = { detail = null },
+                        onBack = { go(d.backTarget()) },
                         stickers = data.stickers,
                         onSendSticker = { backend.sendChatSticker(chat.id, it) },
                     )
@@ -145,12 +201,12 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
             is MainDetail.Contact -> {
                 val contact = data.contacts.firstOrNull { it.id == d.id }
                 if (contact == null) {
-                    MissingDetail("联系人不存在了", onBack = { detail = null })
+                    MissingDetail("联系人不存在了", onBack = { go(null) })
                 } else {
                     ContactDetailScreen(
                         contact = contact,
-                        onBack = { detail = null },
-                        onMessage = { chatId -> detail = MainDetail.Chat(chatId) },
+                        onBack = { go(null) },
+                        onMessage = { chatId -> go(MainDetail.Chat(chatId, returnTo = d)) },
                     )
                 }
             }
@@ -158,22 +214,22 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
             is MainDetail.QzonePost -> {
                 val post = data.posts.firstOrNull { it.id == d.postId }
                 if (post == null) {
-                    MissingDetail("动态不存在了", onBack = { detail = d.backTarget() })
+                    MissingDetail("动态不存在了", onBack = { go(d.backTarget()) })
                 } else {
                     QzonePostDetailScreen(
                         post = post,
-                        onBack = { detail = d.backTarget() },
+                        onBack = { go(d.backTarget()) },
                         onToggleLike = { backend.toggleQzoneLike(post.id) },
                     )
                 }
             }
 
             MainDetail.QzonePublish -> QzonePublishScreen(
-                onBack = { detail = null },
+                onBack = { go(null) },
                 onPublish = { text ->
                     if (backend.publishQzonePost(text)) {
                         toast.show("发表成功")
-                        detail = null
+                        go(null)
                     } else {
                         toast.show("发表失败")
                     }
@@ -194,43 +250,43 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                     avatar = avatar,
                     signature = if (isMe) me.signature else "",
                     posts = data.posts.filter { it.authorUin == d.uin },
-                    onOpenPost = { postId -> detail = MainDetail.QzonePost(postId, returnTo = d) },
+                    onOpenPost = { postId -> go(MainDetail.QzonePost(postId, returnTo = d)) },
                     onToggleLike = { backend.toggleQzoneLike(it) },
-                    onBack = { detail = d.backTarget() },
+                    onBack = { go(d.backTarget()) },
                 )
             }
 
             MainDetail.QzoneNotifications -> QzoneNotificationsScreen(
                 notices = data.qzoneNotices,
                 onOpenActor = { n ->
-                    detail = MainDetail.QzoneUserSpace(
+                    go(MainDetail.QzoneUserSpace(
                         uin = n.actorUin,
                         name = n.actorName,
                         avatar = n.avatar,
                         returnTo = d,
-                    )
+                    ))
                 },
                 onReplyUnsupported = { toast.show("该消息暂不支持回复") },
-                onBack = { detail = null },
+                onBack = { go(null) },
             )
 
-            MainDetail.Statements -> StatementsDetailScreen(onBack = { detail = null })
+            MainDetail.Statements -> StatementsDetailScreen(onBack = { go(null) })
             MainDetail.Settings -> SettingsScreen(
                 contacts = data.contacts,
                 chats = data.chats,
-                onBack = { detail = null },
+                onBack = { go(null) },
             )
             MainDetail.Notifications -> NotificationsScreen(
                 notices = data.notifications,
                 onMarkRead = { backend.markNoticeRead(it) },
                 onMarkAllRead = { backend.markAllNoticesRead() },
                 onHandle = { id, accept -> backend.handleNotice(id, accept) },
-                onBack = { detail = null },
+                onBack = { go(null) },
             )
             MainDetail.AddFriend -> AddFriendScreen(
                 candidates = data.friendSuggestions,
                 onSendRequest = { backend.sendFriendRequest(it) },
-                onBack = { detail = null },
+                onBack = { go(null) },
             )
         }
     }
@@ -290,7 +346,7 @@ private fun MainTabs(
 @Composable
 private fun MissingDetail(text: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp)) { WqBackButton(onBack) }
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp)) { WqBackEscapeChip(onBack) }
         Spacer(Modifier.height(16.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)

@@ -23,7 +23,7 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.StatementKind
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqActionRow
-import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.settings.LocalWqSettings
 import rebuild.shell.ui.screens.StatementScreen
 
@@ -40,7 +40,7 @@ fun StatementsDetailScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                WqBackButton(onBack)
+                WqBackEscapeChip(onBack)
                 Spacer(Modifier.width(8.dp))
                 Text("声明与许可", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             }
@@ -56,7 +56,7 @@ fun StatementsDetailScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                WqBackButton(onBack = { kind = null })
+                WqBackEscapeChip(onBack = { kind = null })
                 Spacer(Modifier.width(8.dp))
                 Text(k.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             }

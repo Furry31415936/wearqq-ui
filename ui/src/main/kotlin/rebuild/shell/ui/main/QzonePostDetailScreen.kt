@@ -12,14 +12,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.model.WqQzonePost
 
 /** QQ空间 动态详情（一层）：完整正文 + 图片占位 + 点赞。 */
 @Composable
 fun QzonePostDetailScreen(post: WqQzonePost, onBack: () -> Unit, onToggleLike: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 30.dp)) { WqBackButton(onBack) }
+        Row(Modifier.fillMaxWidth().padding(top = 30.dp)) { WqBackEscapeChip(onBack) }
         Spacer(Modifier.height(4.dp))
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             QzonePostCard(

@@ -24,7 +24,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
-import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.model.WqAvatar as WqAvatarModel
 import rebuild.shell.ui.main.model.WqQzonePost
@@ -56,7 +56,7 @@ fun QzoneUserSpaceScreen(
     ) {
         item(key = "space_header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackButton(onBack)
+                WqBackEscapeChip(onBack)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     title,

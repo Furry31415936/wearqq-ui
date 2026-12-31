@@ -42,7 +42,7 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqActionRow
 import rebuild.shell.ui.main.components.WqAvatar
-import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqBasicTextField
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqPillButton
@@ -87,7 +87,7 @@ private fun AddFriendMenu(onBack: () -> Unit, onOpen: (AddFriendSub) -> Unit) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackButton(onBack)
+                WqBackEscapeChip(onBack)
                 Spacer(Modifier.width(8.dp))
                 Text("添加好友", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
             }
@@ -138,7 +138,7 @@ private fun AddFriendSearch(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackButton(onBack)
+                WqBackEscapeChip(onBack)
                 Spacer(Modifier.width(8.dp))
                 Text("搜索加好友", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
             }
@@ -259,7 +259,7 @@ private fun AddFriendBumpDemo(onBack: () -> Unit) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackButton(onBack)
+                WqBackEscapeChip(onBack)
                 Spacer(Modifier.width(8.dp))
                 Text("碰一碰", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
             }
@@ -312,7 +312,7 @@ private fun AddFriendCreateGroupDemo(candidates: List<WqFriendCandidate>, onBack
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackButton(onBack)
+                WqBackEscapeChip(onBack)
                 Spacer(Modifier.width(8.dp))
                 Text("创建群聊", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
             }

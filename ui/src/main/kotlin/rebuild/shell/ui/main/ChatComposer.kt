@@ -65,7 +65,7 @@ import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.delay
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAnimatedSticker
-import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqBasicTextField
 import rebuild.shell.ui.main.components.WqPillButton
 import rebuild.shell.ui.main.model.WqSticker
@@ -349,7 +349,7 @@ fun ChatEmojiPane(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackButton(onBack)
+                WqBackEscapeChip(onBack)
                 Spacer(Modifier.width(8.dp))
                 Text("表情", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
             }
@@ -426,7 +426,7 @@ fun ChatInputPane(onSend: (String) -> Unit, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            WqBackButton(onBack)
+            WqBackEscapeChip(onBack)
             Spacer(Modifier.width(8.dp))
             Text("发消息", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
         }

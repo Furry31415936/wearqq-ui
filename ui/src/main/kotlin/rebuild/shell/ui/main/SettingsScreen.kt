@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import rebuild.shell.ui.icons.WqIcons
@@ -60,6 +61,49 @@ sealed interface WqSettingsPage {
     data object Developer : WqSettingsPage
 }
 
+/** 设置页的稳定键（rememberSaveable 存字符串列表用；不依赖对象序列化）。 */
+private fun WqSettingsPage.key(): String = when (this) {
+    WqSettingsPage.Main -> "Main"
+    WqSettingsPage.General -> "General"
+    WqSettingsPage.Appearance -> "Appearance"
+    WqSettingsPage.KeepAlive -> "KeepAlive"
+    WqSettingsPage.Notifications -> "Notifications"
+    WqSettingsPage.Chat -> "Chat"
+    WqSettingsPage.Display -> "Display"
+    WqSettingsPage.AiMenu -> "AiMenu"
+    WqSettingsPage.AiAstra -> "AiAstra"
+    WqSettingsPage.AiServices -> "AiServices"
+    WqSettingsPage.AiServiceEditor -> "AiServiceEditor"
+    WqSettingsPage.AiSummary -> "AiSummary"
+    WqSettingsPage.AiReply -> "AiReply"
+    WqSettingsPage.Group -> "Group"
+    WqSettingsPage.MiaoAssistant -> "MiaoAssistant"
+    WqSettingsPage.MiaoScope -> "MiaoScope"
+    WqSettingsPage.Storage -> "Storage"
+    WqSettingsPage.Developer -> "Developer"
+}
+
+private fun settingsPageOf(key: String): WqSettingsPage = when (key) {
+    "General" -> WqSettingsPage.General
+    "Appearance" -> WqSettingsPage.Appearance
+    "KeepAlive" -> WqSettingsPage.KeepAlive
+    "Notifications" -> WqSettingsPage.Notifications
+    "Chat" -> WqSettingsPage.Chat
+    "Display" -> WqSettingsPage.Display
+    "AiMenu" -> WqSettingsPage.AiMenu
+    "AiAstra" -> WqSettingsPage.AiAstra
+    "AiServices" -> WqSettingsPage.AiServices
+    "AiServiceEditor" -> WqSettingsPage.AiServiceEditor
+    "AiSummary" -> WqSettingsPage.AiSummary
+    "AiReply" -> WqSettingsPage.AiReply
+    "Group" -> WqSettingsPage.Group
+    "MiaoAssistant" -> WqSettingsPage.MiaoAssistant
+    "MiaoScope" -> WqSettingsPage.MiaoScope
+    "Storage" -> WqSettingsPage.Storage
+    "Developer" -> WqSettingsPage.Developer
+    else -> WqSettingsPage.Main
+}
+
 /**
  * 设置（仿原版 1.8.7 设置子图）：
  * 首页 10 行 → 各子页；页内返回逐级回首页，首页返回回「我的」。
@@ -72,40 +116,47 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val overlay = remember { WqSettingsOverlayController() }
-    var page by remember { mutableStateOf<WqSettingsPage>(WqSettingsPage.Main) }
+    // 设置页导航栈（可保存）：子页系统返回逐级 pop 回上一层，而不是跳回设置首页。
+    var stackKeys by rememberSaveable { mutableStateOf(listOf(WqSettingsPage.Main.key())) }
+    val page = settingsPageOf(stackKeys.lastOrNull() ?: WqSettingsPage.Main.key())
     val blockBack = LocalWqSettings.current.settings.blockBackButton
-    BackHandler(enabled = page != WqSettingsPage.Main && !blockBack) { page = WqSettingsPage.Main }
-    val toMain: () -> Unit = { page = WqSettingsPage.Main }
+    fun push(target: WqSettingsPage) { stackKeys = stackKeys + target.key() }
+    val back: () -> Unit = {
+        if (stackKeys.size > 1) stackKeys = stackKeys.dropLast(1) else onBack()
+    }
+    BackHandler(enabled = stackKeys.size > 1 && !blockBack) {
+        stackKeys = stackKeys.dropLast(1)
+    }
 
     CompositionLocalProvider(LocalWqSettingsOverlay provides overlay) {
         Box(Modifier.fillMaxSize()) {
             when (val p = page) {
-                WqSettingsPage.Main -> SettingsMainPage(onOpen = { page = it }, onBack = onBack)
-                WqSettingsPage.General -> GeneralSettingsPage(onBack = toMain)
-                WqSettingsPage.Appearance -> AppearanceSettingsPage(onBack = toMain)
-                WqSettingsPage.KeepAlive -> KeepAliveSettingsPage(onBack = toMain)
-                WqSettingsPage.Notifications -> NotificationSettingsPage(onBack = toMain)
-                WqSettingsPage.Chat -> ChatSettingsPage(onBack = toMain)
-                WqSettingsPage.Display -> DisplaySettingsPage(onBack = toMain)
-                WqSettingsPage.AiMenu -> AiMenuPage(onBack = toMain, onOpen = { page = it })
-                WqSettingsPage.AiAstra -> AiAstraPage(onBack = { page = WqSettingsPage.AiMenu })
+                WqSettingsPage.Main -> SettingsMainPage(onOpen = { push(it) }, onBack = onBack)
+                WqSettingsPage.General -> GeneralSettingsPage(onBack = back)
+                WqSettingsPage.Appearance -> AppearanceSettingsPage(onBack = back)
+                WqSettingsPage.KeepAlive -> KeepAliveSettingsPage(onBack = back)
+                WqSettingsPage.Notifications -> NotificationSettingsPage(onBack = back)
+                WqSettingsPage.Chat -> ChatSettingsPage(onBack = back)
+                WqSettingsPage.Display -> DisplaySettingsPage(onBack = back)
+                WqSettingsPage.AiMenu -> AiMenuPage(onBack = back, onOpen = { push(it) })
+                WqSettingsPage.AiAstra -> AiAstraPage(onBack = back)
                 WqSettingsPage.AiServices -> AiServicesPage(
-                    onBack = { page = WqSettingsPage.AiMenu },
-                    onOpenEditor = { page = WqSettingsPage.AiServiceEditor },
+                    onBack = back,
+                    onOpenEditor = { push(WqSettingsPage.AiServiceEditor) },
                 )
-                WqSettingsPage.AiServiceEditor -> AiServiceEditorPage(onBack = { page = WqSettingsPage.AiServices })
-                WqSettingsPage.AiSummary -> AiSummaryPage(onBack = { page = WqSettingsPage.AiMenu })
-                WqSettingsPage.AiReply -> AiReplyPage(onBack = { page = WqSettingsPage.AiMenu })
-                WqSettingsPage.Group -> GroupSettingsPage(onBack = toMain)
+                WqSettingsPage.AiServiceEditor -> AiServiceEditorPage(onBack = back)
+                WqSettingsPage.AiSummary -> AiSummaryPage(onBack = back)
+                WqSettingsPage.AiReply -> AiReplyPage(onBack = back)
+                WqSettingsPage.Group -> GroupSettingsPage(onBack = back)
                 WqSettingsPage.MiaoAssistant -> MiaoAssistantPage(
-                    onBack = { page = WqSettingsPage.Developer },
-                    onOpenScope = { page = WqSettingsPage.MiaoScope },
+                    onBack = back,
+                    onOpenScope = { push(WqSettingsPage.MiaoScope) },
                 )
-                WqSettingsPage.MiaoScope -> MiaoScopePage(contacts = contacts) { page = WqSettingsPage.MiaoAssistant }
-                WqSettingsPage.Storage -> StorageSettingsPage(chats = chats, onBack = toMain)
+                WqSettingsPage.MiaoScope -> MiaoScopePage(contacts = contacts) { back() }
+                WqSettingsPage.Storage -> StorageSettingsPage(chats = chats, onBack = back)
                 WqSettingsPage.Developer -> DeveloperSettingsPage(
-                    onBack = toMain,
-                    onOpenMiao = { page = WqSettingsPage.MiaoAssistant },
+                    onBack = back,
+                    onOpenMiao = { push(WqSettingsPage.MiaoAssistant) },
                 )
             }
 

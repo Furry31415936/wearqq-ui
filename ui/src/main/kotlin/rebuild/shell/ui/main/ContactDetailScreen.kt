@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.main.components.WqAvatar
-import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqPillButton
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqContact
@@ -27,7 +27,7 @@ fun ContactDetailScreen(contact: WqContact, onBack: () -> Unit, onMessage: (Stri
         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp)) { WqBackButton(onBack) }
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp)) { WqBackEscapeChip(onBack) }
         Spacer(Modifier.height(4.dp))
         WqAvatar(contact.avatar, 62.dp)
         Spacer(Modifier.height(6.dp))
