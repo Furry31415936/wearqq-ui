@@ -17,7 +17,7 @@
 
 1. **Design system migrated to Wear Material 3 / Material You (Expressive)**
    - Original: own colour constants, typography and corner radii (`li8/j12`, `ntc/ltc/mtc`, `v9b`), many hand-written sizes and colours.
-   - Now: a single Wear `MaterialTheme` with the official ColorScheme tokens; **dynamic colour** (`dynamicColorScheme()` on API 35+ with watch dynamic colour enabled, otherwise the light/dark static palette seeded from `#4285F4`); `MotionScheme.expressive()` spring motion; no hard-coded colours/font sizes inside components (everything via `MaterialTheme.colorScheme.*` / typography slots).
+   - Now: a single Wear `MaterialTheme` with the official ColorScheme tokens; **dynamic colour** (`dynamicColorScheme()` on API 35+ with watch dynamic colour enabled, otherwise the light/dark static palette seeded from `#4285F4`); `MotionScheme.expressive()` spring motion; colours all come from `MaterialTheme.colorScheme.*`; font sizes use typography slots, except the user-adjustable chat text size and a few numbers measured from the original (e.g. the 13sp toast text, the appearance rows' 15sp/12sp).
    - Result: light / dark / watch-dynamic colours unified — a modern Wear OS + Material You look (the original uses a fixed palette).
 
 2. **Icons and font switched to Google's public resources**
@@ -46,10 +46,10 @@
 
 7. **Engineering & open-source improvements**
    - `:ui` pure UI library + a single `WqBackend` seam (`StateFlow<WqMainData>` + action methods): zero engine dependency, pluggable into any backend; `NoopBackend` / `DemoBackend` interchangeable.
-   - `:demo` standalone demo app (`rebuild.shell.demo`) carrying fonts, statement texts and the app launcher icon (matching the original); the repository contains **no original APK or other original images / proprietary resources**.
+   - `:demo` standalone demo app (`rebuild.shell.demo`) carrying fonts, statement texts and self-drawn assets (avatar / sample photos / animated sticker GIFs); the app launcher icon (matching the original) lives in the `:ui` module (`src/main/res/mipmap-*`) and is referenced by the `:demo` manifest; the repository contains **no original APK or other original images / proprietary resources**.
    - Clean, readable Kotlin/Compose sources (unobfuscated); MIT licence; bilingual README, screenshots and third-party notices.
    - Small UI-only footprint: dev build process PSS ≈ 34MB (the engine-integrated build ≈ 483MB, for reference only).
-   - Round-screen regression tooling: `round_audit.py` (text-node corners from a uiautomator dump vs R=228) + real-gesture walkthroughs (Pixel Watch 3 45mm / Wear OS 7.1 / 456×456).
+   - Round-screen regression: an internal `round_audit.py` script (text-node corners from a uiautomator dump vs R=228; not distributed in this repository) + real-gesture walkthroughs (Pixel Watch 3 45mm / Wear OS 7.1 / 456×456).
 
 8. **New animated stickers (GIF, original artwork)**
    - Below the 4×4 emoji grid the emoji panel now has an 「动态表情」 section with three original looping GIFs (heartbeat / bouncing ball / spinning star; 96×96 transparent, 90ms per frame; `demo/src/main/assets/stickers/`).
@@ -68,6 +68,17 @@
     - **Storage is no longer a shell**: the 「WearQQ 当前占用」 card shows the real bytes of the app's `cacheDir` + `filesDir` (with a cache / local-files split); the category rows (image / video / voice / other) are multi-selectable and show the real size of that type inside `cacheDir` (extension first; undecorated cache files such as Coil's disk cache are classified by sniffing file headers); 「清理所选内容」 really deletes cache files of the selected types (chat text kept) and reports the freed bytes via the global RoundToast; each chat row shows the approximate local size of that chat's sample data (UTF-8 text bytes + sticker/image references + fixed overhead), and 「全部清除，包含聊天文字」 calls `WqBackend.clearChatMessages(ids)` to really clear the selected chats' sample history and blank their previews.
     - **Settings effect notes**: every settings page now starts with a note saying which rows really take effect and which are demo-only (value saved). Really effective: haptic feedback, keep screen on, block back, return to chats on back, dark-mode three-way choice, accent (preset/custom), swap input/voice buttons, hide chat voice button, UI scale, chat bottom-bar lift, chat text size, group avatars, merge repeated headers; the rest (all AI pages, Miao assistant, keep-alive, notifications, group two-line title, remaining chat/display rows, developer) are explicitly marked as demo.
     - **Local image assets**: new original artwork drawn by this project (`scripts/gen-demo-assets.py`): 10 geometric abstract avatars (128×128, `assets/avatars/*.png`) and 4 sample images (480×360, `assets/photos/*.jpg`). `WqAvatar` gains an optional `image` field (Coil 3 `AsyncImage` from assets when present, initial-letter fallback otherwise); `WqChatMessage.image` renders a static image message bubble (the cover in the 陈屿 sample chat); `WqQzonePost.images` makes Qzone posts show real thumbnails instead of colour blocks; some contacts/notices keep initial avatars to show the fallback.
+
+11. **Interaction, accessibility and data-safety details (improvement stage 6)**
+    - **Slide-away cancel for hold-to-record**: moving the finger out of the button and releasing cancels (`tryAwaitRelease()` returns false) — nothing is sent, no 「录音时间太短」 toast, instead 「已取消发送」; screen-reader users can toggle start/end via the semantic click action.
+    - **Recent-activity ordering**: after sending a message or sticker, the chat moves to the front of its group (pinned / unpinned), keeping the relative order of the others.
+    - **Read while open**: while a chat screen stays open, a change in message count (a new message) also calls `markChatRead`.
+    - **Logout confirmation**: tapping 「退出登录」 on the Me tab opens a confirm dialog first (returns to the pre-login onboarding; local settings and chats are kept).
+    - **Throttled settings writes**: `WqSettingsState.update` coalesces the full SharedPreferences rewrite to at most once per 300ms (typing in a text field no longer rewrites every setting per keystroke); `flush()` writes immediately.
+    - **API key safety**: the API key field masks its value with 「•」 via an `OutputTransformation` (the real text stays in the TextFieldState); clearing the field does not erase an already-saved key; a saved custom service appears in 「服务商与模型」 and can be set as the current service (`aiServiceProvider = "custom"`), and the AI menu subtitle shows the current service name.
+    - **Accessibility**: filter pills use `selectable(role = RadioButton)` (selected state announced); the record button exposes a semantic click (start/end recording); the RoundToast sits in a polite live region with a `contentDescription` so TalkBack announces it.
+    - **Touch targets**: the add-friend search button grows 34→44dp (icon 18→22dp); the Qzone like row is at least 48dp.
+    - **Cleanup & docs**: removed the unused Home/Welcome/DevCheck/StatementList screens, 7 unused icons (Refresh/BrightnessMedium/Checklist/Colorize/Delete/Movie/Wallpaper) and the unused `VoicePhase` enum; the `ui/build.gradle.kts` comment no longer mentions a `:shell` module that does not exist there; the privacy statement's ANDROID_ID paragraph now says 「original wording + this project does not read ANDROID_ID and makes no network requests」; fixed doc claims about hard-coded font sizes, `round_audit.py` being in the repo and the launcher icon living in `:demo`; the README backend list now includes `publishQzonePost` / `markQzoneNoticesRead` / `clearChatMessages` and notes that fonts / statement texts / self-drawn assets are bundled by the host app.
 
 ## 3. Kept faithful to the original (intentional fidelity)
 

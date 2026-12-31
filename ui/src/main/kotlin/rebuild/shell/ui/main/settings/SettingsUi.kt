@@ -308,6 +308,7 @@ fun SettingTextField(
     singleLine: Boolean = false,
     maxLines: Int = 4,
     maxLength: Int? = null,
+    obscure: Boolean = false,
 ) {
     val cs = MaterialTheme.colorScheme
     Column(
@@ -337,6 +338,7 @@ fun SettingTextField(
             cursorBrush = SolidColor(cs.primary),
             placeholder = placeholderContent,
             maxLength = maxLength,
+            obscure = obscure,
         )
     }
 }

@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -77,8 +78,6 @@ import kotlin.random.Random
 /** 聊天页底的二级面板（M2-5）。 */
 enum class ChatPane { Emoji, Input }
 
-private enum class VoicePhase { Idle, Recording }
-
 /**
  * 聊天页底栏（M2-5，仿原版 pf1.h / pf1.i / pf1.j）：
  * 左 表情、中 麦克风（按住录音，演示框架）、右 打开输入页面。
@@ -97,6 +96,7 @@ fun ChatComposerBar(
     swapInputVoiceButtons: Boolean = false,
     hideChatVoiceButton: Boolean = false,
     onTooShort: () -> Unit = {},
+    onVoiceCancel: () -> Unit = {},
     onRecordingChange: (Boolean) -> Unit = {},
     collapse: Float = 0f,
     modifier: Modifier = Modifier,
@@ -108,14 +108,15 @@ fun ChatComposerBar(
     var barHeight by remember { mutableStateOf(0) }
 
     // 原版 o8d：按住 < 800ms → Error「录音时间太短」→ c8d 调 kx9.a（原版通用 RoundToast），不发送。
-    fun releaseVoice() {
+    // releasedInside=false 表示手势移出按钮被取消（滑走取消）：不发送、也不提示「太短」。
+    fun releaseVoice(releasedInside: Boolean) {
         val held = SystemClock.elapsedRealtime() - pressStart
         recording = false
         onRecordingChange(false)
-        if (held < 800L) {
-            onTooShort()
-        } else {
-            onVoiceDemo()
+        when {
+            !releasedInside -> onVoiceCancel()
+            held < 800L -> onTooShort()
+            else -> onVoiceDemo()
         }
     }
 
@@ -194,7 +195,7 @@ fun ChatComposerBar(
                             recording = true
                             onRecordingChange(true)
                         },
-                        onRelease = { releaseVoice() },
+                        onRelease = { inside -> releaseVoice(inside) },
                     )
                 }
                 val keyboardPill: @Composable () -> Unit = {
@@ -266,7 +267,7 @@ private fun VoiceRecordButton(
     levels: List<Float>,
     recording: Boolean,
     onPress: () -> Unit,
-    onRelease: () -> Unit,
+    onRelease: (Boolean) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
     val curOnPress by rememberUpdatedState(onPress)
@@ -277,13 +278,19 @@ private fun VoiceRecordButton(
             .semantics {
                 contentDescription = "按住录音"
                 role = Role.Button
+                // 读屏/TalkBack：点击可切换开始/结束（按住手势对读屏用户不可用）。
+                onClick(label = if (recording) "结束录音" else "开始录音") {
+                    if (!recording) curOnPress() else curOnRelease(true)
+                    true
+                }
             }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
                         curOnPress()
-                        tryAwaitRelease()
-                        curOnRelease()
+                        // tryAwaitRelease() 返回 false 表示手势被取消（移出按钮范围 / 被消费）。
+                        val releasedInside = tryAwaitRelease()
+                        curOnRelease(releasedInside)
                     },
                 )
             },

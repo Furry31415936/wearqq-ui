@@ -236,4 +236,21 @@ class DemoBackendTest {
         // 没有图片的头像仍保留首字回退字段
         assertTrue(d.contacts.any { it.avatar.image == null && it.avatar.text.isNotBlank() })
     }
+
+    @Test
+    fun sendMovesChatToTopOfItsGroup() {
+        // 初始顺序：c0(置顶), c1, c2, c3, c4, c5
+        DemoBackend.sendChatMessage("c5", "hi")
+        var ids = DemoBackend.main.value.chats.map { it.id }
+        assertEquals(listOf("c0", "c5", "c1", "c2", "c3", "c4"), ids)
+        // 置顶组内也按最近活动：置顶 c3 后发送 c3 → c3 排到 c0 之前
+        DemoBackend.toggleChatPinned("c3")
+        DemoBackend.sendChatMessage("c3", "x")
+        ids = DemoBackend.main.value.chats.map { it.id }
+        assertEquals("c3", ids.first())
+        assertEquals("c0", ids[1])
+        // 贴纸发送同样触发重排
+        DemoBackend.sendChatSticker("c1", DemoBackend.main.value.stickers[0])
+        assertEquals("c1", DemoBackend.main.value.chats[2].id)
+    }
 }

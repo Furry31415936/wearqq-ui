@@ -41,7 +41,7 @@ fun AiMenuPage(onBack: () -> Unit, onOpen: (WqSettingsPage) -> Unit) {
     val s = state.settings
     val providerSubtitle =
         if (s.aiServiceProvider == "onyx") "当前：Onyx AI"
-        else "当前：" + s.aiServiceModel.ifBlank { "未配置模型" }
+        else "当前：" + (s.aiServiceName.ifBlank { s.aiServiceModel }).ifBlank { "未配置模型" }
     SettingsScaffold("AI 功能设置", onBack) {
         item(key = "page_note") {
             SettingPageNote("AI 功能为演示框架：所有开关/配置仅保存，不联网、不调用模型")
@@ -132,6 +132,8 @@ fun AiAstraPage(onBack: () -> Unit) {
 fun AiServicesPage(onBack: () -> Unit, onOpenEditor: () -> Unit) {
     val state = LocalWqSettings.current
     val s = state.settings
+    val hasCustom = s.aiServiceName.isNotBlank() || s.aiServiceBaseUrl.isNotBlank() ||
+        s.aiServiceModel.isNotBlank() || s.aiServiceApiKey.isNotBlank()
     SettingsScaffold("服务商与模型", onBack) {
         item(key = "page_note") {
             SettingPageNote("演示框架：仅保存配置，不联网")
@@ -146,11 +148,25 @@ fun AiServicesPage(onBack: () -> Unit, onOpenEditor: () -> Unit) {
                 state.update { it.copy(aiServiceProvider = "onyx") }
             }
         }
+        // 已保存的自定义服务：可设为当前服务（「服务商与模型」副标题同步显示）。
+        if (hasCustom) {
+            val label = s.aiServiceName.ifBlank { s.aiServiceModel.ifBlank { "自定义服务" } }
+            item(key = "custom_service") {
+                SettingActionRow(
+                    WqIcons.Hub,
+                    label,
+                    if (s.aiServiceProvider == "custom") "已选择" else "点击设为当前服务",
+                    selected = s.aiServiceProvider == "custom",
+                ) {
+                    state.update { it.copy(aiServiceProvider = "custom") }
+                }
+            }
+        }
         item(key = "add_service") {
             SettingActionRow(
                 WqIcons.Add,
-                "新增服务配置",
-                "保存独立的地址、模型与 API Key",
+                if (hasCustom) "编辑服务配置" else "新增服务配置",
+                "保存独立的名称、地址、模型与 API Key",
             ) { onOpenEditor() }
         }
     }
@@ -198,9 +214,15 @@ fun AiServiceEditorPage(onBack: () -> Unit) {
             SettingTextField(
                 label = if (s.aiServiceApiKey.isNotBlank()) "API Key 已配置，留空不修改" else "API Key",
                 value = s.aiServiceApiKey,
-                onValueChange = { v -> state.update { it.copy(aiServiceApiKey = v) } },
+                // 留空不覆盖：已有 Key 时把输入框清空不会抹掉已保存的 Key；输入的文本以「•」遮罩显示。
+                onValueChange = { v ->
+                    if (v.isNotEmpty() || s.aiServiceApiKey.isEmpty()) {
+                        state.update { it.copy(aiServiceApiKey = v) }
+                    }
+                },
                 icon = WqIcons.Edit,
                 singleLine = true,
+                obscure = true,
             )
         }
         item(key = "thinking") {

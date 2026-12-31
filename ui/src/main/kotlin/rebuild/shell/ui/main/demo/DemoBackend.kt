@@ -112,7 +112,7 @@ object DemoBackend : WqBackend {
                 messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
                 chats = d.chats.map { c ->
                     if (c.id == chatId) c.copy(preview = t, timeLabel = "刚刚", unread = 0) else c
-                }.sortedWith(PINNED_FIRST),
+                }.let { bumpToFront(it, chatId) },
             )
         }
     }
@@ -124,7 +124,7 @@ object DemoBackend : WqBackend {
                 messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
                 chats = d.chats.map { c ->
                     if (c.id == chatId) c.copy(preview = "[动态表情]", timeLabel = "刚刚", unread = 0) else c
-                }.sortedWith(PINNED_FIRST),
+                }.let { bumpToFront(it, chatId) },
             )
         }
     }
@@ -168,6 +168,18 @@ object DemoBackend : WqBackend {
     }
 
     private val PINNED_FIRST = compareByDescending<WqChatSummary> { it.pinned }
+
+    /** 最近活动重排：把会话移到其所在分组（置顶组 / 非置顶组）最前，其余保持相对顺序。 */
+    private fun bumpToFront(chats: List<WqChatSummary>, chatId: String): List<WqChatSummary> {
+        val target = chats.firstOrNull { it.id == chatId } ?: return chats
+        val rest = chats.filter { it.id != chatId }
+        val idx = if (target.pinned) {
+            0
+        } else {
+            rest.indexOfFirst { !it.pinned }.let { if (it < 0) rest.size else it }
+        }
+        return rest.toMutableList().also { it.add(idx, target) }
+    }
 
     private fun seed(): WqMainData = WqMainData(
         me = WqMe(

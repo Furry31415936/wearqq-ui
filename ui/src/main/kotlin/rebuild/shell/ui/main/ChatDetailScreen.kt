@@ -70,6 +70,7 @@ fun ChatDetailScreen(
     onSendSticker: (WqSticker) -> Unit = {},
     draft: String = "",
     onDraftChange: (String) -> Unit = {},
+    onMarkRead: () -> Unit = {},
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
@@ -84,6 +85,9 @@ fun ChatDetailScreen(
 
     // 二级面板打开时拦截返回 → 回聊天页；否则交给上级（MainScreen 详情返回）。
     BackHandler(enabled = pane != null && !wqSettings.blockBackButton) { pane = null }
+
+    // 停留在聊天页时来了新消息（消息数变化）也要把它标为已读。
+    LaunchedEffect(messages.size) { onMarkRead() }
 
     // 新消息自动滚到最后一条：仅初始进入、用户本就在最新位置，或自己发出的消息时才滚；
     // 正在看历史消息 / 切换表情与输入面板时不强制滚动（不打断阅读）。
@@ -229,6 +233,7 @@ fun ChatDetailScreen(
                 swapInputVoiceButtons = wqSettings.swapInputVoiceButtons,
                 hideChatVoiceButton = wqSettings.hideChatVoiceButton,
                 onTooShort = { toast.show("录音时间太短") },
+                onVoiceCancel = { toast.show("已取消发送") },
                 onRecordingChange = { active ->
                     recordingNow = active
                     if (active) collapsed = false

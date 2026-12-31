@@ -5,7 +5,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthTrim
@@ -22,6 +24,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
+
+/**
+ * 输出变换：把显示内容替换成等长的「•」（密码/API Key 遮罩）。
+ * 仅影响显示；TextFieldState 里的真实文本、光标与选择位置都不变。
+ */
+val WqObscureOutputTransformation = object : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        val n = length
+        if (n > 0) replace(0, n, "•".repeat(n))
+    }
+}
 
 /**
  * 文本输入封装（Compose 1.14 起旧 `BasicTextField(value, onValueChange, ...)` 已弃用，统一改用
@@ -45,6 +58,7 @@ fun WqBasicTextField(
     placeholder: (@Composable () -> Unit)? = null,
     showPlaceholder: Boolean = true,
     inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
 ) {
     // 占位用 TextFieldDecorator（旧 decorationBox 的替代）；不满足显示条件时不套装饰器。
     val decorator: TextFieldDecorator? = if (placeholder != null && showPlaceholder) {
@@ -71,6 +85,7 @@ fun WqBasicTextField(
         },
         cursorBrush = cursorBrush,
         inputTransformation = inputTransformation,
+        outputTransformation = outputTransformation,
         decorator = decorator,
     )
 }
@@ -90,6 +105,7 @@ fun WqControlledTextField(
     cursorBrush: Brush = SolidColor(Color.Black),
     placeholder: (@Composable () -> Unit)? = null,
     maxLength: Int? = null,
+    obscure: Boolean = false,
 ) {
     val state = rememberTextFieldState(initialText = value)
     val currentValue by rememberUpdatedState(value)
@@ -125,5 +141,6 @@ fun WqControlledTextField(
         placeholder = placeholder,
         showPlaceholder = value.isEmpty(),
         inputTransformation = maxLength?.let { InputTransformation.maxLengthTrim(it) },
+        outputTransformation = if (obscure) WqObscureOutputTransformation else null,
     )
 }

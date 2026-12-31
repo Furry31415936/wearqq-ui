@@ -1,9 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// :ui —— 纯自研 UI 库（Compose）：主题 / 图标 / 登录前流程 / 旧 M1-A 屏。
+// :ui —— 纯自研 UI 库（Compose）：主题 / 图标 / 登录前流程 / 主界面 / 设置 / 声明正文。
 // 约束：不引用任何 QQ 内核（rebuild.shell.engine、cfd/fl6…）；与内核的唯一缝是
-// rebuild.shell.ui.backend.WqBackend。可独立运行（由 :shell application 组装），
-// 也可被整合包（inject 流水线）使用。
+// rebuild.shell.ui.backend.WqBackend。可独立运行（由 :demo application 组装），
+// 也可被整合包（inject 流水线，连同原版内核 dex）使用。
 plugins {
   id("com.android.library")
   id("org.jetbrains.kotlin.plugin.compose")

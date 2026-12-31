@@ -15,26 +15,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.TextButton
-import rebuild.shell.ui.StatementKind
 import androidx.wear.compose.material3.MaterialTheme
+import rebuild.shell.ui.StatementKind
 
-/** 声明与许可索引页：三份原包 raw 文本。 */
-@Composable
-fun StatementListScreen(onOpen: (StatementKind) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("声明与许可", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-        Spacer(Modifier.height(4.dp))
-        for (kind in StatementKind.entries) {
-            TextButton(onClick = { onOpen(kind) }) { Text(kind.title, fontSize = 11.sp) }
-        }
-    }
-}
-
-/** 声明正文页：文本从原包 raw 资源实时读取（getIdentifier → openRawResource）。 */
+/** 声明正文页（「我的 → 声明与许可」里复用）：文本从 APK assets 的 wq 目录读取。 */
 @Composable
 fun StatementScreen(kind: StatementKind) {
     val ctx = LocalContext.current

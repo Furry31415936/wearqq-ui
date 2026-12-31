@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.wear.compose.material3.Icon
@@ -217,7 +218,9 @@ fun QzonePostCard(
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
-                modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onToggleLike).padding(4.dp),
+                // 点赞可点区域 ≥48dp（原 4dp 内边距 ≈ 24dp 高，偏小）。
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .clip(RoundedCornerShape(50)).clickable(onClick = onToggleLike).padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(

@@ -211,6 +211,7 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                         onDraftChange = { v ->
                             chatDrafts = if (v.isEmpty()) chatDrafts - chat.id else chatDrafts + (chat.id to v)
                         },
+                        onMarkRead = { backend.markChatRead(chat.id) },
                     )
                 }
             }

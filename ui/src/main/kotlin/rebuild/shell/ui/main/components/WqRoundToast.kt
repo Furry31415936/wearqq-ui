@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -26,6 +27,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -124,11 +129,19 @@ class WqToastState {
         private set
     var text by mutableStateOf("")
         private set
+    /** 当前是否有吐司在展示（由 [finish] 在退场动画结束后复位）。 */
+    var showing by mutableStateOf(false)
+        private set
 
     fun show(message: String) {
         if (message.isEmpty()) return
         text = message
+        showing = true
         trigger++
+    }
+
+    internal fun finish() {
+        showing = false
     }
 }
 
@@ -141,7 +154,18 @@ fun rememberWqToastState(): WqToastState = remember { WqToastState() }
 /** 在应用根 Box 最上层挂一次；任何页面的 `LocalWqToast.current.show(msg)` 都走它。 */
 @Composable
 fun WqRoundToastHost(state: WqToastState) {
-    WqRoundToast(trigger = state.trigger, text = state.text)
+    // 读屏无障碍：用一个 1dp 的隐藏节点做 polite live region，吐司触发时 TalkBack 会播报文案。
+    // 注意不能把全屏节点（原 Canvas 的 fillMaxSize Box）挂上语义——那会盖住整棵 UI 的
+    // 无障碍树（uiautomator dump 也会变成空）。
+    if (state.showing && state.text.isNotEmpty()) {
+        Box(
+            Modifier.size(1.dp).semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = state.text
+            },
+        )
+    }
+    WqRoundToast(trigger = state.trigger, text = state.text, onFinished = { state.finish() })
 }
 
 /** 原版 lx9 的三个 Paint 与 Path（颜色/线宽/字距逐项对齐）。 */

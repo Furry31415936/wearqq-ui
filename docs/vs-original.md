@@ -17,7 +17,7 @@
 
 1. **设计系统迁移到 Wear Material 3 / Material You（Expressive）**
    - 原版：自有颜色常量与字阶/圆角（`li8/j12`、`ntc/ltc/mtc`、`v9b`），大量手写尺寸与颜色。
-   - 现在：单一 Wear `MaterialTheme` + 官方 ColorScheme 全套 token；**动态取色**（API 35+ 且表盘动态色开启时走 `dynamicColorScheme()`，否则使用 seed `#4285F4` 的浅/深静态色板）；`MotionScheme.expressive()` 弹簧动效；组件内不写死颜色/字号（全部走 `MaterialTheme.colorScheme.*` 与 typography 槽位）。
+   - 现在：单一 Wear `MaterialTheme` + 官方 ColorScheme 全套 token；**动态取色**（API 35+ 且表盘动态色开启时走 `dynamicColorScheme()`，否则使用 seed `#4285F4` 的浅/深静态色板）；`MotionScheme.expressive()` 弹簧动效；颜色全部走 `MaterialTheme.colorScheme.*`；字号以 typography 槽位为主，但聊天文字大小可由用户调节，少量按原版实测的数值（如 13sp 吐司文字、外观主题行 15sp/12sp）直接写死。
    - 结果：浅色/深色/表盘动态色统一，观感更贴近现代 Wear OS 与 Material You（原版使用固定配色）。
 
 2. **图标与字体换成 Google 公开资源**
@@ -46,10 +46,10 @@
 
 7. **工程与开源改进**
    - `:ui` 纯 UI 库 + `WqBackend` 单一缝（`StateFlow<WqMainData>` + 动作方法）：零内核依赖，可嵌入任意后端；`NoopBackend` / `DemoBackend` 可切换。
-   - `:demo` 独立演示 App（`rebuild.shell.demo`），携带字体、声明文本与应用 Launcher 图标（原版同款）；仓库**不含原版 APK 或其它原版图片/闭源资源**。
+   - `:demo` 独立演示 App（`rebuild.shell.demo`），携带字体、声明文本与自绘素材（头像一个示例图片 / 动态表情 GIF）；应用 Launcher 图标（原版同款）放在 `:ui` 模块的 `src/main/res/mipmap-*`，由 `:demo` manifest 引用；仓库**不含原版 APK 或其它原版图片/闭源资源**。
    - 干净可读的 Kotlin / Compose 源码（无混淆）；MIT 许可；中英双语 README、截图与第三方声明。
    - 纯 UI 运行开销小：开发包进程 PSS ≈ 34MB（整合内核版 ≈ 483MB，仅作对比参考）。
-   - 圆屏回归工具：`round_audit.py`（uiautomator dump 文本四角 vs R=228）+ 真机手势走查（Pixel Watch 3 45mm / Wear OS 7.1 / 456×456）。
+   - 圆屏回归：内部脚本 `round_audit.py`（uiautomator dump 文本四角 vs R=228；未随本仓库分发）+ 真机手势走查（Pixel Watch 3 45mm / Wear OS 7.1 / 456×456）。
 
 8. **新增动态表情（GIF 贴纸，原创素材）**
    - 聊天表情面板在 4×4 静态 emoji 下方新增「动态表情」分区：3 个原创循环 GIF（心跳 / 弹跳球 / 旋转星，96×96 透明、90ms/帧；`demo/src/main/assets/stickers/`）。
@@ -68,6 +68,17 @@
     - **存储空间不再只是外壳**：顶部「WearQQ 当前占用」= 应用 `cacheDir` + `filesDir` 的真实字节数（附缓存 / 本地文件拆分）；分类行（图片 / 视频 / 语音 / 文件及其他）可多选，显示 `cacheDir` 中对应类型的真实大小（扩展名优先，无扩展名的缓存文件（如 Coil 磁盘缓存）用文件头嗅探分类）；「清理所选内容」真实删除所选类型的缓存文件（保留聊天文字），并通过全局 RoundToast 报告释放大小；会话行显示该会话本地示例数据的近似大小（文本 UTF-8 字节 + 表情/图片引用 + 固定开销），「全部清除，包含聊天文字」调用 `WqBackend.clearChatMessages(ids)` 真实清空所选会话的示例聊天记录并把预览置空。
     - **设置生效标注**：每个设置页顶部新增说明条，明确本页哪些项真实生效、哪些仅为演示（仅保存设置值）。真实生效项：长按触感反馈、保持屏幕常亮、屏蔽返回键、返回时先回消息、深色模式三态、强调色（预设/自定义）、调换输入和语音按钮、隐藏聊天页语音按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头；其余（AI 全部、猫娘、保活、通知、群聊昵称双行、聊天设置其余项、显示与缩放其余项、开发者）明确标为演示。
     - **本地图片素材**：新增本项目自绘的原创素材（`scripts/gen-demo-assets.py` 生成）：10 个 128×128 几何抽象头像（`assets/avatars/*.png`）与 4 张 480×360 示例图片（`assets/photos/*.jpg`）。`WqAvatar` 增加可选 `image` 字段（有图用 Coil 3 `AsyncImage` 从 asset 加载，无图回退首字占位）；`WqChatMessage.image` 支持静态图片消息气泡（示例会话「陈屿」的封面图）；`WqQzonePost.images` 让 QQ 空间动态显示真实缩略图（原为色块占位）；部分联系人/通知仍保留首字头像以展示回退。
+
+11. **交互、无障碍与数据安全细节（改进阶段 6）**
+    - **录音滑走取消**：按住录音时把手指移出按钮范围再松开 = 取消（`tryAwaitRelease()` 返回 false），不发送、也不提示「录音时间太短」，弹「已取消发送」吐司；读屏用户可通过语义点击切换开始/结束录音。
+    - **会话最近活动排序**：发送消息或贴纸后，会话移到其所在分组（置顶组 / 非置顶组）最前，其余相对顺序不变。
+    - **聊天页内已读**：停留在聊天页时消息数变化（新消息到达）也会调用 `markChatRead`。
+    - **退出登录二次确认**：我的页点「退出登录」先弹确认框（退出后回到登录前引导流程，本地设置与聊天记录保留）。
+    - **设置写盘节流**：`WqSettingsState.update` 把 SharedPreferences 的整表重写合并为 300ms 内最多一次（文本域逐字符输入不再逐次重写全部设置）；`flush()` 可立即落盘。
+    - **API Key 安全**：AI 服务配置里的 API Key 用 `OutputTransformation` 等长替换为「•」遮罩显示（真实值仍只在 TextFieldState 中）；已有 Key 时输入框清空不会抹掉已保存的 Key（留空不覆盖）；保存过的自定义服务会出现在「服务商与模型」并可「点击设为当前服务」（`aiServiceProvider = "custom"`），AI 菜单副标题同步显示当前服务名。
+    - **无障碍**：筛选胶囊 `selectable(role = RadioButton)`（读屏可播报选中态）；录音按钮提供语义 click（开始/结束录音）；RoundToast 放进 polite live region 并带 `contentDescription`，触发时读屏会播报文案。
+    - **可点区域**：添加好友搜索按钮 34→44dp（图标 18→22dp）；QQ 空间点赞行最小 48dp。
+    - **清理与文档**：删除未用的 Home/Welcome/DevCheck/StatementList 屏幕、7 个未用图标（Refresh/BrightnessMedium/Checklist/Colorize/Delete/Movie/Wallpaper）与未用 `VoicePhase` 枚举；`ui/build.gradle.kts` 注释不再提不存在的 `:shell`；隐私声明的 ANDROID_ID 段落改为「原版说明 + 本项目不读取 ANDROID_ID、不发起网络请求」；修正「组件内不写死字号」「round_audit.py 在仓库」「Launcher 图标在 demo」等文档表述，README 后端清单补 `publishQzonePost` / `markQzoneNoticesRead` / `clearChatMessages` 并说明字体/声明文本/自绘素材由宿主 App 打包提供。
 
 ## 三、与原版保持一致的部分（有意复刻）
 

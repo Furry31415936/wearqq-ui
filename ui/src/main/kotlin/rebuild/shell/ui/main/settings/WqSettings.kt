@@ -2,6 +2,8 @@ package rebuild.shell.ui.main.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -137,8 +139,20 @@ class WqSettingsState internal constructor(
     var settings by mutableStateOf(initial)
         private set
 
+    // 写盘节流：文本域每输入一个字符都会 state.update（触发整棵 UI 重组），
+    // 这里把 SharedPreferences 的整表重写合并为 300ms 内最多一次（update 仍即时生效）。
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val persistRunnable = Runnable { persist(settings) }
+
     fun update(transform: (WqSettings) -> WqSettings) {
         settings = transform(settings)
+        mainHandler.removeCallbacks(persistRunnable)
+        mainHandler.postDelayed(persistRunnable, PERSIST_DEBOUNCE_MS)
+    }
+
+    /** 立即落盘（必要时可调用；下次 update 会重新计时）。 */
+    fun flush() {
+        mainHandler.removeCallbacks(persistRunnable)
         persist(settings)
     }
 
@@ -225,6 +239,10 @@ class WqSettingsState internal constructor(
         e.putString("wq_ai_service_api_key", s.aiServiceApiKey)
         e.putBoolean("wq_ai_service_thinking", s.aiServiceThinking)
         e.apply()
+    }
+
+    private companion object {
+        const val PERSIST_DEBOUNCE_MS = 300L
     }
 }
 

@@ -163,7 +163,8 @@ private fun AddFriendSearch(
                 )
                 Spacer(Modifier.width(4.dp))
                 Box(
-                    modifier = Modifier.size(34.dp).clip(CircleShape)
+                    // 可点区域 ≥44dp（原 34dp 偏小）。
+                    modifier = Modifier.size(44.dp).clip(CircleShape)
                         .background(if (q.isNotEmpty()) cs.primary else cs.surfaceContainerHigh)
                         .clickable(enabled = q.isNotEmpty()) { doSearch() },
                     contentAlignment = Alignment.Center,
@@ -172,7 +173,7 @@ private fun AddFriendSearch(
                         WqIcons.Search,
                         contentDescription = "搜索",
                         tint = if (q.isNotEmpty()) cs.onPrimary else cs.outline,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }

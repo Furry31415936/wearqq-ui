@@ -2,6 +2,7 @@ package rebuild.shell.ui.main.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,7 +124,8 @@ fun <T> WqPillTabs(
             Box(
                 modifier = Modifier.clip(RoundedCornerShape(50))
                     .background(if (sel) cs.primaryContainer else cs.surfaceContainerLow)
-                    .clickable { onSelect(value) }
+                    // 筛选胶囊的读屏语义：单选按钮 + 选中状态（TalkBack 可播报「已选中」）。
+                    .selectable(selected = sel, role = Role.RadioButton) { onSelect(value) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(

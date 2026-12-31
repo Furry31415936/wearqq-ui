@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
@@ -42,6 +48,7 @@ fun MePage(
     val groupCount = data.contacts.count { it.kind == ContactKind.Group }
     // 「动态」只统计本人的动态（示例数据里只有青柠的 1 条，其余为好友的）。
     val postCount = data.posts.count { it.authorUin == me.uin }
+    var showLogoutConfirm by remember { mutableStateOf(false) }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     ScalingLazyColumn(
         state = listState,
@@ -62,7 +69,7 @@ fun MePage(
         item { Spacer(Modifier.height(2.dp)) }
         item { WqActionRow(WqIcons.Info, "声明与许可", onOpenStatements) }
         item { WqActionRow(WqIcons.Settings, "设置", onOpenSettings) }
-        item { WqActionRow(WqIcons.Logout, "退出登录", onLogout) }
+        item { WqActionRow(WqIcons.Logout, "退出登录", onClick = { showLogoutConfirm = true }) }
         item {
             Text(
                 "WearQQ Next · UI 预览版",
@@ -71,6 +78,24 @@ fun MePage(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
             )
         }
+    }
+    // 退出登录二次确认（防误触；退出后回到登录前引导流程）。
+    if (showLogoutConfirm) {
+        AlertDialog(
+            visible = true,
+            onDismissRequest = { showLogoutConfirm = false },
+            title = { Text("退出登录？") },
+            text = { Text("退出后回到登录前引导流程，本地设置与聊天记录会保留。") },
+            confirmButton = {
+                AlertDialogDefaults.ConfirmButton(onClick = {
+                    showLogoutConfirm = false
+                    onLogout()
+                })
+            },
+            dismissButton = {
+                AlertDialogDefaults.DismissButton(onClick = { showLogoutConfirm = false })
+            },
+        )
     }
 }
 
