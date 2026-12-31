@@ -80,6 +80,21 @@ The signed demo APK (package `rebuild.shell.demo`) is published on GitHub Releas
   - Minimum Android 8.0 (API 26): installable on Wear OS 2.x (based on Android 8.1 / API 27) and later; Wear OS 1.x (Android 7.1 / API 25) is not supported. Material You dynamic colour requires Android 15+ (API 35+) with dynamic colour enabled on the watch face; older versions fall back to the built-in light/dark palettes.
   - Ships both 32-bit and 64-bit ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. Verified on a Wear OS 7.1 AVD (API 37.2, x86_64); not yet tested on a Wear OS 2.x (around API 27) device/emulator.
 
+**Setting up from scratch (no existing Android environment)**
+
+1. **JDK**: install JDK 17 or newer (verified on JDK 27) and set `JAVA_HOME` (or make sure `java` is on PATH).
+2. **Android SDK**: install Android Studio (its first-run wizard installs the SDK), or just the Android SDK Command-line Tools (unzip to `<sdk>/cmdline-tools/latest`; `sdkmanager` lives in `bin/`).
+3. **SDK packages** (Android Studio: Settings → Languages & Frameworks → Android SDK; command line: `sdkmanager`):
+   - SDK Platform: **Android API 37.2** (`platforms;android-37.2`, required by `compileSdk = 37.2`);
+   - Android SDK Platform-Tools (`platform-tools`, provides `adb`);
+   - Android SDK Build-Tools **36.0.0** (`build-tools;36.0.0`; AGP also downloads it automatically on the first build);
+   - Accept the licences: `sdkmanager --licenses`.
+4. **Point Gradle at the SDK** (either one):
+   - set the `ANDROID_HOME` environment variable (e.g. `C:\Users\<you>\AppData\Local\Android\Sdk` on Windows, `$HOME/Android/Sdk` on macOS/Linux);
+   - or create `local.properties` in the repository root (already ignored by `.gitignore`) containing `sdk.dir=<SDK path>` (on Windows escape `C:\...` as `C\:\\...` or use forward slashes `C:/...`).
+5. **Gradle**: no separate install needed; the repository ships Gradle Wrapper 9.9.4 and `./gradlew` downloads it on first use (network required). The first build also downloads dependencies from Google Maven / Maven Central (including Coil 3 and JUnit 4).
+6. **Emulator (optional)**: create a Wear OS virtual device with Android Studio's Device Manager (or `avdmanager`). The verified environment is **Wear OS 7.1, API 37.2, x86_64, round 454×454** (e.g. Pixel Watch 3 45mm); a real Wear OS device on API 26+ also works. The first emulator start downloads the system image.
+
 ```bash
 ./gradlew :demo:assembleDebug
 # -> demo/build/outputs/apk/debug/demo-debug.apk
@@ -92,6 +107,20 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 Or open the repository root in Android Studio and run the `demo` configuration.
 
 > Note: the Compose dependencies are recent alpha/beta versions (`compose 1.14.0-alpha03`, `wear-compose 1.8.0-beta01`, `material3 1.6.0-alpha03`) and require the matching compileSdk — see `ui/build.gradle.kts`. Animated stickers use Coil 3 (`io.coil-kt.coil3:coil-compose` + `coil-gif` 3.7.0, Apache-2.0): only GIF decoding and Compose rendering are pulled in, no Coil network components, and the demo requests no network permission.
+
+> On Windows, replace `./gradlew` with `.\gradlew.bat`.
+
+**Build check (local)**
+
+```bash
+./scripts/build-check.sh          # macOS / Linux
+```
+
+```powershell
+pwsh -File scripts/build-check.ps1   # Windows PowerShell
+```
+
+The script runs `:ui:testDebugUnitTest` (unit tests for `DemoBackend`) → `:demo:assembleDebug` → `:demo:assembleRelease`. CI is configured in `.github/workflows/build.yml` (same Gradle tasks on GitHub-hosted runners; if the runner's SDK repository does not carry API 37.2 yet, treat the local script as the acceptance check).
 
 ## Plug in your own backend
 

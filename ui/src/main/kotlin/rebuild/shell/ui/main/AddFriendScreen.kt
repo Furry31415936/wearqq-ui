@@ -17,9 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +43,7 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqActionRow
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBasicTextField
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqPillButton
 import rebuild.shell.ui.main.model.WqFriendCandidate
@@ -107,9 +107,12 @@ private fun AddFriendSearch(
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val focus = LocalFocusManager.current
-    var query by remember { mutableStateOf("") }
     var focused by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf<String?>(null) }
+    // Compose 1.14：改用 TextFieldState（旧 BasicTextField(value,onValueChange) 已弃用）。
+    // 文本变化时清除已提交的筛选（与原 onValueChange 的行为一致）。
+    val queryState = rememberTextFieldState(onTextChanged = { if (submitted != null) submitted = null })
+    val query = queryState.text.toString()
     val q = query.trim()
     val filtering = submitted != null
     val shown = if (filtering) {
@@ -117,9 +120,9 @@ private fun AddFriendSearch(
     } else candidates
 
     fun doSearch() {
-        // 注意：必须在此处读最新的 query（IME 提交文本后立即触发 onSearch，
+        // 注意：必须在此处读最新的 state 文本（IME 提交文本后立即触发 onSearch，
         // 组合时捕获的 val q 还是旧值）。
-        val t = query.trim()
+        val t = queryState.text.toString().trim()
         if (t.isNotEmpty()) {
             submitted = t
             focus.clearFocus()
@@ -142,28 +145,20 @@ private fun AddFriendSearch(
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicTextField(
-                    value = query,
-                    onValueChange = {
-                        query = it
-                        if (submitted != null) submitted = null
-                    },
+                WqBasicTextField(
+                    state = queryState,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
                     cursorBrush = SolidColor(cs.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { doSearch() }),
+                    onImeAction = { doSearch() },
                     modifier = Modifier.weight(1f).clip(MaterialTheme.shapes.extraLarge)
                         .background(cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 9.dp)
                         .onFocusChanged { focused = it.isFocused },
-                    decorationBox = { inner ->
-                        Box {
-                            if (query.isEmpty() && !focused) {
-                                Text("QQ号/手机号", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            inner()
-                        }
+                    placeholder = {
+                        Text("QQ号/手机号", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     },
+                    showPlaceholder = query.isEmpty() && !focused,
                 )
                 Spacer(Modifier.width(4.dp))
                 Box(

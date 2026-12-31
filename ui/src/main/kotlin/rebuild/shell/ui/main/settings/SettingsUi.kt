@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -49,6 +48,7 @@ import androidx.wear.compose.material3.Slider
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqControlledTextField
 import rebuild.shell.ui.main.components.WqOptionRow
 
 /** 选项选择请求（tpa.a 的等价物：标题 + 选项 + 当前选中）。 */
@@ -293,6 +293,7 @@ fun SettingTextField(
     placeholder: String? = null,
     singleLine: Boolean = false,
     maxLines: Int = 4,
+    maxLength: Int? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     Column(
@@ -309,7 +310,10 @@ fun SettingTextField(
             Text(label, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
         }
         Spacer(Modifier.height(2.dp))
-        BasicTextField(
+        val placeholderContent: (@Composable () -> Unit)? = placeholder?.let { ph ->
+            { Text(ph, color = cs.outline, style = MaterialTheme.typography.bodySmall) }
+        }
+        WqControlledTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth(),
@@ -317,14 +321,8 @@ fun SettingTextField(
             maxLines = if (singleLine) 1 else maxLines,
             textStyle = MaterialTheme.typography.bodySmall.copy(color = cs.onSurface),
             cursorBrush = SolidColor(cs.primary),
-            decorationBox = { inner ->
-                Box {
-                    if (value.isEmpty() && placeholder != null) {
-                        Text(placeholder, color = cs.outline, style = MaterialTheme.typography.bodySmall)
-                    }
-                    inner()
-                }
-            },
+            placeholder = placeholderContent,
+            maxLength = maxLength,
         )
     }
 }

@@ -205,8 +205,9 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
             SettingTextField(
                 label = "输入自定义颜色",
                 value = colorInput,
-                onValueChange = { raw -> colorInput = raw.take(7) },
+                onValueChange = { colorInput = it },
                 singleLine = true,
+                maxLength = 7,
             )
         }
         item(key = "apply_custom_accent") {

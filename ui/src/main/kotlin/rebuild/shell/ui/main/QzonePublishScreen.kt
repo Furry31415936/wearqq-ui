@@ -15,15 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.main.components.WqBackButton
+import rebuild.shell.ui.main.components.WqBasicTextField
 
 /**
  * 发布动态（原版 qzonePublish / ag9.a 的精简文本版）：
@@ -44,7 +40,9 @@ fun QzonePublishScreen(
     onBack: () -> Unit,
     onPublish: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf("") }
+    // Compose 1.14：改用 TextFieldState（旧 BasicTextField(value,onValueChange) 已弃用）。
+    val textState = rememberTextFieldState()
+    val text = textState.text
     val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
         Box(
@@ -67,7 +65,7 @@ fun QzonePublishScreen(
             Box(
                 modifier = Modifier.clip(RoundedCornerShape(50))
                     .background(if (canSend) cs.primary else cs.surfaceContainerHigh)
-                    .clickable(enabled = canSend, onClick = { onPublish(text) })
+                    .clickable(enabled = canSend, onClick = { onPublish(textState.text.toString()) })
                     .padding(horizontal = 14.dp, vertical = 6.dp),
             ) {
                 Text(
@@ -85,22 +83,19 @@ fun QzonePublishScreen(
                 modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                     .background(cs.surfaceContainer).padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
-                BasicTextField(
-                    value = text,
-                    onValueChange = { text = it },
+                WqBasicTextField(
+                    state = textState,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     textStyle = MaterialTheme.typography.bodySmall.copy(color = cs.onSurface),
                     cursorBrush = SolidColor(cs.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) onPublish(text) }),
-                    decorationBox = { inner ->
-                        Box {
-                            if (text.isEmpty()) {
-                                Text("说点什么", color = cs.outline, style = MaterialTheme.typography.bodySmall)
-                            }
-                            inner()
-                        }
+                    onImeAction = {
+                        if (textState.text.isNotBlank()) onPublish(textState.text.toString())
                     },
+                    placeholder = {
+                        Text("说点什么", color = cs.outline, style = MaterialTheme.typography.bodySmall)
+                    },
+                    showPlaceholder = textState.text.isEmpty(),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(

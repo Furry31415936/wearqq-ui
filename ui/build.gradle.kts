@@ -44,4 +44,6 @@ dependencies {
   // Coil 3（用户指定引入；动态表情/本地图片加载）：AsyncImage/AsyncImagePainter + GIF 解码。
   api("io.coil-kt.coil3:coil-compose:3.7.0")
   api("io.coil-kt.coil3:coil-gif:3.7.0")
+  // 单元测试（:ui:testDebugUnitTest）：DemoBackend 行为与纯逻辑（对比度等）检查。
+  testImplementation("junit:junit:4.13.2")
 }

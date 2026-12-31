@@ -99,6 +99,21 @@
   - 最低支持 Android 8.0（API 26），对应 Wear OS 2.x（基于 Android 8.1 / API 27）及以上；Wear OS 1.x（Android 7.1 / API 25）不支持。Material You 动态取色需 Android 15+（API 35+）且表盘开启动态色，低版本自动回退到内置浅/深色板。
   - 同时打包 32 位与 64 位 ABI：`arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86`。实际验证环境为 Wear OS 7.1 AVD（API 37.2，x86_64）；尚未在 Wear OS 2.x（API 27 左右）设备/模拟器上实测。
 
+**从零准备环境（没有现成 Android 开发环境时）**
+
+1. **JDK**：安装 JDK 17 或更高（本项目在 JDK 27 上验证），并设置 `JAVA_HOME`（或让 `java` 在 PATH 中）。
+2. **Android SDK**：安装 Android Studio（首次启动按向导装 SDK），或只装 Android SDK Command-line Tools（解压到 `<sdk>/cmdline-tools/latest`，`sdkmanager` 在 `bin/` 下）。
+3. **SDK 包**（Android Studio：Settings → Languages & Frameworks → Android SDK；命令行：`sdkmanager`）：
+   - SDK Platform：**Android API 37.2**（`platforms;android-37.2`，`compileSdk = 37.2` 必需）；
+   - Android SDK Platform-Tools（`platform-tools`，提供 `adb`）；
+   - Android SDK Build-Tools **36.0.0**（`build-tools;36.0.0`；首次构建也会由 AGP 自动下载）；
+   - 接受许可协议：`sdkmanager --licenses`。
+4. **告诉 Gradle SDK 位置**（二选一）：
+   - 设置环境变量 `ANDROID_HOME`（例如 Windows `C:\Users\<你>\AppData\Local\Android\Sdk`，macOS/Linux `$HOME/Android/Sdk`）；
+   - 或在仓库根目录新建 `local.properties`（已在 `.gitignore` 中忽略），写入 `sdk.dir=<SDK 路径>`（Windows 的 `C:\...` 需转义为 `C\:\\...` 或改用正斜杠 `C:/...`）。
+5. **Gradle**：无需单独安装；仓库自带 Gradle Wrapper 9.9.4，首次运行 `./gradlew` 会自动下载（需要联网）。首次构建还会从 Google Maven / Maven Central 下载依赖（包括 Coil 3 与 JUnit 4）。
+6. **模拟器（可选）**：用 Android Studio Device Manager（或 `avdmanager`）创建 Wear OS 虚拟设备。实测环境为 **Wear OS 7.1、API 37.2、x86_64、圆形 454×454**（例如 Pixel Watch 3 45mm 配置）；也可使用 API 26 及以上的真实 Wear OS 设备。首次启动模拟器需要下载对应系统镜像。
+
 **命令**
 
 ```bash
@@ -113,6 +128,20 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 也可以直接用 Android Studio 打开本仓库（根目录 `settings.gradle.kts` 已包含 `:ui` 与 `:demo`）并运行 `demo`。
 
 > 说明：Compose 依赖使用了较新的 alpha/beta 版本（`compose 1.14.0-alpha03`、`wear-compose 1.8.0-beta01`、`material3 1.6.0-alpha03`），因此需要对应的新 compileSdk。见 `ui/build.gradle.kts`。动态表情使用 Coil 3（`io.coil-kt.coil3:coil-compose` + `coil-gif` 3.7.0，Apache-2.0）；只引入 GIF 解码与 Compose 渲染组件，不含 Coil 的网络组件，演示包不申请联网权限。
+
+> Windows 下把命令中的 `./gradlew` 换成 `.\gradlew.bat`。
+
+**构建检查（本地）**
+
+```bash
+./scripts/build-check.sh          # macOS / Linux
+```
+
+```powershell
+pwsh -File scripts/build-check.ps1   # Windows PowerShell
+```
+
+脚本依次执行：`:ui:testDebugUnitTest`（`DemoBackend` 单元测试）→ `:demo:assembleDebug` → `:demo:assembleRelease`。CI 配置在 `.github/workflows/build.yml`（同样的 Gradle 任务；由 GitHub 托管 runner 执行，若其 SDK 源尚未提供 API 37.2，则以本地脚本的结果为准）。
 
 ## 接入自己的后端
 

@@ -1,0 +1,36 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        # compileSdk = 37.2 (minor API level). If the runner's SDK repository does not
+        # provide platforms;android-37.2 yet, this step (and the build) will fail here;
+        # the local scripts/build-check.{sh,ps1} is the acceptance check.
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0" "platform-tools"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew scripts/build-check.sh
+
+      - name: Build check (tests + demo debug/release)
+        run: ./gradlew --no-daemon :ui:testDebugUnitTest :demo:assembleDebug :demo:assembleRelease
