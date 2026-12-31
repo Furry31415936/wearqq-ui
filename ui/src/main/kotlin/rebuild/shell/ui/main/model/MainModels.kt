@@ -6,11 +6,11 @@ import androidx.compose.runtime.Immutable
 enum class ChatKind { Friend, Group }
 
 /**
- * 头像占位：自研（不加载图片/不联网）。
- * seed 用来在 theme 的 tonal 容器色里轮换底色；text 是头像上的首字。
+ * 头像：有 [image]（APK assets 下的相对路径，如 avatars/lin.png）时由 Coil 3 从本地 asset 加载；
+ * 否则回退自研首字占位（seed 在 theme 的 tonal 容器色里轮换底色，text 是首字）。
  */
 @Immutable
-data class WqAvatar(val text: String, val seed: Int)
+data class WqAvatar(val text: String, val seed: Int, val image: String? = null)
 
 @Immutable
 data class WqChatSummary(
@@ -52,6 +52,8 @@ data class WqQzonePost(
     val comments: Int = 0,
     val likedByMe: Boolean = false,
     val avatar: WqAvatar,
+    /** 动态附带的示例图片（assets 相对路径）；为空时按 imageCount 画占位块。 */
+    val images: List<String> = emptyList(),
 )
 
 /**
@@ -87,6 +89,8 @@ data class WqChatMessage(
     val timeLabel: String,
     /** 动态表情消息（GIF 贴纸）；非空时气泡渲染动画表情而非纯文本。 */
     val sticker: WqSticker? = null,
+    /** 静态图片消息（assets 相对路径，如 photos/cover.jpg）；由 Coil 3 从本地 asset 加载。 */
+    val image: String? = null,
 )
 
 /**

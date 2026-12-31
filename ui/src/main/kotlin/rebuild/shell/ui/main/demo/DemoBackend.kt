@@ -155,6 +155,18 @@ object DemoBackend : WqBackend {
         }
     }
 
+    override fun clearChatMessages(chatIds: Set<String>) {
+        if (chatIds.isEmpty()) return
+        _main.update { d ->
+            d.copy(
+                messages = d.messages - chatIds,
+                chats = d.chats.map { c ->
+                    if (c.id in chatIds) c.copy(preview = "", unread = 0) else c
+                },
+            )
+        }
+    }
+
     private val PINNED_FIRST = compareByDescending<WqChatSummary> { it.pinned }
 
     private fun seed(): WqMainData = WqMainData(
@@ -162,38 +174,50 @@ object DemoBackend : WqBackend {
             uin = "28601",
             nickname = "青柠",
             signature = "把每一天过成喜欢的样子。",
-            avatar = WqAvatar("青", 2),
+            avatar = WqAvatar("青", 2, "avatars/me.png"),
         ),
         stickers = demoStickers,
         chats = listOf(
-            WqChatSummary("c0", "WearQQ 开发者群", "林可：新的主界面稿子已经贴到仓库了", "10:24", 3, true, false, ChatKind.Group, WqAvatar("开", 0)),
-            WqChatSummary("c1", "林可", "周末一起去看展吗？", "09:12", 0, false, false, ChatKind.Friend, WqAvatar("林", 1)),
-            WqChatSummary("c2", "产品讨论组", "周报记得在周五前提交~", "昨天", 12, false, true, ChatKind.Group, WqAvatar("产", 2)),
-            WqChatSummary("c3", "陈屿", "[图片] 新一期的封面做好了", "周三", 0, false, false, ChatKind.Friend, WqAvatar("陈", 3)),
-            WqChatSummary("c4", "摄影同好会", "今晚八点线上分享会，别迟到", "周二", 0, false, true, ChatKind.Group, WqAvatar("摄", 1)),
-            WqChatSummary("c5", "妈妈", "天冷了记得加衣服", "周一", 0, false, false, ChatKind.Friend, WqAvatar("妈", 2)),
+            WqChatSummary("c0", "WearQQ 开发者群", "林可：新的主界面稿子已经贴到仓库了", "10:24", 3, true, false, ChatKind.Group, WqAvatar("开", 0, "avatars/group_dev.png")),
+            WqChatSummary("c1", "林可", "周末一起去看展吗？", "09:12", 0, false, false, ChatKind.Friend, WqAvatar("林", 1, "avatars/lin.png")),
+            WqChatSummary("c2", "产品讨论组", "周报记得在周五前提交~", "昨天", 12, false, true, ChatKind.Group, WqAvatar("产", 2, "avatars/group_product.png")),
+            WqChatSummary("c3", "陈屿", "[图片] 新一期的封面做好了", "周三", 0, false, false, ChatKind.Friend, WqAvatar("陈", 3, "avatars/chen.png")),
+            WqChatSummary("c4", "摄影同好会", "今晚八点线上分享会，别迟到", "周二", 0, false, true, ChatKind.Group, WqAvatar("摄", 1, "avatars/group_photo.png")),
+            WqChatSummary("c5", "妈妈", "天冷了记得加衣服", "周一", 0, false, false, ChatKind.Friend, WqAvatar("妈", 2, "avatars/mom.png")),
         ),
         contacts = listOf(
-            WqContact("g0", "WearQQ 开发者群", "128 人", ContactKind.Group, memberCount = 128, avatar = WqAvatar("开", 0), chatId = "c0"),
-            WqContact("g1", "产品讨论组", "24 人", ContactKind.Group, memberCount = 24, avatar = WqAvatar("产", 2), chatId = "c2"),
-            WqContact("g2", "摄影同好会", "57 人", ContactKind.Group, memberCount = 57, avatar = WqAvatar("摄", 1), chatId = "c4"),
-            WqContact("f0", "林可", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("林", 1), chatId = "c1"),
-            WqContact("f1", "陈屿", "2 小时前在线", ContactKind.Friend, online = false, avatar = WqAvatar("陈", 3), chatId = "c3"),
-            WqContact("f2", "妈妈", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("妈", 2), chatId = "c5"),
+            WqContact("g0", "WearQQ 开发者群", "128 人", ContactKind.Group, memberCount = 128, avatar = WqAvatar("开", 0, "avatars/group_dev.png"), chatId = "c0"),
+            WqContact("g1", "产品讨论组", "24 人", ContactKind.Group, memberCount = 24, avatar = WqAvatar("产", 2, "avatars/group_product.png"), chatId = "c2"),
+            WqContact("g2", "摄影同好会", "57 人", ContactKind.Group, memberCount = 57, avatar = WqAvatar("摄", 1, "avatars/group_photo.png"), chatId = "c4"),
+            WqContact("f0", "林可", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("林", 1, "avatars/lin.png"), chatId = "c1"),
+            WqContact("f1", "陈屿", "2 小时前在线", ContactKind.Friend, online = false, avatar = WqAvatar("陈", 3, "avatars/chen.png"), chatId = "c3"),
+            WqContact("f2", "妈妈", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("妈", 2, "avatars/mom.png"), chatId = "c5"),
             WqContact("f3", "周小满", "昨天在线", ContactKind.Friend, online = false, avatar = WqAvatar("周", 0)),
-            WqContact("f4", "顾北", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("顾", 1)),
-            WqContact("f5", "苏木", "刚刚在线", ContactKind.Friend, online = true, avatar = WqAvatar("苏", 3)),
+            WqContact("f4", "顾北", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("顾", 1, "avatars/gu.png")),
+            WqContact("f5", "苏木", "刚刚在线", ContactKind.Friend, online = true, avatar = WqAvatar("苏", 3, "avatars/su.png")),
         ),
         posts = listOf(
-            WqQzonePost("p1", "林可", "20011", "傍晚的风很温柔，沿着江边走了四十分钟。城市的灯一点点亮起来。", "10 分钟前", 2, 12, 3, false, WqAvatar("林", 1)),
-            WqQzonePost("p2", "陈屿", "20012", "新一期播客更新了：聊聊手表上的信息密度。", "1 小时前", 1, 8, 2, false, WqAvatar("陈", 3)),
-            WqQzonePost("p3", "苏木", "20013", "周末读书笔记——《设计中的设计》。设计不是一种技能，而是捕捉事物本质的感觉能力和洞察能力。", "昨天", 0, 21, 5, true, WqAvatar("苏", 3)),
-            WqQzonePost("p4", "周小满", "20014", "今天的晚霞是橘子味的，分享给屏幕前的你。", "周二", 3, 33, 7, false, WqAvatar("周", 0)),
-            WqQzonePost("p5", "青柠", "28601", "把每一天过成喜欢的样子。", "昨天", 0, 5, 0, false, WqAvatar("青", 2)),
+            WqQzonePost(
+                "p1", "林可", "20011", "傍晚的风很温柔，沿着江边走了四十分钟。城市的灯一点点亮起来。", "10 分钟前",
+                2, 12, 3, false, WqAvatar("林", 1, "avatars/lin.png"),
+                images = listOf("photos/river.jpg", "photos/sunset.jpg"),
+            ),
+            WqQzonePost(
+                "p2", "陈屿", "20012", "新一期播客更新了：聊聊手表上的信息密度。", "1 小时前",
+                1, 8, 2, false, WqAvatar("陈", 3, "avatars/chen.png"),
+                images = listOf("photos/podcast.jpg"),
+            ),
+            WqQzonePost("p3", "苏木", "20013", "周末读书笔记——《设计中的设计》。设计不是一种技能，而是捕捉事物本质的感觉能力和洞察能力。", "昨天", 0, 21, 5, true, WqAvatar("苏", 3, "avatars/su.png")),
+            WqQzonePost(
+                "p4", "周小满", "20014", "今天的晚霞是橘子味的，分享给屏幕前的你。", "周二",
+                1, 33, 7, false, WqAvatar("周", 0),
+                images = listOf("photos/sunset.jpg"),
+            ),
+            WqQzonePost("p5", "青柠", "28601", "把每一天过成喜欢的样子。", "昨天", 0, 5, 0, false, WqAvatar("青", 2, "avatars/me.png")),
         ),
         qzoneNotices = listOf(
-            WqQzoneNotice("q1", "20011", "林可", "赞了你的动态", "", "10 分钟前", unread = false, avatar = WqAvatar("林", 1)),
-            WqQzoneNotice("q2", "20012", "陈屿", "评论了你的动态", "周末一起去看展吗？", "1 小时前", unread = false, avatar = WqAvatar("陈", 3)),
+            WqQzoneNotice("q1", "20011", "林可", "赞了你的动态", "", "10 分钟前", unread = false, avatar = WqAvatar("林", 1, "avatars/lin.png")),
+            WqQzoneNotice("q2", "20012", "陈屿", "评论了你的动态", "周末一起去看展吗？", "1 小时前", unread = false, avatar = WqAvatar("陈", 3, "avatars/chen.png")),
         ),
         messages = mapOf(
             "c0" to listOf(
@@ -211,7 +235,7 @@ object DemoBackend : WqBackend {
                 WqChatMessage("m-c2-1", true, "我", "收到，我今晚写好", "昨天 18:32"),
             ),
             "c3" to listOf(
-                WqChatMessage("m-c3-0", false, "陈屿", "[图片] 新一期的封面做好了", "周三 21:10"),
+                WqChatMessage("m-c3-0", false, "陈屿", "新一期的封面做好了", "周三 21:10", image = "photos/cover.jpg"),
             ),
             "c5" to listOf(
                 WqChatMessage("m-c5-0", false, "妈妈", "天冷了记得加衣服", "周一 08:00"),
@@ -220,9 +244,9 @@ object DemoBackend : WqBackend {
         ),
         notifications = listOf(
             WqNotice("n1", WqNoticeKind.FriendRequest, "好友通知", "周小满", "请求加为好友", "10:25", unread = true, avatar = WqAvatar("周", 0)),
-            WqNotice("n2", WqNoticeKind.FriendRequest, "好友通知", "顾北", "请求加为好友", "09:40", unread = true, avatar = WqAvatar("顾", 1)),
-            WqNotice("n3", WqNoticeKind.GroupInvite, "群通知", "摄影同好会", "邀请你加入群聊", "昨天", unread = true, avatar = WqAvatar("摄", 1)),
-            WqNotice("n4", WqNoticeKind.FriendRequest, "好友通知", "苏木", "请求加为好友", "周二", unread = false, handled = true, accepted = true, avatar = WqAvatar("苏", 3)),
+            WqNotice("n2", WqNoticeKind.FriendRequest, "好友通知", "顾北", "请求加为好友", "09:40", unread = true, avatar = WqAvatar("顾", 1, "avatars/gu.png")),
+            WqNotice("n3", WqNoticeKind.GroupInvite, "群通知", "摄影同好会", "邀请你加入群聊", "昨天", unread = true, avatar = WqAvatar("摄", 1, "avatars/group_photo.png")),
+            WqNotice("n4", WqNoticeKind.FriendRequest, "好友通知", "苏木", "请求加为好友", "周二", unread = false, handled = true, accepted = true, avatar = WqAvatar("苏", 3, "avatars/su.png")),
         ),
         friendSuggestions = listOf(
             WqFriendCandidate("s1", "小满", "20021", "可能认识的人", WqAvatar("满", 0)),

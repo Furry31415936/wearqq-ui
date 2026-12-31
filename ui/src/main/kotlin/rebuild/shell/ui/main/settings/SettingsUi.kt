@@ -131,6 +131,20 @@ fun SettingsSectionHeader(title: String) {
 }
 
 /**
+ * 设置页顶部说明：标注该页哪些设置「真实生效」、哪些只是「演示（仅保存设置值）」。
+ * 依据：该字段是否在 UI/主题/后端行为中被实际读取（见 REBUILD.md 12.33）。
+ */
+@Composable
+fun SettingPageNote(text: String) {
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyExtraSmall,
+        modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 2.dp),
+    )
+}
+
+/**
  * 设置行卡片底：与 s5b.p 一致 —— 26dp 全胶囊、最小高 52dp（原版 p11.b 度量，
  * 见 [WqOptionRow]）、24dp 图标 + 6dp 间距、16sp 标题（titleMedium）+ 可选副标题，无 chevron。
  * selected=true 时用 primaryContainer / onPrimaryContainer（原版 z2 高亮态）。

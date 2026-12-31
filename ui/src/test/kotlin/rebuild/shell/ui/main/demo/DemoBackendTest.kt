@@ -205,4 +205,35 @@ class DemoBackendTest {
         assertNotNull(s)
         assertEquals(1f, s.aspectRatio)
     }
+
+    @Test
+    fun clearChatMessagesRemovesOnlySelectedChats() {
+        val before = DemoBackend.main.value
+        assertTrue(before.messages.containsKey("c1"))
+        assertTrue(before.messages.containsKey("c3"))
+        DemoBackend.clearChatMessages(setOf("c1", "c3"))
+        val d = DemoBackend.main.value
+        assertFalse(d.messages.containsKey("c1"))
+        assertFalse(d.messages.containsKey("c3"))
+        assertEquals(before.messages["c0"], d.messages["c0"])
+        assertEquals("", d.chats.first { it.id == "c1" }.preview)
+        assertEquals(0, d.chats.first { it.id == "c1" }.unread)
+        assertEquals(before.chats.first { it.id == "c0" }.preview, d.chats.first { it.id == "c0" }.preview)
+        // 空集合不应改动任何数据
+        val snap = DemoBackend.main.value
+        DemoBackend.clearChatMessages(emptySet())
+        assertEquals(snap, DemoBackend.main.value)
+    }
+
+    @Test
+    fun seedUsesLocalAssetsForAvatarsAndImages() {
+        val d = DemoBackend.main.value
+        assertTrue(d.chats.any { it.avatar.image != null })
+        val withImage = d.messages.values.flatten().filter { it.image != null }
+        assertTrue(withImage.isNotEmpty())
+        assertTrue(withImage.all { it.image!!.startsWith("photos/") })
+        assertTrue(d.posts.any { it.images.isNotEmpty() })
+        // 没有图片的头像仍保留首字回退字段
+        assertTrue(d.contacts.any { it.avatar.image == null && it.avatar.text.isNotBlank() })
+    }
 }

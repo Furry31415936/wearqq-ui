@@ -14,23 +14,35 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.launch
 import rebuild.shell.ui.icons.WqIcons
+import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPillButton
+import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
+import rebuild.shell.ui.main.storage.WqStorageCategory
+import rebuild.shell.ui.main.storage.WqStorageUsage
+import rebuild.shell.ui.main.storage.wqChatLocalBytes
+import rebuild.shell.ui.main.storage.wqClearCache
+import rebuild.shell.ui.main.storage.wqFormatBytes
+import rebuild.shell.ui.main.storage.wqScanStorage
 
 /** 开发者选项（原版 s5b.i）：显示原始消息体 / Astra 报告缺失工具 / 猫娘助手入口。 */
 @Composable
@@ -41,6 +53,9 @@ fun DeveloperSettingsPage(
     val state = LocalWqSettings.current
     val s = state.settings
     SettingsScaffold("开发者选项", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示设置：以下各项仅保存，不产生实际效果")
+        }
         item(key = "raw_body") {
             SettingSwitchRow(
                 WqIcons.BugReport,
@@ -63,16 +78,33 @@ fun DeveloperSettingsPage(
     }
 }
 
-/** 存储空间（原版 enb.c）：只读外壳 —— 占用/分类均为 0 B，按钮保留原版文案并弹确认框，不删除任何数据。 */
+/**
+ * 存储空间（原版 enb.c）：真实统计应用 cacheDir / filesDir 的占用；
+ * 分类行可多选，「清理所选内容」清理缓存目录中对应类型的文件（保留聊天文字）；
+ * 会话行可多选，「全部清除，包含聊天文字」经 WqBackend.clearChatMessages 清理所选会话的本地聊天记录。
+ */
 @Composable
 fun StorageSettingsPage(
     chats: List<WqChatSummary>,
+    messages: Map<String, List<WqChatMessage>> = emptyMap(),
+    onClearChatMessages: (Set<String>) -> Unit = {},
     onBack: () -> Unit,
 ) {
     val overlay = LocalWqSettingsOverlay.current
+    val toast = LocalWqToast.current
     val cs = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(setOf<String>()) }
+    var selectedTypes by remember { mutableStateOf(setOf<WqStorageCategory>()) }
+    var usage by remember { mutableStateOf(WqStorageUsage()) }
+    var refreshTick by remember { mutableStateOf(0) }
+    // 进入页面 / 清理后重新扫描真实占用（IO 线程，不阻塞 UI）。
+    LaunchedEffect(refreshTick) { usage = wqScanStorage(context) }
     SettingsScaffold("存储空间", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("真实统计应用内部缓存与本地文件；清理会真实删除所选缓存文件 / 所选会话的示例聊天记录")
+        }
         item(key = "usage") {
             Column(
                 modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
@@ -80,13 +112,41 @@ fun StorageSettingsPage(
             ) {
                 Text("WearQQ 当前占用", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
                 Spacer(Modifier.size(2.dp))
-                Text("0 B", color = cs.onSurface, style = MaterialTheme.typography.titleLarge)
+                Text(wqFormatBytes(usage.totalBytes), color = cs.onSurface, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.size(2.dp))
+                Text(
+                    "缓存 ${wqFormatBytes(usage.cacheBytes)} · 本地文件 ${wqFormatBytes(usage.filesBytes)}",
+                    color = cs.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyExtraSmall,
+                )
             }
         }
-        item(key = "cat_image") { StorageCategoryRow(WqIcons.Image, "图片") }
-        item(key = "cat_video") { StorageCategoryRow(WqIcons.VideoLibrary, "视频") }
-        item(key = "cat_voice") { StorageCategoryRow(WqIcons.Mic, "语音") }
-        item(key = "cat_file") { StorageCategoryRow(WqIcons.Folder, "文件及其他") }
+        item(key = "type_hint") {
+            Text(
+                "选择要清理的缓存类型（可多选）",
+                color = cs.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyExtraSmall,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+            )
+        }
+        WqStorageCategory.entries.forEach { cat ->
+            item(key = "cat_${cat.name}") {
+                StorageCategoryRow(
+                    icon = when (cat) {
+                        WqStorageCategory.Image -> WqIcons.Image
+                        WqStorageCategory.Video -> WqIcons.VideoLibrary
+                        WqStorageCategory.Voice -> WqIcons.Mic
+                        WqStorageCategory.Other -> WqIcons.Folder
+                    },
+                    category = cat,
+                    sizeBytes = usage.cacheByCategory[cat] ?: 0L,
+                    checked = cat in selectedTypes,
+                    onToggle = {
+                        selectedTypes = if (cat in selectedTypes) selectedTypes - cat else selectedTypes + cat
+                    },
+                )
+            }
+        }
         item(key = "session_hint") {
             Text(
                 "按类型清理时无需选择会话",
@@ -110,6 +170,7 @@ fun StorageSettingsPage(
         chats.forEach { chat ->
             item(key = "storage_chat_${chat.id}") {
                 val checked = chat.id in selected
+                val chatBytes = wqChatLocalBytes(messages[chat.id].orEmpty())
                 WqOptionRow(
                     title = chat.title,
                     modifier = Modifier.clickable {
@@ -118,27 +179,11 @@ fun StorageSettingsPage(
                     containerColor = if (checked) cs.primaryContainer else cs.surfaceContainer,
                     contentColor = if (checked) cs.onPrimaryContainer else cs.onSurface,
                     leading = {
-                        Box(
-                            modifier = Modifier.size(18.dp).clip(RoundedCornerShape(4.dp))
-                                .then(
-                                    if (checked) Modifier.background(cs.primaryContainer)
-                                    else Modifier.border(2.dp, cs.outline, RoundedCornerShape(4.dp))
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (checked) {
-                                Icon(
-                                    WqIcons.Check,
-                                    contentDescription = "已选择",
-                                    tint = cs.onPrimaryContainer,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                            }
-                        }
+                        StorageCheckBox(checked, cs)
                     },
                     trailing = {
                         Text(
-                            "0 B",
+                            wqFormatBytes(chatBytes),
                             color = cs.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyExtraSmall,
                         )
@@ -150,12 +195,21 @@ fun StorageSettingsPage(
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 WqPillButton(
                     label = "清理所选内容",
-                    enabled = selected.isNotEmpty(),
+                    enabled = selectedTypes.isNotEmpty(),
                     onClick = {
                         overlay.showConfirm(
                             title = "确认清理缓存",
                             text = "将清理全部会话中所选类型的缓存文件，聊天文字会保留。请等待 3 秒后再次确认。\n清理后已下载的图片、视频等媒体缓存可能无法恢复，确定继续吗？",
-                            onConfirm = {},
+                            onConfirm = {
+                                val types = selectedTypes
+                                scope.launch {
+                                    val freed = wqClearCache(context, types)
+                                    refreshTick++
+                                    toast.show(
+                                        if (freed > 0) "已清理 ${wqFormatBytes(freed)} 缓存" else "没有可清理的缓存"
+                                    )
+                                }
+                            },
                         )
                     },
                 )
@@ -171,11 +225,18 @@ fun StorageSettingsPage(
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 WqPillButton(
                     label = "全部清除，包含聊天文字",
+                    enabled = selected.isNotEmpty(),
                     onClick = {
                         overlay.showConfirm(
                             title = "确认清理聊天记录",
                             text = "将清理 ${selected.size} 个会话的全部内容，包含聊天文字。请等待 3 秒后再次确认。\n清理后本地聊天记录与媒体缓存无法恢复，确定继续吗？",
-                            onConfirm = {},
+                            onConfirm = {
+                                val ids = selected
+                                onClearChatMessages(ids)
+                                selected = emptySet()
+                                refreshTick++
+                                toast.show("已清理 ${ids.size} 个会话的聊天记录")
+                            },
                         )
                     },
                 )
@@ -185,15 +246,45 @@ fun StorageSettingsPage(
 }
 
 @Composable
-private fun StorageCategoryRow(icon: ImageVector, title: String) {
+private fun StorageCategoryRow(
+    icon: ImageVector,
+    category: WqStorageCategory,
+    sizeBytes: Long,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
     val cs = MaterialTheme.colorScheme
     WqOptionRow(
-        title = title,
+        title = category.label,
+        modifier = Modifier.clickable(onClick = onToggle),
+        leading = { StorageCheckBox(checked, cs) },
         icon = icon,
-        containerColor = cs.surfaceContainer,
-        contentColor = cs.onSurface,
+        containerColor = if (checked) cs.primaryContainer else cs.surfaceContainer,
+        contentColor = if (checked) cs.onPrimaryContainer else cs.onSurface,
         trailing = {
-            Text("0 B", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
+            Text(wqFormatBytes(sizeBytes), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
         },
     )
+}
+
+/** 存储页多选勾选框（18dp 圆角方块 + 选中对勾）。 */
+@Composable
+private fun StorageCheckBox(checked: Boolean, cs: androidx.wear.compose.material3.ColorScheme) {
+    Box(
+        modifier = Modifier.size(18.dp).clip(RoundedCornerShape(4.dp))
+            .then(
+                if (checked) Modifier.background(cs.primaryContainer)
+                else Modifier.border(2.dp, cs.outline, RoundedCornerShape(4.dp))
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) {
+            Icon(
+                WqIcons.Check,
+                contentDescription = "已选择",
+                tint = cs.onPrimaryContainer,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
 }

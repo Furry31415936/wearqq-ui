@@ -294,6 +294,8 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
             MainDetail.Settings -> SettingsScreen(
                 contacts = data.contacts,
                 chats = data.chats,
+                messages = data.messages,
+                onClearChatMessages = { backend.clearChatMessages(it) },
                 onBack = { go(null) },
             )
             MainDetail.Notifications -> NotificationsScreen(

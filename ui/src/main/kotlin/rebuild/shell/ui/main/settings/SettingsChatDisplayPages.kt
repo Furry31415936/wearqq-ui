@@ -17,6 +17,9 @@ fun ChatSettingsPage(onBack: () -> Unit) {
     val overlay = LocalWqSettingsOverlay.current
     val s = state.settings
     SettingsScaffold("聊天设置", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("生效：调换输入和语音按钮、隐藏聊天页语音按钮；其余为演示（仅保存）")
+        }
         item(key = "back_bottom") {
             SettingSwitchRow(WqIcons.VerticalAlignBottom, "回到底部按钮", "快速返回最新消息", s.showBackToBottom) { v ->
                 state.update { it.copy(showBackToBottom = v) }
@@ -220,6 +223,9 @@ fun DisplaySettingsPage(onBack: () -> Unit) {
     val overlay = LocalWqSettingsOverlay.current
     val s = state.settings
     SettingsScaffold("显示与缩放", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("生效：UI 大小缩放、聊天底栏上移、聊天文字大小；其余为演示（仅保存）")
+        }
         item(key = "screen_mode") {
             SettingActionRow(
                 WqIcons.AspectRatio,
@@ -322,6 +328,9 @@ fun GroupSettingsPage(onBack: () -> Unit) {
     val state = LocalWqSettings.current
     val s = state.settings
     SettingsScaffold("群聊设置", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("生效：群聊显示头像、合并连续消息头；演示（仅保存）：昵称称号双行")
+        }
         item(key = "group_avatar") {
             SettingSwitchRow(
                 WqIcons.AccountBox,

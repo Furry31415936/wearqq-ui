@@ -43,6 +43,9 @@ fun AiMenuPage(onBack: () -> Unit, onOpen: (WqSettingsPage) -> Unit) {
         if (s.aiServiceProvider == "onyx") "当前：Onyx AI"
         else "当前：" + s.aiServiceModel.ifBlank { "未配置模型" }
     SettingsScaffold("AI 功能设置", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("AI 功能为演示框架：所有开关/配置仅保存，不联网、不调用模型")
+        }
         item(key = "ai_enabled") {
             SettingSwitchRow(
                 WqIcons.Build,
@@ -83,6 +86,9 @@ fun AiAstraPage(onBack: () -> Unit) {
     val state = LocalWqSettings.current
     val s = state.settings
     SettingsScaffold("Astra 助手", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示框架：仅保存设置，不调用模型")
+        }
         item(key = "enabled") {
             SettingSwitchRow(
                 WqIcons.SmartToy,
@@ -127,6 +133,9 @@ fun AiServicesPage(onBack: () -> Unit, onOpenEditor: () -> Unit) {
     val state = LocalWqSettings.current
     val s = state.settings
     SettingsScaffold("服务商与模型", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示框架：仅保存配置，不联网")
+        }
         item(key = "onyx") {
             SettingActionRow(
                 WqIcons.Hub,
@@ -155,6 +164,9 @@ fun AiServiceEditorPage(onBack: () -> Unit) {
     val isEditing = s.aiServiceName.isNotBlank() || s.aiServiceBaseUrl.isNotBlank() ||
         s.aiServiceModel.isNotBlank() || s.aiServiceApiKey.isNotBlank()
     SettingsScaffold(if (isEditing) "编辑服务" else "新增服务", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示框架：配置仅保存在本机，不联网")
+        }
         item(key = "name") {
             SettingTextField(
                 label = "配置名称（留空则使用模型名-Key后四位）",
@@ -209,6 +221,9 @@ fun AiSummaryPage(onBack: () -> Unit) {
     val overlay = LocalWqSettingsOverlay.current
     val s = state.settings
     SettingsScaffold("AI 总结", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示框架：仅保存设置，不调用模型")
+        }
         item(key = "enabled") {
             SettingSwitchRow(
                 WqIcons.Summarize,
@@ -277,6 +292,9 @@ fun AiReplyPage(onBack: () -> Unit) {
     val state = LocalWqSettings.current
     val s = state.settings
     SettingsScaffold("AI 回复", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示框架：仅保存设置，不调用模型")
+        }
         item(key = "enabled") {
             SettingSwitchRow(
                 WqIcons.Reply,
@@ -315,6 +333,9 @@ fun MiaoAssistantPage(
     val state = LocalWqSettings.current
     val s = state.settings
     SettingsScaffold("猫娘助手", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示设置：以下各项仅保存，不改变实际行为")
+        }
         item(key = "enabled") {
             SettingSwitchRow(
                 WqIcons.Pets,
@@ -386,6 +407,9 @@ fun MiaoScopePage(
     val s = state.settings
     val cs = MaterialTheme.colorScheme
     SettingsScaffold("生效范围", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示设置：仅保存生效范围的勾选")
+        }
         item(key = "hint") {
             Text(
                 "未选择时对所有好友和群聊生效",

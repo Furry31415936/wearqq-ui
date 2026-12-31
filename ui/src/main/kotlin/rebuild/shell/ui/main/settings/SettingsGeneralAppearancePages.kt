@@ -58,6 +58,9 @@ fun GeneralSettingsPage(onBack: () -> Unit) {
     val overlay = LocalWqSettingsOverlay.current
     val s = state.settings
     SettingsScaffold("通用设置", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("生效：长按触感反馈、保持屏幕常亮、屏蔽返回键、返回时先回消息；演示（仅保存）：麦克风增强、关闭右滑返回")
+        }
         item(key = "haptic") {
             SettingSwitchRow(WqIcons.TouchApp, "长按触感反馈", null, s.hapticFeedback) { v ->
                 state.update { it.copy(hapticFeedback = v) }
@@ -144,6 +147,9 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
     val hint = if (inputBlank || normalizedInput != null) "例如 #4FC3F7" else "请输入 6 位十六进制颜色"
 
     SettingsScaffold("外观主题", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("生效：深色模式、强调色（预设/自定义）；演示（仅保存）：聊天背景选择与变暗")
+        }
         // 新增（原版没有）：深色模式三态（跟随系统 / 始终使用深色 / 始终使用浅色），可随时恢复跟随系统。
         item(key = "dark_mode") {
             SettingActionRow(
@@ -338,6 +344,9 @@ fun KeepAliveSettingsPage(onBack: () -> Unit) {
     val s = state.settings
     val context = LocalContext.current
     SettingsScaffold("保活设置", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示设置：以下各项仅保存，不改变实际行为（无障碍行会尝试打开系统设置页）")
+        }
         item(key = "bg_service") {
             SettingSwitchRow(
                 WqIcons.NotificationsActive,
@@ -385,6 +394,9 @@ fun NotificationSettingsPage(onBack: () -> Unit) {
     val overlay = LocalWqSettingsOverlay.current
     val s = state.settings
     SettingsScaffold("通知设置", onBack) {
+        item(key = "page_note") {
+            SettingPageNote("演示设置：以下各项仅保存，不改变实际行为")
+        }
         item(key = "level") {
             SettingActionRow(
                 WqIcons.NotificationsActive,

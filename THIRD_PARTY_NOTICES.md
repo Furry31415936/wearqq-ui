@@ -11,6 +11,7 @@
 | Jetpack Compose / Compose for Wear OS / Wear Material 3 / AndroidX | Google / JetBrains | Apache License 2.0 | Gradle 依赖（见 `ui/build.gradle.kts`），未随仓库分发源码 |
 | Coil 3（`coil-compose` / `coil-gif` 3.7.0） | coil-kt | Apache License 2.0 | 动态表情（GIF）与本地图片解码/播放（`ui/build.gradle.kts` 依赖，未随仓库分发源码） |
 | 动态表情 GIF（`demo/src/main/assets/stickers/*.gif`） | 本项目自绘（脚本生成） | MIT（随本项目） | 3 个原创循环动画贴纸（心跳 / 弹跳球 / 旋转星，96×96 透明 GIF），未使用第三方素材 |
+| 演示头像与示例图片（`demo/src/main/assets/avatars/*.png`、`photos/*.jpg`） | 本项目自绘（`scripts/gen-demo-assets.py` 生成） | MIT（随本项目） | 10 个几何抽象头像（128×128）与 4 张示例图片（480×360），供 Coil 从本地 asset 加载；未使用第三方素材或真实照片 |
 | QQ logo（`WqIcons.QqLogo`） | 腾讯 QQ（商标/形象） | 仅为 UI 演示重绘 | 自绘近似矢量，非官方素材；相关权利归腾讯所有 |
 | 应用图标（`ui/src/main/res/mipmap-*/ic_launcher*`，QQ 企鹅自适应图标） | 上游 WearQQ / 腾讯 QQ（商标/形象） | 仅作界面复刻展示 | 取自原版应用资源（`mipmap-anydpi/ic_launcher.xml` + background/foreground/monochrome PNG），用于 Launcher 图标与原版一致；相关权利归原权利人/腾讯所有 |
 | 声明/许可文本 `demo/src/main/assets/wq/*.txt`（非商业化声明、免责声明、CN Wear Overlay 许可） | 上游 WearQQ 项目界面文案 | 仅作界面展示复刻 | 文本版权归原作者；如涉权利问题请提出，将替换为示意文本 |

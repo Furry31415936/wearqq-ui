@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import coil3.compose.AsyncImage
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqEmptyState
@@ -182,21 +184,32 @@ fun QzonePostCard(
             maxLines = if (expanded) Int.MAX_VALUE else 4,
             overflow = if (expanded) TextOverflow.Clip else TextOverflow.Ellipsis,
         )
-        if (post.imageCount > 0) {
+        if (post.imageCount > 0 || post.images.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
+            val count = maxOf(post.imageCount, post.images.size)
             val tones = listOf(cs.secondaryContainer, cs.tertiaryContainer, cs.surfaceContainerHigh)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(minOf(post.imageCount, 4)) { i ->
+                repeat(minOf(count, 4)) { i ->
+                    val img = post.images.getOrNull(i)
                     Box(
                         Modifier.size(38.dp).clip(MaterialTheme.shapes.small).background(tones[i % tones.size]),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(WqIcons.Public, contentDescription = null, tint = cs.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
+                        if (img != null) {
+                            AsyncImage(
+                                model = "file:///android_asset/$img",
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Icon(WqIcons.Public, contentDescription = null, tint = cs.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
+                        }
                     }
                 }
-                if (post.imageCount > 4) {
+                if (count > 4) {
                     Box(Modifier.size(38.dp).clip(MaterialTheme.shapes.small).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                        Text("+${post.imageCount - 4}", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
+                        Text("+${count - 4}", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
                     }
                 }
             }

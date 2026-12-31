@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.model.WqChatSummary
+import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqContact
 import rebuild.shell.ui.main.settings.AiAstraPage
 import rebuild.shell.ui.main.settings.AiMenuPage
@@ -113,6 +114,8 @@ private fun settingsPageOf(key: String): WqSettingsPage = when (key) {
 fun SettingsScreen(
     contacts: List<WqContact> = emptyList(),
     chats: List<WqChatSummary> = emptyList(),
+    messages: Map<String, List<WqChatMessage>> = emptyMap(),
+    onClearChatMessages: (Set<String>) -> Unit = {},
     onBack: () -> Unit,
 ) {
     val overlay = remember { WqSettingsOverlayController() }
@@ -153,7 +156,12 @@ fun SettingsScreen(
                     onOpenScope = { push(WqSettingsPage.MiaoScope) },
                 )
                 WqSettingsPage.MiaoScope -> MiaoScopePage(contacts = contacts) { back() }
-                WqSettingsPage.Storage -> StorageSettingsPage(chats = chats, onBack = back)
+                WqSettingsPage.Storage -> StorageSettingsPage(
+                    chats = chats,
+                    messages = messages,
+                    onClearChatMessages = onClearChatMessages,
+                    onBack = back,
+                )
                 WqSettingsPage.Developer -> DeveloperSettingsPage(
                     onBack = back,
                     onOpenMiao = { push(WqSettingsPage.MiaoAssistant) },

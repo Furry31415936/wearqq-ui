@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.settings.LocalWqSettings
@@ -34,7 +37,10 @@ import rebuild.shell.ui.main.settings.LocalWqSettings
  * 主界面自研组件（原创设计，Material You token；不照搬原版布局/代码）。
  */
 
-/** 圆形头像占位：seed 在 theme 的 tonal 容器色里轮换；不加载图片。 */
+/**
+ * 圆形头像：有 [WqAvatar.image] 时用 Coil 3 从 APK assets 加载本地原创图片；
+ * 没有图片（或模型为 null）时回退自研首字占位（seed 轮换 tonal 容器色）。
+ */
 @Composable
 fun WqAvatar(avatar: WqAvatar, size: Dp = 40.dp) {
     val cs = MaterialTheme.colorScheme
@@ -50,11 +56,20 @@ fun WqAvatar(avatar: WqAvatar, size: Dp = 40.dp) {
         modifier = Modifier.size(size).clip(CircleShape).background(bg),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            avatar.text.take(1).ifEmpty { "?" },
-            color = fg,
-            style = if (size >= 48.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-        )
+        if (avatar.image != null) {
+            AsyncImage(
+                model = "file:///android_asset/${avatar.image}",
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                avatar.text.take(1).ifEmpty { "?" },
+                color = fg,
+                style = if (size >= 48.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+            )
+        }
     }
 }
 

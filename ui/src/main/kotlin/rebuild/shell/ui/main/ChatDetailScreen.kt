@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +31,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +42,7 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import coil3.compose.AsyncImage
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqAnimatedSticker
@@ -335,6 +338,28 @@ private fun MessageBubble(
                                     lineHeight = (textSizeSp * 1.35f).sp,
                                 ),
                                 textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                } else if (m.image != null) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        AsyncImage(
+                            model = "file:///android_asset/${m.image}",
+                            contentDescription = "图片",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.width(150.dp).aspectRatio(4f / 3f)
+                                .clip(RoundedCornerShape(10.dp)),
+                        )
+                        if (m.text.isNotBlank()) {
+                            Text(
+                                m.text,
+                                color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = textSizeSp.sp,
+                                    lineHeight = (textSizeSp * 1.35f).sp,
+                                ),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(top = 3.dp),
                             )
                         }
                     }

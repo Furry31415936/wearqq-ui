@@ -49,6 +49,8 @@ interface WqBackend {
     fun handleNotice(id: String, accept: Boolean) {}
     /** 添加好友（M2-4）：向候选账号发送好友申请（Demo 本地模拟）。 */
     fun sendFriendRequest(candidateId: String) {}
+    /** 存储空间：清理所选会话的本地聊天记录（包含聊天文字）。 */
+    fun clearChatMessages(chatIds: Set<String>) {}
 }
 
 /** 无内核时的空实现。 */
