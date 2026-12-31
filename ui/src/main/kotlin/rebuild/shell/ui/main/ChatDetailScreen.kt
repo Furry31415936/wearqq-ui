@@ -184,8 +184,9 @@ fun ChatDetailScreen(
                             m = m,
                             isGroup = chat.kind == ChatKind.Group,
                             prevSender = messages.getOrNull(index - 1)?.takeIf { !it.fromMe }?.senderName,
-                            showAvatar = wqSettings.showGroupAvatar,
-                            hideRepeated = wqSettings.hideRepeatedSender,
+                            // 群聊显示头像 / 合并连续消息头 只作用于群聊；单聊不显示对方昵称与头像。
+                            showAvatar = chat.kind == ChatKind.Group && wqSettings.showGroupAvatar,
+                            hideRepeated = chat.kind == ChatKind.Group && wqSettings.hideRepeatedSender,
                             textSizeSp = wqSettings.chatTextSizeSp,
                         )
                     }
@@ -264,7 +265,7 @@ private fun MessageBubble(
     textSizeSp: Float = 12f,
 ) {
     val cs = MaterialTheme.colorScheme
-    val repeatHidden = !m.fromMe && hideRepeated && prevSender == m.senderName
+    val repeatHidden = isGroup && !m.fromMe && hideRepeated && prevSender == m.senderName
     val avatar = WqAvatar(m.senderName.take(1).ifEmpty { "?" }, m.senderName.hashCode())
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -276,7 +277,7 @@ private fun MessageBubble(
             Spacer(Modifier.width(4.dp))
         }
         Column(horizontalAlignment = if (m.fromMe) Alignment.End else Alignment.Start) {
-            if (!m.fromMe && !repeatHidden) {
+            if (isGroup && !m.fromMe && !repeatHidden) {
                 Text(
                     m.senderName,
                     color = cs.onSurfaceVariant,

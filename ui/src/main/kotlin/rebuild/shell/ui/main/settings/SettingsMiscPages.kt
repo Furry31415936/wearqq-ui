@@ -153,8 +153,8 @@ fun StorageSettingsPage(
                     enabled = selected.isNotEmpty(),
                     onClick = {
                         overlay.showConfirm(
-                            title = "确认清理聊天记录",
-                            text = "将清理 ${selected.size} 个会话的全部内容，包含聊天文字。请等待 3 秒后再次确认。\n清理后本地聊天记录与媒体缓存无法恢复，确定继续吗？",
+                            title = "确认清理缓存",
+                            text = "将清理全部会话中所选类型的缓存文件，聊天文字会保留。请等待 3 秒后再次确认。\n清理后已下载的图片、视频等媒体缓存可能无法恢复，确定继续吗？",
                             onConfirm = {},
                         )
                     },
@@ -173,8 +173,8 @@ fun StorageSettingsPage(
                     label = "全部清除，包含聊天文字",
                     onClick = {
                         overlay.showConfirm(
-                            title = "确认清理缓存",
-                            text = "将清理全部会话中所选类型的缓存文件，聊天文字会保留。请等待 3 秒后再次确认。\n清理后已下载的图片、视频等媒体缓存可能无法恢复，确定继续吗？",
+                            title = "确认清理聊天记录",
+                            text = "将清理 ${selected.size} 个会话的全部内容，包含聊天文字。请等待 3 秒后再次确认。\n清理后本地聊天记录与媒体缓存无法恢复，确定继续吗？",
                             onConfirm = {},
                         )
                     },

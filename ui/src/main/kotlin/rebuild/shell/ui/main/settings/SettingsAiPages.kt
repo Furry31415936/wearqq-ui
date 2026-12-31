@@ -56,9 +56,12 @@ fun AiMenuPage(onBack: () -> Unit, onOpen: (WqSettingsPage) -> Unit) {
                 onOpen(WqSettingsPage.AiServices)
             }
         }
-        item(key = "astra") {
-            SettingActionRow(WqIcons.SmartToy, "Astra 助手", "功能权限、多模态和独立 Prompt") {
-                onOpen(WqSettingsPage.AiAstra)
+        // 「AI 服务」关闭时隐藏 Astra 入口（与开关副标题的说明一致）。
+        if (s.aiEnabled) {
+            item(key = "astra") {
+                SettingActionRow(WqIcons.SmartToy, "Astra 助手", "功能权限、多模态和独立 Prompt") {
+                    onOpen(WqSettingsPage.AiAstra)
+                }
             }
         }
         item(key = "summary") {

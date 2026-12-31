@@ -40,7 +40,8 @@ fun MePage(
     val me = data.me
     val friendCount = data.contacts.count { it.kind == ContactKind.Friend }
     val groupCount = data.contacts.count { it.kind == ContactKind.Group }
-    val postCount = data.posts.size
+    // 「动态」只统计本人的动态（示例数据里只有青柠的 1 条，其余为好友的）。
+    val postCount = data.posts.count { it.authorUin == me.uin }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     ScalingLazyColumn(
         state = listState,

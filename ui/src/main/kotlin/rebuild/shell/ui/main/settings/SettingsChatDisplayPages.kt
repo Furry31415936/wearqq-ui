@@ -112,7 +112,7 @@ fun ChatSettingsPage(onBack: () -> Unit) {
             SettingSwitchRow(
                 WqIcons.Reply,
                 "左滑回复",
-                "左滑消息来回复，会与部分功能突",
+                "左滑消息来回复，会与部分功能冲突",
                 s.swipeReply,
             ) { v -> state.update { it.copy(swipeReply = v) } }
         }

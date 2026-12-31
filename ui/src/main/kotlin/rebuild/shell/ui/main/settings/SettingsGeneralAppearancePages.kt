@@ -129,8 +129,8 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
     val state = LocalWqSettings.current
     val s = state.settings
     val cs = MaterialTheme.colorScheme
+    val overlay = LocalWqSettingsOverlay.current
     val systemDark = isSystemInDarkTheme()
-    val effectiveDark = s.darkModeOverride ?: systemDark
     val darkSubtitle = when (s.darkModeOverride) {
         null -> "跟随系统（当前${if (systemDark) "深色" else "浅色"}）"
         true -> "始终使用深色"
@@ -144,15 +144,31 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
     val hint = if (inputBlank || normalizedInput != null) "例如 #4FC3F7" else "请输入 6 位十六进制颜色"
 
     SettingsScaffold("外观主题", onBack) {
-        // 新增（原版没有）：深色模式开关。默认跟随系统；切换后强制深/浅并持久化。
+        // 新增（原版没有）：深色模式三态（跟随系统 / 始终使用深色 / 始终使用浅色），可随时恢复跟随系统。
         item(key = "dark_mode") {
-            SettingSwitchRow(
+            SettingActionRow(
                 icon = WqIcons.DarkMode,
                 title = "深色模式",
                 subtitle = darkSubtitle,
-                checked = effectiveDark,
-                onCheckedChange = { v -> state.update { it.copy(darkModeOverride = v) } },
-            )
+            ) {
+                val options = listOf("跟随系统", "始终使用深色", "始终使用浅色")
+                val selectedIdx = when (s.darkModeOverride) {
+                    null -> 0
+                    true -> 1
+                    false -> 2
+                }
+                overlay.showChoice("深色模式", options, selectedIdx) { idx ->
+                    state.update {
+                        it.copy(
+                            darkModeOverride = when (idx) {
+                                0 -> null
+                                1 -> true
+                                else -> false
+                            },
+                        )
+                    }
+                }
+            }
         }
         item(key = "accent_header") { SettingsSectionHeader("强调色") }
         item(key = "system_accent") {
