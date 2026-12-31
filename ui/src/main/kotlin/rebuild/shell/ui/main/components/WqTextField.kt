@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -93,9 +94,13 @@ fun WqControlledTextField(
     val state = rememberTextFieldState(initialText = value)
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
-    // 外部受控值变化 → 回写内部状态（不打断用户输入：用户输入时 state.text 已等于新 value，不触发）。
+    // 最近由本输入框产生（或已回写）过的文本：用于把「父层把 onValueChange 的值原样传回来」的回声
+    // 与真正的外部程序改写区分开。没有这层判断时，快速输入下旧的回声值会在重组时写回 state，
+    // 把已经敲进去的新字符截掉（TextFieldState 与 value 双向同步的典型回声竞态）。
+    val echoes = remember { ArrayDeque<String>() }
+    // 外部受控值变化 → 回写内部状态（仅当它不是自身回声时）。
     LaunchedEffect(value) {
-        if (state.text.toString() != value) {
+        if (state.text.toString() != value && value !in echoes) {
             state.edit {
                 replace(0, length, value)
                 placeCursorAtEnd()
@@ -105,6 +110,8 @@ fun WqControlledTextField(
     // 用户输入（或截断后的结果）→ 同步给外部 onValueChange。
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.collect { text ->
+            echoes.addLast(text)
+            while (echoes.size > 64) echoes.removeFirst()
             if (text != currentValue) currentOnValueChange(text)
         }
     }

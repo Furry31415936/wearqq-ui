@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,6 +129,14 @@ internal fun String.decodeDetailToken(): MainDetail? {
     }
 }
 
+/** 聊天草稿（chatId → 未发送文本）的可保存 Saver：Map<String,String> ↔ List<String> 扁平键值对。 */
+private val WqDraftMapSaver = listSaver<Map<String, String>, String>(
+    save = { m -> m.flatMap { listOf(it.key, it.value) } },
+    restore = { list ->
+        if (list.size % 2 == 0) list.chunked(2).associate { it[0] to it[1] } else emptyMap()
+    },
+)
+
 /**
  * 主界面宿主（M2-1）：读取 WqBackend.main → 4 页 Pager；点条目进详情（AnimatedContent + BackHandler）。
  * 数据/动作全部经 WqBackend（demo=DemoBackend；整合包=EngineBackend）。
@@ -139,6 +148,10 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
     var detailToken by rememberSaveable { mutableStateOf("") }
     val detail = detailToken.decodeDetailToken()
     val go: (MainDetail?) -> Unit = { detailToken = it.encodeToken() }
+    // 聊天草稿按 chatId 保存（返回聊天列表/重进聊天/进程重建后仍在；发送成功清空）。
+    var chatDrafts by rememberSaveable(stateSaver = WqDraftMapSaver) { mutableStateOf(emptyMap<String, String>()) }
+    // 发布动态草稿（返回 QQ空间后仍在；发表成功清空）。
+    var qzoneDraft by rememberSaveable { mutableStateOf("") }
     // 跨详情保留：当前 tab（pagerState）+ 好友群聊筛选。
     val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
     var contactFilter by rememberSaveable { mutableStateOf(ContactFilter.All) }
@@ -194,6 +207,10 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                         onBack = { go(d.backTarget()) },
                         stickers = data.stickers,
                         onSendSticker = { backend.sendChatSticker(chat.id, it) },
+                        draft = chatDrafts[chat.id].orEmpty(),
+                        onDraftChange = { v ->
+                            chatDrafts = if (v.isEmpty()) chatDrafts - chat.id else chatDrafts + (chat.id to v)
+                        },
                     )
                 }
             }
@@ -226,9 +243,12 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
 
             MainDetail.QzonePublish -> QzonePublishScreen(
                 onBack = { go(null) },
+                draft = qzoneDraft,
+                onDraftChange = { qzoneDraft = it },
                 onPublish = { text ->
                     if (backend.publishQzonePost(text)) {
                         toast.show("发表成功")
+                        qzoneDraft = ""
                         go(null)
                     } else {
                         toast.show("发表失败")

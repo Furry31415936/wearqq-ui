@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,8 @@ fun ChatDetailScreen(
     onBack: () -> Unit,
     stickers: List<WqSticker> = emptyList(),
     onSendSticker: (WqSticker) -> Unit = {},
+    draft: String = "",
+    onDraftChange: (String) -> Unit = {},
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
@@ -79,11 +82,29 @@ fun ChatDetailScreen(
     // 二级面板打开时拦截返回 → 回聊天页；否则交给上级（MainScreen 详情返回）。
     BackHandler(enabled = pane != null && !wqSettings.blockBackButton) { pane = null }
 
-    // 有新消息时滚到最底部（最后一条消息 index = messages.size；空会话不滚）。
+    // 新消息自动滚到最后一条：仅初始进入、用户本就在最新位置，或自己发出的消息时才滚；
+    // 正在看历史消息 / 切换表情与输入面板时不强制滚动（不打断阅读）。
     val lastMessageId = messages.lastOrNull()?.id
-    LaunchedEffect(lastMessageId, messages.size, pane) {
-        if (pane == null && messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size)
+    val lastFromMe = messages.lastOrNull()?.fromMe == true
+    val atLatest by remember {
+        derivedStateOf {
+            val li = listState.layoutInfo
+            li.totalItemsCount > 0 && li.visibleItemsInfo.lastOrNull()?.index == li.totalItemsCount - 1
+        }
+    }
+    var prevLastId by remember { mutableStateOf<String?>(null) }
+    var pendingScroll by remember { mutableStateOf(false) }
+    LaunchedEffect(lastMessageId, messages.size) {
+        val first = prevLastId == null
+        val changed = prevLastId != lastMessageId
+        prevLastId = lastMessageId
+        if (messages.isEmpty()) return@LaunchedEffect
+        if (first || (changed && (lastFromMe || atLatest))) pendingScroll = true
+    }
+    LaunchedEffect(pane, pendingScroll) {
+        if (pane == null && pendingScroll) {
+            pendingScroll = false
+            if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size)
         }
     }
 
@@ -146,12 +167,16 @@ fun ChatDetailScreen(
         label = "chat_bottom_bar_collapse",
     )
 
+    // 底栏位置可上移（chatBottomBarLiftDp）；列表底部留白随之上移，保证最新消息不被底栏遮住。
+    val bottomBarLiftDp = (wqSettings.chatBottomBarLiftDp ?: 16).coerceIn(0, 120)
+    val listBottomPadding = (bottomBarLiftDp + 56).dp
+
     Box(Modifier.fillMaxSize()) {
         if (pane == null) {
             ScalingLazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 72.dp),
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 24.dp, bottom = listBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 autoCentering = null, // 同主界面：顶部对齐（页头/空态在上，底栏固定贴底）
             ) {
@@ -206,7 +231,7 @@ fun ChatDetailScreen(
                     if (active) collapsed = false
                 },
                 collapse = collapse,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (wqSettings.chatBottomBarLiftDp ?: 16).dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarLiftDp.dp),
             )
         } else {
             when (pane) {
@@ -216,7 +241,12 @@ fun ChatDetailScreen(
                     stickers = stickers,
                     onSendSticker = onSendSticker,
                 )
-                ChatPane.Input -> ChatInputPane(onSend = onSend, onBack = { pane = null })
+                ChatPane.Input -> ChatInputPane(
+                    onSend = onSend,
+                    onBack = { pane = null },
+                    draft = draft,
+                    onDraftChange = onDraftChange,
+                )
                 null -> Unit
             }
         }

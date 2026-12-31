@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,12 +44,22 @@ import rebuild.shell.ui.main.components.WqBasicTextField
 fun QzonePublishScreen(
     onBack: () -> Unit,
     onPublish: (String) -> Unit,
+    draft: String = "",
+    onDraftChange: (String) -> Unit = {},
 ) {
-    // Compose 1.14：改用 TextFieldState（旧 BasicTextField(value,onValueChange) 已弃用）。
-    val textState = rememberTextFieldState()
+    // Compose 1.14：改用 TextFieldState；草稿由上层保存（返回后再进来仍在；发表成功清空）。
+    val textState = rememberTextFieldState(initialText = draft)
+    val latestDraft by rememberUpdatedState(draft)
+    val latestOnDraftChange by rememberUpdatedState(onDraftChange)
     val text = textState.text
+    LaunchedEffect(textState) {
+        snapshotFlow { textState.text.toString() }.collect { t ->
+            if (t != latestDraft) latestOnDraftChange(t)
+        }
+    }
+    // 同 ChatInputPane：不做「draft 变化 → 回写 textState」的反向同步（回声会在重组时序上截断正在输入的文字）。
     val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 10.dp)) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(top = 30.dp),
             contentAlignment = Alignment.Center,

@@ -40,13 +40,50 @@ fun setWqDarkModeOverride(value: Boolean?) {
  * 从自定义 seed 推导近似 Material You 色板：只重着色 primary/secondary 族，
  * surface/tertiary/error 等沿用当前基础色板（不走 material-color-utilities）。
  */
-private fun deriveWqScheme(base: WearColorScheme, seed: Color): WearColorScheme {
+internal fun wqContrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    val l1 = maxOf(la, lb)
+    val l2 = minOf(la, lb)
+    return (l1 + 0.05f) / (l2 + 0.05f)
+}
+
+/**
+ * 浅色模式下把强调色压暗到与浅色表面至少 4.5:1（WCAG AA 正文对比度）：
+ * 用于前景（文字/图标）的 primary 不能直接用浅色强调色；在 seed→黑 之间二分找最小压暗量。
+ * 深色模式不变（浅色强调色在深色表面上本来就有足够对比）。
+ */
+internal fun wqEnsureReadableAccent(seed: Color, base: WearColorScheme): Color {
+    val dark = base.background.luminance() < 0.5f
+    if (dark) return seed
+    val surfaces = listOf(
+        base.background,
+        base.surfaceContainerLow,
+        base.surfaceContainer,
+        base.surfaceContainerHigh,
+    )
+    var lo = 0f
+    var hi = 1f
+    repeat(24) {
+        val mid = (lo + hi) / 2f
+        val c = lerp(seed, Color.Black, mid)
+        if (surfaces.all { wqContrastRatio(c, it) >= 4.5f }) hi = mid else lo = mid
+    }
+    return lerp(seed, Color.Black, hi)
+}
+
+/**
+ * 从自定义 seed 推导近似 Material You 色板：只重着色 primary/secondary 族，
+ * surface/tertiary/error 等沿用当前基础色板（不走 material-color-utilities）。
+ * 浅色模式下 primary 会压暗到对浅色表面 ≥4.5:1（见 [wqEnsureReadableAccent]）；深色模式保持原色。
+ */
+internal fun deriveWqScheme(base: WearColorScheme, seed: Color): WearColorScheme {
     val dark = base.background.luminance() < 0.5f
     val white = Color.White
     val black = Color.Black
-    val primary = seed
-    val onPrimary = if (seed.luminance() > 0.55f) black else white
-    val primaryDim = if (dark) lerp(seed, white, 0.16f) else lerp(seed, white, 0.10f)
+    val primary = if (dark) seed else wqEnsureReadableAccent(seed, base)
+    val onPrimary = if (wqContrastRatio(white, primary) >= wqContrastRatio(black, primary)) white else black
+    val primaryDim = if (dark) lerp(seed, white, 0.16f) else lerp(primary, white, 0.10f)
     val primaryContainer = if (dark) lerp(seed, base.surfaceContainerHigh, 0.70f) else lerp(seed, white, 0.80f)
     val onPrimaryContainer = if (dark) lerp(seed, white, 0.85f) else lerp(seed, black, 0.62f)
     val secondary = lerp(seed, Color(0xFF808080), 0.70f)

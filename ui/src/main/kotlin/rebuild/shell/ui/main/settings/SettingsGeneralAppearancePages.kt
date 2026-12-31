@@ -42,7 +42,7 @@ import rebuild.shell.ui.main.components.WqOptionRow
 import kotlin.math.roundToInt
 
 private val MicGainOptions = listOf("关闭", "轻度 ×1.5", "中度 ×2.0", "强力 ×3.0")
-private val AccentPresetColors = listOf(
+internal val AccentPresetColors = listOf(
     "#9ECAFF", "#BBC3FF", "#D0BCFF",
     "#E8B9C8", "#FFB0CE", "#FFB4AB",
     "#FFB77D", "#E9C349", "#C0CC7A",

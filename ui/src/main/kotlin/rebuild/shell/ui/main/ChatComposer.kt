@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -401,22 +404,46 @@ fun ChatEmojiPane(
     }
 }
 
-/** 文字输入页（原版「打开输入页面」）：输入后 IME Send 或「发送」按钮 → 发送并返回聊天页。 */
+/**
+ * 文字输入页（原版「打开输入页面」）：输入后 IME Send 或「发送」按钮 → 发送并返回聊天页。
+ * 草稿由上层按 chatId 保存（[draft]/[onDraftChange]）：返回聊天/重开输入页后内容仍在，发送成功后清空。
+ */
 @Composable
-fun ChatInputPane(onSend: (String) -> Unit, onBack: () -> Unit) {
+fun ChatInputPane(
+    onSend: (String) -> Unit,
+    onBack: () -> Unit,
+    draft: String = "",
+    onDraftChange: (String) -> Unit = {},
+) {
     val cs = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     // Compose 1.14：改用 TextFieldState（旧 BasicTextField(value,onValueChange) 已弃用）。
-    val textState = rememberTextFieldState()
-    val text = textState.text
+    val textState = rememberTextFieldState(initialText = draft)
+    val latestDraft by rememberUpdatedState(draft)
+    val latestOnDraftChange by rememberUpdatedState(onDraftChange)
     var focused by remember { mutableStateOf(false) }
+
+    // 编辑 → 回写草稿（上层保存，用于返回/切换会话后保留）。
+    LaunchedEffect(textState) {
+        snapshotFlow { textState.text.toString() }.collect { t ->
+            if (t != latestDraft) latestOnDraftChange(t)
+        }
+    }
+    // 注意：这里**不要**做「draft 变化 → 回写 textState」的反向同步。
+    // draft 每次输入都会经 onDraftChange 回到上层再作为参数传回来，反向同步在重组时序上
+    // 会把旧值写回输入框，快速输入时丢字（实测 "draft" 变成 "draf"）。
+    // 输入框自身是编辑期间的唯一数据源；离开后重新进入由 rememberTextFieldState(initialText=draft) 播种，
+    // 发送成功后的清空由 doSend 直接编辑 state + onDraftChange("") 完成。
 
     fun doSend() {
         // 必须在这里读最新 state 文本（IME 提交后立即触发 onSend 时，组合时捕获的旧值不可用）
         val t = textState.text.toString().trim()
         if (t.isNotEmpty()) {
             onSend(t)
+            // 发送成功：清空输入框与草稿。
+            onDraftChange("")
+            textState.edit { delete(0, length) }
             focus.clearFocus()
             onBack()
         }
@@ -424,7 +451,8 @@ fun ChatInputPane(onSend: (String) -> Unit, onBack: () -> Unit) {
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 24.dp)) {
+    // imePadding：非全屏 IME 时输入区随键盘上移；Wear OS 7.1 的 Gboard 为全屏组合界面（系统行为，见文档）。
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 10.dp, vertical = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             WqBackEscapeChip(onBack)
             Spacer(Modifier.width(8.dp))
@@ -450,7 +478,7 @@ fun ChatInputPane(onSend: (String) -> Unit, onBack: () -> Unit) {
         )
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            WqPillButton(label = "发送", onClick = { doSend() }, enabled = text.isNotBlank())
+            WqPillButton(label = "发送", onClick = { doSend() }, enabled = textState.text.isNotBlank())
         }
     }
 }

@@ -73,7 +73,8 @@ fun ChatsPage(
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp), // 顶部留圆屏安全区（胶囊是列表首项，随列表滚动）
+            // 顶部留圆屏安全区（胶囊是列表首项，随列表滚动）；左右 16dp 让靠近圆屏下缘的会话行时间/头像不被圆边切掉。
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 30.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
         ) {
