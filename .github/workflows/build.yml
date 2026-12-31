@@ -19,15 +19,21 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
-        # compileSdk = 37.2 (minor API level). If the runner's SDK repository does not
-        # provide platforms;android-37.2 yet, this step (and the build) will fail here;
-        # the local scripts/build-check.{sh,ps1} is the acceptance check.
+        # GitHub-hosted Ubuntu runners ship the Android SDK already. The
+        # android-actions/setup-android@v3 action is not used: it runs
+        # `sdkmanager tools`, and newer cmdline-tools no longer provide that
+        # package, so the action fails. Use the preinstalled sdkmanager instead.
+        # compileSdk = 37.2 (minor API level): if the SDK repository does not
+        # provide platforms;android-37.2 yet, this step (and the build) will
+        # fail here; the local scripts/build-check.{sh,ps1} is the acceptance check.
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0" "platform-tools"
+          if [ -z "$ANDROID_HOME" ]; then export ANDROID_HOME=/usr/local/lib/android/sdk; fi
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          if [ -z "$SDKMANAGER" ]; then SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager 2>/dev/null | head -1); fi
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install "platforms;android-37.2" "build-tools;36.0.0" "platform-tools"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew scripts/build-check.sh
