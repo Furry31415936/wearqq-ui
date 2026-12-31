@@ -24,8 +24,8 @@
    - 图标：原版为 Material Icons（Filled 风格，如 `EmojiEmotions` / `Mic` / `KeyboardTab`）；本应用使用 **Material Symbols Outlined**（24px 路径内联为 `ImageVector`，不依赖 material-icons 库或资源 ID；外观主题页按原版使用 Filled 变体）；QQ logo 为自绘近似矢量；**应用 Launcher 图标改为原版同款**（从原版 APK 复制的 QQ 企鹅自适应图标，见第三节）。
    - 字体：原版自带字阶；本应用 **Roboto Flex**（OFL-1.1）+ Wear typography 字号槽位；中文回退系统 Noto。
 
-3. **外观主题新增「深色模式」开关**（原创，原版没有）
-   - 放在「设置 → 外观主题」首项（`SettingSwitchRow`，Moon 图标）；默认 `null` 跟随系统深浅（升级/首次安装行为不变）；开关显示当前实际明暗，切换后固定为显式强制深色/浅色并持久化（`wq_dark_mode_override`）。
+3. **外观主题新增「深色模式」三态选择**（原创，原版没有）
+   - 放在「设置 → 外观主题」首项（`SettingActionRow` + 选项面板：跟随系统 / 始终使用深色 / 始终使用浅色）；默认 `null` 跟随系统深浅（升级/首次安装行为不变）；副标题显示当前实际明暗，选择后持久化（`wq_dark_mode_override`）。
    - 主题：`WearQQTheme` 支持显式深浅覆盖；动态取色方案（`dynamicColorScheme()`）明暗与目标一致时采用，否则退回应用静态深/浅色板（自定义强调色仍生效），确保强制模式可靠；登录前 `WearQQLoginTheme` 保持原版恒深色。
 
 4. **聊天空态新增「小奖杯」**（原创，原版没有）
@@ -42,7 +42,7 @@
    - 三胶囊底栏照原版 `pf1.f` 尺寸：键宽 `(W−8)/3`、间距 4dp、水平 36dp、距底 16dp、图标 24dp（实测 456px 屏下键底 416px ≈ 原版 415px）。
    - 按住录音照原版 `pf1.h / pf1.i / pf1.j` 动效：行高 48↔72dp、键高 40↔64dp、麦克风变宽整行、两侧 160ms 淡出并禁用、`spring(0.5, 400)`、26 根 3dp 波形条（高 `6 + level×26`dp、不足前置 0.08f）。
    - 滚动收起照原版 `ka1 / ia1`：向下回看（≥16dp）收起——下移自身高度 + 缩到 0.8 + 淡出到 0；向最新方向滚动（≥16dp）或回到最新可见处恢复；短会话恒展开。
-   - 补强：按住不足 **800ms** → Toast「录音时间太短」且不发送（对齐原版 `o8d / c8d` 的时长规则）；4×4 表情面板（点选发送）；输入页（自动聚焦、`ImeAction.Send` + 发送按钮，`doSend` 读取最新文本，避免输入法组合态旧闭包）；发送后自动滚到最后一条。
+   - 补强：按住不足 **800ms** → Toast「录音时间太短」且不发送（对齐原版 `o8d / c8d` 的时长规则）；4×4 表情面板（点选发送）；输入页（自动聚焦、`ImeAction.Send` + 发送按钮，`doSend` 读取最新文本，避免输入法组合态旧闭包）；新消息到达时仅在自己发送或停在最新消息处才自动滚到底部（回看历史不跳转）。
 
 7. **工程与开源改进**
    - `:ui` 纯 UI 库 + `WqBackend` 单一缝（`StateFlow<WqMainData>` + 动作方法）：零内核依赖，可嵌入任意后端；`NoopBackend` / `DemoBackend` 可切换。
@@ -55,6 +55,14 @@
    - 聊天表情面板在 4×4 静态 emoji 下方新增「动态表情」分区：3 个原创循环 GIF（心跳 / 弹跳球 / 旋转星，96×96 透明、90ms/帧；`demo/src/main/assets/stickers/`）。
    - 点选即发送为聊天消息（`WqChatMessage.sticker`，气泡内 96dp 居中渲染）；`WearQQ 开发者群` 演示会话预置一条收到的贴纸消息；会话列表预览显示「[动态表情]」。
    - 渲染使用 **Coil 3**（`coil-compose` + `coil-gif` 3.7.0）：`AsyncImage` / `AsyncImagePainter` + `AnimatedImageDecoder`（API 28+ → `ImageDecoder` / `AnimatedImageDrawable`；API 26–27 回退 `GifDecoder`）。该路径与 1.8.2 正常播放动图时的 `AsyncImage` 生命周期挂接一致（`onRemembered` → `DrawablePainter` 设置 callback / visible / start）；1.8.5 起聊天图片改为手搓 painter + `Modifier.painter`，跳过了该挂接（详见上游 `unpack/report/anim-182-vs-185.md`）。
+
+9. **交互、可读性与状态保持的修正（改进阶段 2–4）**
+   - **导航**：系统返回逐级回退（详情路由改为可保存 token，含嵌套返回链；设置页栈、好友筛选、聊天草稿均可保存，界面重建后保持）；默认删除所有常显返回按钮，仅当「屏蔽返回键」开启时显示小胶囊「返回」作为退路。
+   - **内容一致性**：单聊不显示对方昵称与头像（群聊头像 / 合并连续消息头只对群聊生效）；「我的」页「动态」只统计本人动态；AI 服务关闭时隐藏 Astra 入口；存储清理确认框与操作一一对应；聊天设置「左滑回复」副标题补全。
+   - **草稿**：输入页草稿按会话保存（`chatDrafts`，`rememberSaveable`），发动态草稿单独保存；离开重进仍在，发送/发表成功后清空。
+   - **对比度**：浅色模式下自定义/预设强调色自动压暗到对浅色表面（background 与三级 surfaceContainer）≥4.5:1（WCAG AA），`onPrimary` 自动取黑/白；深色模式保持原色。新增 `ThemeContrastTest`（12 预设 + 极浅自定义色 + 深色不变）。
+   - **圆屏与输入**：聊天列表左右内边距 10→16dp（下缘时间/头像不被圆屏切）；输入页、发动态页、添加好友搜索列表加 `imePadding()`（Wear OS 7.1 上 Gboard 为全屏组合界面，属平台限制）；聊天底栏上移量同时加到列表底部留白。
+   - **输入法兼容**：修复 TextFieldState 双向同步的回声竞态（快速输入时旧值写回导致丢字）；`WqControlledTextField` 用最近回写值环形缓冲区分回声与外部改写。
 
 ## 三、与原版保持一致的部分（有意复刻）
 

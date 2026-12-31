@@ -24,8 +24,8 @@
    - Icons: original uses Material Icons (Filled style, e.g. `EmojiEmotions`, `Mic`, `KeyboardTab`); this app uses **Material Symbols Outlined** (24px paths inlined as `ImageVector`s — no material-icons library or resource IDs; the Appearance page uses Filled variants like the original); the QQ logo is a hand-drawn approximation; the **app launcher icon now matches the original** (QQ penguin adaptive icon copied from the original APK, see section 3).
    - Font: original brings its own type scale; this app uses **Roboto Flex** (OFL-1.1) + Wear typography slots; Chinese falls back to system Noto.
 
-3. **A 「深色模式」 (dark mode) switch in Appearance** (new; not in the original)
-   - First row of 「设置 → 外观主题」 (`SettingSwitchRow`, Moon icon); defaults to `null` (follow the system light/dark mode — no change for fresh installs or upgrades); the switch reflects the effective theme and, once toggled, fixes an explicit dark/light override persisted in `wq_dark_mode_override`.
+3. **A 「深色模式」 (dark mode) three-way choice in Appearance** (new; not in the original)
+   - First row of 「设置 → 外观主题」 (`SettingActionRow` + option sheet: follow system / always dark / always light); defaults to `null` (follow the system light/dark mode — no change for fresh installs or upgrades); the subtitle shows the effective mode and a choice persists an explicit override in `wq_dark_mode_override`.
    - Theme: `WearQQTheme` supports the explicit light/dark override; the dynamic colour scheme (`dynamicColorScheme()`) is used only when its own light/dark matches the requested mode, otherwise the app's static light/dark palette is used (a custom accent still applies), so forced modes are reliable; the pre-login `WearQQLoginTheme` stays dark as in the original.
 
 4. **A little trophy in the empty chat state** (new; not in the original)
@@ -42,7 +42,7 @@
    - Three-pill bottom bar follows the original `pf1.f` dimensions: pill width `(W−8)/3`, 4dp gaps, 36dp horizontal padding, 16dp from the bottom, 24dp icons (measured 456px screen: pill bottom 416px ≈ original 415px).
    - Hold-to-record follows the original `pf1.h / pf1.i / pf1.j` motion: row height 48↔72dp, button height 40↔64dp, mic expands to the whole row, side buttons fade in 160ms and are disabled, `spring(0.5, 400)`, 26 waveform bars 3dp wide (height `6 + level×26`dp, zero-padded with 0.08f).
    - Collapse-on-scroll follows the original `ka1 / ia1`: dragging down into history (≥16dp) collapses the bar — slide down by its own height, scale to 0.8, fade to 0; scrolling toward the newest (≥16dp) or reaching the newest message brings it back; short chats stay expanded.
-   - Extras: holding for less than **800ms** shows the Toast 「录音时间太短」 and sends nothing (matching the original `o8d / c8d` duration rule); a 4×4 emoji panel (tap to send); an input page (auto-focus, `ImeAction.Send` + send button, `doSend` reads the latest text so IME composing state cannot send stale text); auto-scroll to the newest message after sending.
+   - Extras: holding for less than **800ms** shows the Toast 「录音时间太短」 and sends nothing (matching the original `o8d / c8d` duration rule); a 4×4 emoji panel (tap to send); an input page (auto-focus, `ImeAction.Send` + send button, `doSend` reads the latest text so IME composing state cannot send stale text); a new message auto-scrolls to the bottom only when you sent it or are already at the newest message (reading history is not interrupted).
 
 7. **Engineering & open-source improvements**
    - `:ui` pure UI library + a single `WqBackend` seam (`StateFlow<WqMainData>` + action methods): zero engine dependency, pluggable into any backend; `NoopBackend` / `DemoBackend` interchangeable.
@@ -55,6 +55,14 @@
    - Below the 4×4 emoji grid the emoji panel now has an 「动态表情」 section with three original looping GIFs (heartbeat / bouncing ball / spinning star; 96×96 transparent, 90ms per frame; `demo/src/main/assets/stickers/`).
    - Tap to send as a chat message (`WqChatMessage.sticker`, rendered centred at 96dp in the bubble); the `WearQQ 开发者群` demo chat is seeded with one received sticker message; the chat-list preview shows 「[动态表情]」.
    - Rendered with **Coil 3** (`coil-compose` + `coil-gif` 3.7.0): `AsyncImage` / `AsyncImagePainter` + `AnimatedImageDecoder` (API 28+ → `ImageDecoder` / `AnimatedImageDrawable`; API 26–27 falls back to `GifDecoder`). This matches the `AsyncImage` lifecycle wiring that made animated images play in 1.8.2 (`onRemembered` → `DrawablePainter` sets callback / visible / start); from 1.8.5 the chat image path was rewritten to a hand-built painter + `Modifier.painter` that skips that wiring (see upstream `unpack/report/anim-182-vs-185.md`).
+
+9. **Interaction, readability and state-retention fixes (improvement stages 2–4)**
+   - **Navigation**: system Back steps back one level at a time (detail routes are saveable tokens that carry nested return chains; the settings page stack, contact filter and chat drafts are saved and survive UI recreation); all always-visible Back buttons were removed — a small 「返回」 escape chip appears only while 「屏蔽返回键」 (block back) is on.
+   - **Content consistency**: single chats no longer show the other side's name or avatar (group avatar / merge-repeated-headers settings apply to groups only); 「我的」's post count counts only your own posts; the Astra entry is hidden while the AI service is off; storage confirm dialogs now match their actions; the 「左滑回复」 subtitle is completed.
+   - **Drafts**: input-page drafts are kept per chat (`chatDrafts`, `rememberSaveable`) and the Qzone composer has its own draft; they survive leaving/re-entering and are cleared on send/publish.
+   - **Contrast**: in light mode custom/preset accents are darkened until primary reaches ≥4.5:1 against all light surfaces (background + the three surfaceContainer levels, WCAG AA), and `onPrimary` picks black or white automatically; dark mode keeps the seed colour. New `ThemeContrastTest` (12 presets + a very light custom colour + dark unchanged).
+   - **Round screen & input**: chat-list horizontal padding 10 → 16dp (bottom-edge times/avatars are no longer clipped); `imePadding()` added to the input page, Qzone composer and add-friend search (Gboard on Wear OS 7.1 is a full-screen composing UI — a platform limitation); the chat bottom-bar lift is also added to the list's bottom padding.
+   - **IME compatibility**: fixed a TextFieldState two-way-sync echo race (a stale echo wrote back and dropped the last typed character); `WqControlledTextField` now keeps a ring buffer of recent echoed values to tell echoes from external writes.
 
 ## 3. Kept faithful to the original (intentional fidelity)
 
