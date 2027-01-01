@@ -1,25 +1,24 @@
 package rebuild.shell.ui.main.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -37,19 +36,18 @@ import androidx.wear.compose.material3.EdgeButtonDefaults
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-
-/** EdgeButton 70dp 形状 + EdgeButton 自带 3dp×2 的上下内边距 = 组件总高 76dp。 */
-val WqEdgeButtonTotalHeight: Dp = 76.dp
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.Text
 
 /** EdgeButton 的语义色调（对应原版 b5d：Primary / Secondary / Error）。 */
 enum class WqEdgeTone { Primary, Secondary, Error }
 
 /**
- * Wear Material3 官方 [EdgeButton]（原版 `mm3.a(..., 70.0f, ...)` = EdgeButtonSize.Medium，图标 32dp）。
+ * Wear Material3 官方 [EdgeButton]（原版 `mm3.a` 即官方 EdgeButton）。
  *
- * - 视觉由官方组件绘制（贴底的弧形大按钮、随高度变化的淡出/形变）。
- * - 出现/消失动画用 `Modifier.height` 驱动（官方文档推荐方式）：父容器高度从 0 动画到 76dp。
+ * - 视觉与尺寸由官方组件绘制（`EdgeButtonSize` 决定形状/高度；默认 Medium=70dp）。
+ * - [label] 为空 = 原版 `v.e` 的 icon-only 形态（图标按尺寸 24/32/32/36dp）；
+ *   [label] 非空 = 原版带文案的形态（24dp 图标 + 文案，Medium=70dp；如「下一步 / 等待 N 秒 / 已了解」）。
  * - [holdGesture] = 原版「按住录音 / 松开完成 / 按住重录」：按下立即回调 [onHoldStart]，
  *   抬手（或被取消）回调 [onHoldEnd]；此时 [onClick] 用作无障碍读屏的「点击」切换入口。
  */
@@ -61,6 +59,8 @@ fun WqEdgeButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tone: WqEdgeTone = WqEdgeTone.Primary,
+    size: EdgeButtonSize = EdgeButtonSize.Medium,
+    label: String? = null,
     holdGesture: Boolean = false,
     onHoldStart: () -> Unit = {},
     onHoldEnd: () -> Unit = {},
@@ -80,24 +80,37 @@ fun WqEdgeButton(
         containerColor = container,
         contentColor = contentColor,
         disabledContainerColor = cs.surfaceContainerHigh,
-        disabledContentColor = cs.onSurfaceVariant,
+        // 原版 v.e 禁用态前景色 = x12.u = outline。
+        disabledContentColor = cs.outline,
     )
+    // 原版 v.e 的图标尺寸：icon-only 时 46→24dp、56/70→32dp、96→36dp；带文案时 24dp。
+    val iconSize: Dp = when {
+        label != null -> 24.dp
+        size == EdgeButtonSize.ExtraSmall -> 24.dp
+        size == EdgeButtonSize.Small -> 32.dp
+        size == EdgeButtonSize.Large -> 36.dp
+        else -> EdgeButtonDefaults.MediumIconSize
+    }
     val curStart by rememberUpdatedState(onHoldStart)
     val curEnd by rememberUpdatedState(onHoldEnd)
 
-    val buttonContent: @Composable (Modifier, Boolean) -> Unit = { m, withLabel ->
+    val buttonContent: @Composable (Modifier, Boolean) -> Unit = { m, withContent ->
         EdgeButton(
             onClick = onClick,
             modifier = m,
-            buttonSize = EdgeButtonSize.Medium,
+            buttonSize = size,
             enabled = enabled,
             colors = colors,
         ) {
             Icon(
                 icon,
-                contentDescription = if (withLabel) contentDescription else null,
-                modifier = Modifier.size(EdgeButtonDefaults.MediumIconSize),
+                contentDescription = if (withContent) contentDescription else null,
+                modifier = Modifier.size(iconSize),
             )
+            if (withContent && label != null) {
+                Spacer(Modifier.width(8.dp))
+                Text(label, maxLines = 1)
+            }
         }
     }
 
@@ -135,11 +148,12 @@ fun WqEdgeButton(
 }
 
 /**
- * 原版 r7a 的「贴底 EdgeButton + ScalingLazyColumn」脚手架：
- * 内容滚动到末尾（或不足一屏）时底部弧形大按钮展开出现；未到末尾时收起（高度动画 0↔76dp）。
- * 内容底部随按钮高度让位；保留右下装饰滚动条。
+ * 官方 Wear M3 [ScreenScaffold] + [ScalingLazyColumn] 的列表脚手架（原版 `r7a` = 官方 ScreenScaffold）：
+ * [edge] 放进 `ScreenScaffold.edgeButton` 槽，由官方按「列表下方剩余空间」缩放/淡入/展开，
+ * 内容通过 scaffold 给出的 `PaddingValues` 给按钮让位（不再手写高度显隐与固定预留）。
+ * 保留右下装饰滚动条 [WqScrollThumb]。
  *
- * 默认内容边距 = 屏宽 5.2% / 屏高 10%（约 12dp / 23dp）与底部 16dp（原版 r7a 默认）。
+ * 默认内容边距 = 屏宽 5.2% / 屏高 10% / 底 16dp（原版 r7a 默认）。
  */
 @Composable
 fun WqEdgeScaffold(
@@ -151,40 +165,68 @@ fun WqEdgeScaffold(
     bottomPadding: Dp? = null,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(8.dp),
     scrollThumb: Boolean = true,
+    edgeButtonSpacing: Dp = 8.dp,
     content: ScalingLazyListScope.() -> Unit,
 ) {
     val cfg = LocalConfiguration.current
     val hPad = horizontalPadding ?: (cfg.screenWidthDp * 0.052f).dp
     val tPad = topPadding ?: (cfg.screenHeightDp * 0.10f).dp
     val bPad = bottomPadding ?: 16.dp
+    val padding = PaddingValues(start = hPad, end = hPad, top = tPad, bottom = bPad)
+    val overscroll = rememberOverscrollEffect()
 
-    val hasEdge = edge != null
-    // 原版 r7a 行为：内容底部始终预留按钮高度；最后一项进入视口（滚到末尾/内容不足一屏）时按钮展开，
-    // 离末尾后收起。用「最后一项是否可见」判定（不依赖 ScalingLazyColumn 缩放后的 offset 坐标系）。
-    val showEdge by remember(listState, hasEdge) {
-        derivedStateOf {
-            if (!hasEdge) return@derivedStateOf false
-            val li = listState.layoutInfo
-            li.totalItemsCount > 0 && li.visibleItemsInfo.lastOrNull()?.index == li.totalItemsCount - 1
+    if (edge != null) {
+        ScreenScaffold(
+            scrollState = listState,
+            edgeButton = {
+                // 官方 sample 做法：在 EdgeButton 上挂 scrollable，从按钮上拖动也能滚动列表。
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .scrollable(
+                            state = listState,
+                            orientation = Orientation.Vertical,
+                            reverseDirection = true,
+                            overscrollEffect = overscroll,
+                        ),
+                ) {
+                    edge()
+                }
+            },
+            modifier = modifier,
+            contentPadding = padding,
+            scrollIndicator = null,
+            edgeButtonSpacing = edgeButtonSpacing,
+            overscrollEffect = overscroll,
+        ) { innerPadding ->
+            WqEdgeScaffoldBody(listState, innerPadding, verticalArrangement, scrollThumb, content)
+        }
+    } else {
+        ScreenScaffold(
+            scrollState = listState,
+            modifier = modifier,
+            contentPadding = padding,
+            scrollIndicator = null,
+            overscrollEffect = overscroll,
+        ) { innerPadding ->
+            WqEdgeScaffoldBody(listState, innerPadding, verticalArrangement, scrollThumb, content)
         }
     }
-    val edgeHeight by animateDpAsState(
-        targetValue = if (showEdge) WqEdgeButtonTotalHeight else 0.dp,
-        animationSpec = tween(durationMillis = 250),
-        label = "wq_edge_button_height",
-    )
+}
 
-    Box(modifier.fillMaxSize()) {
+@Composable
+private fun WqEdgeScaffoldBody(
+    listState: ScalingLazyListState,
+    contentPadding: PaddingValues,
+    verticalArrangement: Arrangement.Vertical,
+    scrollThumb: Boolean,
+    content: ScalingLazyListScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = hPad,
-                end = hPad,
-                top = tPad,
-                // 有 Edge 按钮时始终预留按钮高度 + 8dp 间隙（原版把按钮固有高度加进内容底部让位）。
-                bottom = bPad + if (hasEdge) WqEdgeButtonTotalHeight + 8.dp else 0.dp,
-            ),
+            contentPadding = contentPadding,
             verticalArrangement = verticalArrangement,
             autoCentering = null,
         ) {
@@ -192,15 +234,6 @@ fun WqEdgeScaffold(
         }
         if (scrollThumb) {
             WqScrollThumb(listState, Modifier.align(Alignment.CenterEnd).padding(end = 3.dp))
-        }
-        if (edge != null) {
-            Box(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .height(edgeHeight).clipToBounds(),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                edge()
-            }
         }
     }
 }

@@ -10,6 +10,10 @@
 | Roboto Flex（`RobotoFlex.ttf`） | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
 | Jetpack Compose / Compose for Wear OS / Wear Material 3 / AndroidX | Google / JetBrains | Apache License 2.0 | Gradle 依赖（见 `ui/build.gradle.kts`），未随仓库分发源码 |
 | Coil 3（`coil-compose` / `coil-gif` 3.7.0） | coil-kt | Apache License 2.0 | 动态表情（GIF）与本地图片解码/播放（`ui/build.gradle.kts` 依赖，未随仓库分发源码） |
+| Wear Compose Navigation（`androidx.wear.compose:compose-navigation` 1.8.0-beta01） | Google | Apache License 2.0 | 预拉取依赖（`ui/build.gradle.kts`；当前代码未引用，未随仓库分发源码） |
+| Horologist Compose Layout（`com.google.android.horologist:horologist-compose-layout` 0.7.15） | Google | Apache License 2.0 | 预拉取依赖（`ui/build.gradle.kts`；当前未接入，未随仓库分发源码） |
+| Media3 ExoPlayer（`androidx.media3:media3-exoplayer` 1.11.2） | Google | Apache License 2.0 | 预拉取依赖（`ui/build.gradle.kts`；当前未接入，未随仓库分发源码；其清单合并带入 `ACCESS_NETWORK_STATE` / `WAKE_LOCK` 权限，无 `INTERNET`） |
+| ZXing core（`com.google.zxing:core` 3.6.0） | ZXing Authors | Apache License 2.0 | 登录前二维码页本地生成演示码（`login/LoginPages.kt`；未随仓库分发源码） |
 | 动态表情 GIF（`demo/src/main/assets/stickers/*.gif`） | 本项目自绘（脚本生成） | MIT（随本项目） | 3 个原创循环动画贴纸（心跳 / 弹跳球 / 旋转星，96×96 透明 GIF），未使用第三方素材 |
 | 演示头像与示例图片（`demo/src/main/assets/avatars/*.png`、`photos/*.jpg`） | 本项目自绘（`scripts/gen-demo-assets.py` 生成） | MIT（随本项目） | 10 个几何抽象头像（128×128）与 4 张示例图片（480×360），供 Coil 从本地 asset 加载；未使用第三方素材或真实照片 |
 | 演示语音 WAV（`demo/src/main/assets/audio/*.wav`） | 本项目生成（`scripts/gen-voice-assets.py` 合成纯音） | MIT（随本项目） | 3 段演示音频（3 / 6 / 10 秒，8 kHz 单声道 16-bit WAV），供「插入语音文件」选择器与语音页播放；不含第三方录音或素材 |

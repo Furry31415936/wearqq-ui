@@ -44,6 +44,13 @@ dependencies {
   // Coil 3（用户指定引入；动态表情/本地图片加载）：AsyncImage/AsyncImagePainter + GIF 解码。
   api("io.coil-kt.coil3:coil-compose:3.7.0")
   api("io.coil-kt.coil3:coil-gif:3.7.0")
+  // 离线增强库（按筛选建议先拉取备用；不引入联网/GMS 库）：
+  // Wear Compose Navigation（右滑返回/页面切换）、Horologist Compose Layout（TimeText/滚动指示器协调）、
+  // Media3 ExoPlayer（本地音频播放备用；当前语音播放仍用 MediaPlayer）、ZXing Core（本地生成演示二维码）。
+  implementation("androidx.wear.compose:compose-navigation:1.8.0-beta01")
+  implementation("com.google.android.horologist:horologist-compose-layout:0.7.15")
+  implementation("androidx.media3:media3-exoplayer:1.11.2")
+  implementation("com.google.zxing:core:3.6.0")
   // 单元测试（:ui:testDebugUnitTest）：DemoBackend 行为与纯逻辑（对比度等）检查。
   testImplementation("junit:junit:4.13.2")
 }

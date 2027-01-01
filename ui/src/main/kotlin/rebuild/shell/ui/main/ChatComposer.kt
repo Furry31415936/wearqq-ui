@@ -527,6 +527,8 @@ fun ChatInputPane(
 
     WqEdgeScaffold(
         listState = listState,
+        // 原版发消息页 ky1 的 ScreenScaffold edgeButtonSpacing = 4dp。
+        edgeButtonSpacing = 4.dp,
         edge = {
             WqEdgeButton(
                 icon = WqIcons.Send,

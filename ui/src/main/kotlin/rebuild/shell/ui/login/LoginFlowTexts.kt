@@ -51,3 +51,13 @@ object LoginFlowTexts {
     fun waitButton(n: Int) = "请等待 $n 秒"
     fun waitSub(n: Int) = "等待 $n 秒"
 }
+
+/**
+ * 把声明正文拆成段落列表（空行分隔；\r\n 归一化）。登录前声明页的每个段落是列表里的独立 item，
+ * 与原版 zu7 的正文行列表一致；最后一个段落成为「最后一项」，滚动到它可见时底部边缘按钮展开。
+ */
+fun statementParagraphs(body: String): List<String> =
+    body.replace("\r\n", "\n").replace('\r', '\n')
+        .split("\n\n")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }

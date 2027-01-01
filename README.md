@@ -33,6 +33,11 @@
   <img src="docs/screenshots/sticker-emoji.png" width="150" alt="animated sticker panel" />
   <img src="docs/screenshots/appearance.png" width="150" alt="appearance" />
   <img src="docs/screenshots/appearance-dark.png" width="150" alt="appearance dark" />
+  <br/>
+  <img src="docs/screenshots/login-welcome.png" width="150" alt="welcome" />
+  <img src="docs/screenshots/login-statement.png" width="150" alt="statement page with the official EdgeButton" />
+  <img src="docs/screenshots/login-privacy.png" width="150" alt="privacy statement with the official EdgeButton" />
+  <img src="docs/screenshots/login-qr.png" width="150" alt="local demo QR code" />
 </p>
 
 ## 这是什么
@@ -66,7 +71,7 @@
   - **动态表情**（新增）：表情面板在 4×4 表情下方新增「动态表情」分区，3 个原创循环 GIF 贴纸（心跳 / 弹跳球 / 旋转星，`assets/stickers/`）；点选发送后聊天消息（96dp，直接显示在聊天页背景上、无气泡，透明区域透出页面背景）与面板缩略图（46dp）均由 Coil 3（`coil-compose` + `coil-gif` 3.7.0）的 `AsyncImage` / `AnimatedImageDecoder` 渲染并循环播放；会话列表预览显示「[动态表情]」。
   - **本地图片**（新增）：聊天静态图片消息（示例会话「陈屿」的封面图）、QQ空间动态图片缩略图与头像均由 Coil 3 的 `AsyncImage` 从 APK assets 加载本地原创图片（`assets/avatars/`、`assets/photos/`）；没有图片的头像回退首字占位。
 - **通知中心 / 添加好友**：好友通知、群通知、已读、全部已读、同意/拒绝；碰一碰演示、搜索加好友、创建群聊演示（均为 UI 演示）。
-- **联系人 / 群**：列表与详情；**空间**：页头三选项「发布动态 / 我的动态 / 动态消息」、动态列表、发布（纯文本演示）、点赞、详情、用户空间、动态消息（回复为外壳）；**我的**：资料卡、设置、声明与许可（assets 文本）、退出登录二次确认；**登录前引导**：欢迎、信号灯演示、选屏、隐私/非商业化声明/免责声明、二维码（隐私声明已按本项目实际改写：不读取 ANDROID_ID、不发起网络请求）。登录界面按真实使用场景呈现，联网登录保持停用。
+- **联系人 / 群**：列表与详情；**空间**：页头三选项「发布动态 / 我的动态 / 动态消息」、动态列表、发布（纯文本演示）、点赞、详情、用户空间、动态消息（回复为外壳）；**我的**：资料卡、设置、声明与许可（assets 文本）、退出登录二次确认；**登录前引导**（7 页，列表 + 官方 `ScreenScaffold` / `EdgeButton` 重建，表冠或滚轮可滚动列表）：欢迎 → 卡顿声明（5 秒后可继续）→ 选屏（自动检测 / 圆形 / 方形）→ 隐私声明 → 非商业化声明 → 免责声明（10 秒后可继续）→ 二维码。欢迎 / 选屏 / 二维码页底部为图标键 `EdgeButton`（下一步 / 刷新二维码）；三份长篇声明页底部为带文案 `EdgeButton`（「下一步」/「已了解」；倒计时中显示「等待 N 秒」、语义「请等待 N 秒」并禁用）；二维码页另有紧凑「进入主界面（演示）」胶囊（离线演示入口）。二维码由 ZXing 在本地生成演示码（载荷 `WearQQ-UI-DEMO-QR`，不可用于真实登录）；隐私声明已按本项目实际改写：不读取 ANDROID_ID、不发起网络请求。登录界面按真实使用场景呈现，联网登录保持停用。
   - **设置**：按原版 1.8.7 的 18 条设置路由重建 17 页（首页 10 行 + 通用 / 外观主题 / 保活 / 通知 / 聊天 / 显示与缩放 / AI 功能设置 / 群聊 / 存储空间 / 开发者 / 猫娘助手及生效范围）；`wq_ui_settings` 持久化（写盘 300ms 节流）；已真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、隐藏输入工具语音入口、启用快速发送按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头等；其余为可操作并持久化的外壳。设置页顶部标注了本页哪些设置真实生效、哪些仅为演示（仅保存设置值）；**存储空间真实统计应用 cacheDir / filesDir**（当前占用 + 缓存/本地文件 + 图片/视频/语音/文件及其他分类），所选类型可真实清理缓存文件、所选会话可真实清理示例聊天记录（`WqBackend.clearChatMessages`）。AI 服务配置里 API Key 以「•」遮罩显示、留空不覆盖已保存的 Key；保存过的自定义服务可在「服务商与模型」里设为当前服务。联网功能保持停用。
 - **外观主题**：按原版 `o50.a` 复刻强调色分组（「跟随系统强调色」单选行、12 色 3 列胶囊色块 + 选中态 18dp 圆角/2dp 描边/对勾、常显自定义颜色输入与「应用自定义颜色」行）与聊天背景区（选择/清除背景、变暗滑块）；另新增原版没有的**深色模式**三态选择（跟随系统 / 始终使用深色 / 始终使用浅色，持久化）。
 - **主题**：`Wear MaterialTheme` 单一体系。优先 Wear 官方 `dynamicColorScheme()`（API 35+ 且开启表盘动态色），回退到内置浅/深色板（MCU seed `#4285F4`）；外观「深色模式」三态可显式强制深/浅（动态方案明暗不匹配时退回内置色板，自定义强调色仍生效）；**浅色模式下自定义/预设强调色会自动压暗到对浅色表面 ≥4.5:1（WCAG AA 对比度）**；Roboto Flex（`assets/fonts`）；`MotionScheme.expressive()`。
@@ -85,7 +90,7 @@
 │     ├─ backend/            WqBackend 接口 + NoopBackend
 │     ├─ theme/              WearQQTheme（动态色/回退色板）、Typography（Roboto Flex）
 │     ├─ icons/WqIcons.kt    Material Symbols outlined / 外观页 Filled 矢量图标 + QQ logo
-│     ├─ login/              登录前引导流程（欢迎/声明/二维码）
+│     ├─ login/              登录前引导流程（欢迎/卡顿声明/选屏/隐私/非商业化/免责/二维码）
 │     ├─ main/               四页主界面 + 聊天页 + 详情页
 │     │  ├─ MainScreen / ChatsPage / ContactsPage / QzonePage / MePage
 │     │  ├─ ChatDetailScreen / ChatComposer（底栏+表情面板+发消息页+实时波形）
@@ -93,7 +98,7 @@
 │     │  ├─ composer/        输入稿与 token（WqComposerDraft / WqComposerTokens）
 │     │  ├─ voice/           录音控制器（MediaRecorder / MediaPlayer）与语音状态
 │     │  ├─ AddFriendScreen / NotificationsScreen / SettingsScreen / …
-│     │  ├─ components/      WqUi 通用组件（WqPillButton、官方 EdgeButton 脚手架 WqEdgeScaffold、WqRoundToast 等）
+│     │  ├─ components/      WqUi 通用组件（WqPillButton、官方 ScreenScaffold + EdgeButton 脚手架 WqEdgeScaffold、WqRoundToast 等）
 │     │  ├─ demo/DemoBackend.kt   合成示例数据（离线演示）
 │     │  └─ model/MainModels.kt   数据模型
 │     └─ screens/            M1-A 欢迎/声明/自检屏
@@ -143,7 +148,7 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 
 也可以直接用 Android Studio 打开本仓库（根目录 `settings.gradle.kts` 已包含 `:ui` 与 `:demo`）并运行 `demo`。
 
-> 说明：Compose 依赖使用了较新的 alpha/beta 版本（`compose 1.14.0-alpha03`、`wear-compose 1.8.0-beta01`、`material3 1.6.0-alpha03`），因此需要对应的新 compileSdk。见 `ui/build.gradle.kts`。动态表情使用 Coil 3（`io.coil-kt.coil3:coil-compose` + `coil-gif` 3.7.0，Apache-2.0）；只引入 GIF 解码与 Compose 渲染组件，不含 Coil 的网络组件，演示包不申请联网权限。
+> 说明：Compose 依赖使用了较新的 alpha/beta 版本（`compose 1.14.0-alpha03`、`wear-compose 1.8.0-beta01`、`material3 1.6.0-alpha03`），因此需要对应的新 compileSdk。见 `ui/build.gradle.kts`。动态表情使用 Coil 3（`io.coil-kt.coil3:coil-compose` + `coil-gif` 3.7.0，Apache-2.0）；只引入 GIF 解码与 Compose 渲染组件，不含 Coil 的网络组件，演示包不申请 `INTERNET` 权限。登录前二维码页用 ZXing core（`com.google.zxing:core` 3.6.0，Apache-2.0）在本地生成演示二维码；另预拉取了 `androidx.wear.compose:compose-navigation` 1.8.0-beta01、`com.google.android.horologist:horologist-compose-layout` 0.7.15、`androidx.media3:media3-exoplayer` 1.11.2 供后续功能使用（当前代码未引用）。
 
 > Windows 下把命令中的 `./gradlew` 换成 `.\gradlew.bat`。
 
@@ -157,7 +162,7 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 pwsh -File scripts/build-check.ps1   # Windows PowerShell
 ```
 
-脚本依次执行：`:ui:testDebugUnitTest`（`DemoBackend` 单元测试）→ `:demo:assembleDebug` → `:demo:assembleRelease`。CI 配置在 `.github/workflows/build.yml`（同样的 Gradle 任务；由 GitHub 托管 runner 执行，若其 SDK 源尚未提供 API 37.2，则以本地脚本的结果为准）。
+脚本依次执行：`:ui:testDebugUnitTest`（`:ui` 单元测试，当前 54 条）→ `:demo:assembleDebug` → `:demo:assembleRelease`。CI 配置在 `.github/workflows/build.yml`（同样的 Gradle 任务；由 GitHub 托管 runner 执行，若其 SDK 源尚未提供 API 37.2，则以本地脚本的结果为准）。
 
 ## 接入自己的后端
 
@@ -177,6 +182,7 @@ pwsh -File scripts/build-check.ps1   # Windows PowerShell
 - 演示数据为合成数据，不代表任何真实账号。登录、表情、碰一碰和创建群聊按真实使用场景呈现界面和操作体验。依赖联网的功能保持停用。
 - **语音**：录音与播放是真实的（`MediaRecorder` / `MediaPlayer`，AAC 16 kHz 单声道），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；聊天内语音消息气泡只显示波形与时长，点击不播放；「插入语音文件」和「图片」选择器使用内置的 3 段示例音频（`assets/audio/`）与 4 张示例图片（`assets/photos/`），不读取系统相册 / 音频库、不申请存储权限（原版有相册权限授权流程）；「@全体成员」在群聊且输入未含该 token 时即可用（原版限群主 / 管理员）。
 - **发消息与语音输入页的简化**：未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；发送语音 / 发送文字时回复引用不随语音消息携带（原版两页的发送回调也不带 reply）；`EngineBackend` 的 `sendChatContent` / `sendChatVoice` 默认 no-op，接入真内核时需实现。
+- **登录前流程**：二维码是 ZXing 本地生成的演示码（固定载荷 `WearQQ-UI-DEMO-QR`），不可扫码登录；登录功能停用。登录前 7 页与发消息 / 语音输入页的底部主按钮使用官方 `EdgeButton`，列表脚手架使用官方 `ScreenScaffold`（对齐原版 `mm3` / `r7a`）。为后续功能预拉取了 `compose-navigation`、`horologist-compose-layout`、`media3-exoplayer`（当前代码未引用）；`media3-exoplayer` 的清单会给 APK 合并 `ACCESS_NETWORK_STATE` 与 `WAKE_LOCK` 权限，不含 `INTERNET`。
 - `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）；`demo/src/main/assets/stickers/*.gif` 为本项目自绘的原创动态表情 GIF；`demo/src/main/assets/avatars/*.png` 与 `photos/*.jpg` 为本项目自绘的演示头像与示例图片（`scripts/gen-demo-assets.py` 生成）；`demo/src/main/assets/audio/*.wav` 为本项目用纯音合成脚本生成的演示语音（`scripts/gen-voice-assets.py`）。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 本项目为个人学习/自用目的的 UI 复刻与重制，与腾讯 QQ 及原 WearQQ 作者无关；不提供 QQ 协议或账号能力，请勿用于商业用途或违反任何服务条款。
 - 本仓库**不包含**：QQ 内核/协议、原版 APK、原版图标/图片资源（唯一例外：与原版一致的应用 Launcher 图标 `ui/src/main/res/mipmap-*`，权利归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）、任何真实用户数据。
