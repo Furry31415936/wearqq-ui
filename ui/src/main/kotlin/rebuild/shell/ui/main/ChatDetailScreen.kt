@@ -323,60 +323,65 @@ private fun MessageBubble(
                     modifier = Modifier.padding(start = 4.dp, bottom = 1.dp),
                 )
             }
-            Box(
-                modifier = Modifier.widthIn(max = 170.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (m.fromMe) cs.primaryContainer else cs.surfaceContainerHigh)
-                    .padding(horizontal = 9.dp, vertical = 6.dp),
-            ) {
-                if (m.sticker != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        WqAnimatedSticker(
-                            sticker = m.sticker,
-                            modifier = Modifier.size(96.dp),
-                        )
-                        if (m.text.isNotBlank()) {
-                            Text(
-                                m.text,
-                                color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = textSizeSp.sp,
-                                    lineHeight = (textSizeSp * 1.35f).sp,
-                                ),
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                } else if (m.image != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AsyncImage(
-                            model = "file:///android_asset/${m.image}",
-                            contentDescription = "图片",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.width(150.dp).aspectRatio(4f / 3f)
-                                .clip(RoundedCornerShape(10.dp)),
-                        )
-                        if (m.text.isNotBlank()) {
-                            Text(
-                                m.text,
-                                color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = textSizeSp.sp,
-                                    lineHeight = (textSizeSp * 1.35f).sp,
-                                ),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(top = 3.dp),
-                            )
-                        }
-                    }
-                } else {
-                    Text(
-                        m.text,
-                        color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = textSizeSp.sp,
-                            lineHeight = (textSizeSp * 1.35f).sp,
-                        ),
+            if (m.sticker != null) {
+                // 大表情/动态表情（对应原版收藏表情）直接画在聊天页背景上：不加气泡、不垫底色，
+                // 透明区域透出页面背景（参考原应用表情样式）。
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    WqAnimatedSticker(
+                        sticker = m.sticker,
+                        modifier = Modifier.size(96.dp),
                     )
+                    if (m.text.isNotBlank()) {
+                        Text(
+                            m.text,
+                            color = cs.onSurface,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = textSizeSp.sp,
+                                lineHeight = (textSizeSp * 1.35f).sp,
+                            ),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier.widthIn(max = 170.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (m.fromMe) cs.primaryContainer else cs.surfaceContainerHigh)
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                ) {
+                    if (m.image != null) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            AsyncImage(
+                                model = "file:///android_asset/${m.image}",
+                                contentDescription = "图片",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.width(150.dp).aspectRatio(4f / 3f)
+                                    .clip(RoundedCornerShape(10.dp)),
+                            )
+                            if (m.text.isNotBlank()) {
+                                Text(
+                                    m.text,
+                                    color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontSize = textSizeSp.sp,
+                                        lineHeight = (textSizeSp * 1.35f).sp,
+                                    ),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(top = 3.dp),
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            m.text,
+                            color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = textSizeSp.sp,
+                                lineHeight = (textSizeSp * 1.35f).sp,
+                            ),
+                        )
+                    }
                 }
             }
             Text(

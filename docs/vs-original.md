@@ -53,7 +53,7 @@
 
 8. **新增动态表情（GIF 贴纸，原创素材）**
    - 聊天表情面板在 4×4 静态 emoji 下方新增「动态表情」分区：3 个原创循环 GIF（心跳 / 弹跳球 / 旋转星，96×96 透明、90ms/帧；`demo/src/main/assets/stickers/`）。
-   - 点选即发送为聊天消息（`WqChatMessage.sticker`，气泡内 96dp 居中渲染）；`WearQQ 开发者群` 演示会话预置一条收到的贴纸消息；会话列表预览显示「[动态表情]」。
+- 点选即发送为聊天消息（`WqChatMessage.sticker`，96dp，直接画在聊天页背景上、无气泡，透明区域透出页面背景；对齐原版「大表情/收藏表情」不含气泡的样式）；`WearQQ 开发者群` 演示会话预置一条收到的贴纸消息；会话列表预览显示「[动态表情]」。
    - 渲染使用 **Coil 3**（`coil-compose` + `coil-gif` 3.7.0）：`AsyncImage` / `AsyncImagePainter` + `AnimatedImageDecoder`（API 28+ → `ImageDecoder` / `AnimatedImageDrawable`；API 26–27 回退 `GifDecoder`）。该路径与 1.8.2 正常播放动图时的 `AsyncImage` 生命周期挂接一致（`onRemembered` → `DrawablePainter` 设置 callback / visible / start）；1.8.5 起聊天图片改为手搓 painter + `Modifier.painter`，跳过了该挂接（详见上游 `unpack/report/anim-182-vs-185.md`）。
 
 9. **交互、可读性与状态保持的修正（改进阶段 2–4）**

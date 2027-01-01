@@ -53,7 +53,7 @@
 
 8. **New animated stickers (GIF, original artwork)**
    - Below the 4×4 emoji grid the emoji panel now has an 「动态表情」 section with three original looping GIFs (heartbeat / bouncing ball / spinning star; 96×96 transparent, 90ms per frame; `demo/src/main/assets/stickers/`).
-   - Tap to send as a chat message (`WqChatMessage.sticker`, rendered centred at 96dp in the bubble); the `WearQQ 开发者群` demo chat is seeded with one received sticker message; the chat-list preview shows 「[动态表情]」.
+- Tap to send as a chat message (`WqChatMessage.sticker`, 96dp, drawn directly on the chat page background with no bubble so transparent areas show the page background — matching the original's big/favourite stickers, which have no bubble); the `WearQQ 开发者群` demo chat is seeded with one received sticker message; the chat-list preview shows 「[动态表情]」.
    - Rendered with **Coil 3** (`coil-compose` + `coil-gif` 3.7.0): `AsyncImage` / `AsyncImagePainter` + `AnimatedImageDecoder` (API 28+ → `ImageDecoder` / `AnimatedImageDrawable`; API 26–27 falls back to `GifDecoder`). This matches the `AsyncImage` lifecycle wiring that made animated images play in 1.8.2 (`onRemembered` → `DrawablePainter` sets callback / visible / start); from 1.8.5 the chat image path was rewritten to a hand-built painter + `Modifier.painter` that skips that wiring (see upstream `unpack/report/anim-182-vs-185.md`).
 
 9. **Interaction, readability and state-retention fixes (improvement stages 2–4)**
