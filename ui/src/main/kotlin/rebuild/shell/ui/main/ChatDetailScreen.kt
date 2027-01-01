@@ -75,6 +75,9 @@ fun ChatDetailScreen(
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     var pane by remember { mutableStateOf<ChatPane?>(null) }
+    // 一次「录音」（演示）的结果与来源页：语音输入页发送/重录/返回时使用。
+    var voiceCapture by remember { mutableStateOf<WqVoiceCapture?>(null) }
+    var voiceReturn by remember { mutableStateOf<ChatPane?>(null) }
     var recordingNow by remember { mutableStateOf(false) }
     var collapsed by remember { mutableStateOf(false) }
     val toast = LocalWqToast.current
@@ -84,7 +87,10 @@ fun ChatDetailScreen(
     val recordingNowState = rememberUpdatedState(recordingNow)
 
     // 二级面板打开时拦截返回 → 回聊天页；否则交给上级（MainScreen 详情返回）。
-    BackHandler(enabled = pane != null && !wqSettings.blockBackButton) { pane = null }
+    // 语音输入页的返回/重录回到调用方（聊天底栏→聊天页；发消息页→发消息页）。
+    BackHandler(enabled = pane != null && !wqSettings.blockBackButton) {
+        pane = if (pane == ChatPane.Voice) voiceReturn else null
+    }
 
     // 停留在聊天页时来了新消息（消息数变化）也要把它标为已读。
     LaunchedEffect(messages.size) { onMarkRead() }
@@ -229,7 +235,11 @@ fun ChatDetailScreen(
             ChatComposerBar(
                 onEmoji = { pane = ChatPane.Emoji },
                 onInput = { pane = ChatPane.Input },
-                onVoiceDemo = { onSend("[语音消息]（演示）") },
+                onVoiceRecorded = { ms, levels ->
+                    voiceCapture = WqVoiceCapture(ms, levels)
+                    voiceReturn = null
+                    pane = ChatPane.Voice
+                },
                 swapInputVoiceButtons = wqSettings.swapInputVoiceButtons,
                 hideChatVoiceButton = wqSettings.hideChatVoiceButton,
                 onTooShort = { toast.show("录音时间太短") },
@@ -254,7 +264,27 @@ fun ChatDetailScreen(
                     onBack = { pane = null },
                     draft = draft,
                     onDraftChange = onDraftChange,
+                    onVoice = { ms, levels ->
+                        voiceCapture = WqVoiceCapture(ms, levels)
+                        voiceReturn = ChatPane.Input
+                        pane = ChatPane.Voice
+                    },
+                    onEmoji = { pane = ChatPane.Emoji },
                 )
+                ChatPane.Voice -> {
+                    val cap = voiceCapture
+                    if (cap != null) {
+                        VoiceInputPane(
+                            capture = cap,
+                            onSend = {
+                                onSend("[语音消息]（演示）")
+                                pane = null
+                            },
+                            onRerecord = { pane = voiceReturn },
+                            onBack = { pane = voiceReturn },
+                        )
+                    }
+                }
                 null -> Unit
             }
         }

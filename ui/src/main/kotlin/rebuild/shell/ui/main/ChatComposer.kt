@@ -1,5 +1,7 @@
 package rebuild.shell.ui.main
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.SystemClock
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -25,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -42,7 +44,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,12 +51,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
@@ -71,12 +72,13 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAnimatedSticker
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqBasicTextField
-import rebuild.shell.ui.main.components.WqPillButton
+import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.components.WqScrollThumb
 import rebuild.shell.ui.main.model.WqSticker
 import kotlin.random.Random
 
 /** 聊天页底的二级面板（M2-5）。 */
-enum class ChatPane { Emoji, Input }
+enum class ChatPane { Emoji, Input, Voice }
 
 /**
  * 聊天页底栏（M2-5，仿原版 pf1.h / pf1.i / pf1.j）：
@@ -92,7 +94,7 @@ enum class ChatPane { Emoji, Input }
 fun ChatComposerBar(
     onEmoji: () -> Unit,
     onInput: () -> Unit,
-    onVoiceDemo: () -> Unit,
+    onVoiceRecorded: (durationMs: Long, levels: List<Float>) -> Unit = { _, _ -> },
     swapInputVoiceButtons: Boolean = false,
     hideChatVoiceButton: Boolean = false,
     onTooShort: () -> Unit = {},
@@ -116,7 +118,7 @@ fun ChatComposerBar(
         when {
             !releasedInside -> onVoiceCancel()
             held < 800L -> onTooShort()
-            else -> onVoiceDemo()
+            else -> onVoiceRecorded(held, levels)
         }
     }
 
@@ -412,8 +414,10 @@ fun ChatEmojiPane(
 }
 
 /**
- * 文字输入页（原版「打开输入页面」）：输入后 IME Send 或「发送」按钮 → 发送并返回聊天页。
+ * 发消息页（原版 chatActions/{chatId} → ky1）：居中标题「发消息」；
+ * 输入卡（标签「消息」+ 占位「输入消息」）、表情/按住录音/图片三键、插入语音文件、粘贴/换行、图标发送键。
  * 草稿由上层按 chatId 保存（[draft]/[onDraftChange]）：返回聊天/重开输入页后内容仍在，发送成功后清空。
+ * 语音为演示：按住 ≥800ms 松手回调 [onVoice]（时长+合成采样）→ 上层打开语音输入页。
  */
 @Composable
 fun ChatInputPane(
@@ -421,15 +425,44 @@ fun ChatInputPane(
     onBack: () -> Unit,
     draft: String = "",
     onDraftChange: (String) -> Unit = {},
+    onVoice: (durationMs: Long, levels: List<Float>) -> Unit = { _, _ -> },
+    onEmoji: () -> Unit = {},
 ) {
     val cs = MaterialTheme.colorScheme
+    val toast = LocalWqToast.current
+    val context = LocalContext.current
     val focus = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     // Compose 1.14：改用 TextFieldState（旧 BasicTextField(value,onValueChange) 已弃用）。
     val textState = rememberTextFieldState(initialText = draft)
     val latestDraft by rememberUpdatedState(draft)
     val latestOnDraftChange by rememberUpdatedState(onDraftChange)
-    var focused by remember { mutableStateOf(false) }
+    val latestOnVoice by rememberUpdatedState(onVoice)
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+
+    // 按住录音（演示）：按住时合成音量采样；松手 <800ms 吐司、滑出取消、否则进语音输入页。
+    var holding by remember { mutableStateOf(false) }
+    var levels by remember { mutableStateOf(listOf<Float>()) }
+    var pressStart by remember { mutableStateOf(0L) }
+    LaunchedEffect(holding) {
+        if (!holding) {
+            levels = emptyList()
+            return@LaunchedEffect
+        }
+        while (true) {
+            delay(80)
+            levels = (levels + (0.15f + Random.nextFloat() * 0.75f)).takeLast(26)
+        }
+    }
+    fun releaseHold(inside: Boolean) {
+        val held = SystemClock.elapsedRealtime() - pressStart
+        holding = false
+        when {
+            !inside -> toast.show("已取消发送")
+            held < 800L -> toast.show("录音时间太短")
+            else -> latestOnVoice(held, levels)
+        }
+    }
 
     // 编辑 → 回写草稿（上层保存，用于返回/切换会话后保留）。
     LaunchedEffect(textState) {
@@ -442,6 +475,17 @@ fun ChatInputPane(
     // 会把旧值写回输入框，快速输入时丢字（实测 "draft" 变成 "draf"）。
     // 输入框自身是编辑期间的唯一数据源；离开后重新进入由 rememberTextFieldState(initialText=draft) 播种，
     // 发送成功后的清空由 doSend 直接编辑 state + onDraftChange("") 完成。
+
+    // 光标处替换插入（粘贴 / 换行共用）：replace 选中段或插入到光标，再把光标放到插入内容之后。
+    fun insertAtCursor(insert: String) {
+        if (insert.isEmpty()) return
+        textState.edit {
+            val start = selection.min
+            val end = selection.max
+            replace(start, end, insert)
+            placeCursorAfterCharAt(start + insert.length - 1)
+        }
+    }
 
     fun doSend() {
         // 必须在这里读最新 state 文本（IME 提交后立即触发 onSend 时，组合时捕获的旧值不可用）
@@ -456,36 +500,216 @@ fun ChatInputPane(
         }
     }
 
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    fun pasteFromClipboard() {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clipText = cm?.primaryClip?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(context)?.toString()
+        if (clipText.isNullOrEmpty()) toast.show("剪贴板为空") else insertAtCursor(clipText)
+    }
+
+    LaunchedEffect(Unit) {
+        // 首次组合后请求焦点（若 Requester 尚未挂上，忽略即可，不影响输入）。
+        try {
+            focusRequester.requestFocus()
+        } catch (_: IllegalStateException) {
+        }
+    }
 
     // imePadding：非全屏 IME 时输入区随键盘上移；Wear OS 7.1 的 Gboard 为全屏组合界面（系统行为，见文档）。
-    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 10.dp, vertical = 24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            WqBackEscapeChip(onBack)
-            Spacer(Modifier.width(8.dp))
-            Text("发消息", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+    Box(Modifier.fillMaxSize()) {
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().imePadding(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            autoCentering = null,
+        ) {
+            // 标题：居中「发消息」；仅「屏蔽返回键」开启时左端显示返回胶囊。
+            item {
+                Box(Modifier.fillMaxWidth()) {
+                    WqBackEscapeChip(onBack, Modifier.align(Alignment.CenterStart))
+                    Text(
+                        "发消息",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = cs.onSurface,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+            }
+            // 输入卡：标签「消息」+ 多行输入（占位「输入消息」在聚焦/空文本时仍显示）。
+            item {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                        .background(cs.surfaceContainerHigh)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Text("消息", color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.height(2.dp))
+                    WqBasicTextField(
+                        state = textState,
+                        singleLine = false,
+                        maxLines = 4,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
+                        cursorBrush = SolidColor(cs.primary),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                            .focusRequester(focusRequester),
+                        placeholder = {
+                            Text("输入消息", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                        },
+                        showPlaceholder = textState.text.isEmpty(),
+                    )
+                }
+            }
+            // 三键行：表情 / 按住录音 / 图片（图标在上、文字在下）。
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ComposerActionPill(
+                        icon = WqIcons.Mood,
+                        label = "表情",
+                        container = cs.surfaceContainerHigh,
+                        contentColor = cs.onSurfaceVariant,
+                        onClick = onEmoji,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ComposerActionPill(
+                        icon = WqIcons.Mic,
+                        label = if (holding) "松开完成" else "按住录音",
+                        container = cs.primaryContainer,
+                        contentColor = cs.onPrimaryContainer,
+                        modifier = Modifier.weight(1f)
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onPress = {
+                                        pressStart = SystemClock.elapsedRealtime()
+                                        holding = true
+                                        val releasedInside = tryAwaitRelease()
+                                        releaseHold(releasedInside)
+                                    },
+                                )
+                            }
+                            .semantics {
+                                onClick(label = if (holding) "结束录音" else "开始录音") {
+                                    if (!holding) {
+                                        pressStart = SystemClock.elapsedRealtime()
+                                        holding = true
+                                    } else {
+                                        releaseHold(true)
+                                    }
+                                    true
+                                }
+                            },
+                    )
+                    ComposerActionPill(
+                        icon = WqIcons.Image,
+                        label = "图片",
+                        container = cs.surfaceContainerHigh,
+                        contentColor = cs.onSurfaceVariant,
+                        onClick = { toast.show("图片选择为演示") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            // 插入语音文件（占位：原版跳「插入语音文件」选音频页）
+            item {
+                ComposerWidePill(
+                    icon = WqIcons.MusicNote,
+                    label = "插入语音文件",
+                    onClick = { toast.show("插入语音文件为演示") },
+                )
+            }
+            // 粘贴 / 换行（各半宽）
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ComposerWidePill(
+                        icon = WqIcons.ContentPaste,
+                        label = "粘贴",
+                        onClick = { pasteFromClipboard() },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ComposerWidePill(
+                        icon = WqIcons.KeyboardReturn,
+                        label = "换行",
+                        onClick = { insertAtCursor("\n") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            // 发送：仅图标大胶囊；空文本禁用（原版空输入态为低强调暗色样式）。
+            item {
+                val canSend = textState.text.isNotBlank()
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50))
+                        .background(if (canSend) cs.primary else cs.surfaceContainerHigh)
+                        .clickable(enabled = canSend, role = Role.Button, onClick = { doSend() })
+                        .semantics { contentDescription = "发送" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        WqIcons.Send,
+                        contentDescription = null,
+                        tint = if (canSend) cs.onPrimary else cs.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(8.dp))
-        WqBasicTextField(
-            state = textState,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
-            cursorBrush = SolidColor(cs.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            onImeAction = { doSend() },
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
-                .clip(MaterialTheme.shapes.extraLarge)
-                .background(cs.surfaceContainerHigh)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .onFocusChanged { focused = it.isFocused },
-            placeholder = {
-                Text("说点什么…", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            },
-            showPlaceholder = textState.text.isEmpty() && !focused,
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            WqPillButton(label = "发送", onClick = { doSend() }, enabled = textState.text.isNotBlank())
+        WqScrollThumb(listState, Modifier.align(Alignment.CenterEnd).padding(end = 3.dp))
+    }
+}
+
+/** 发消息页三键之一：图标在上、文字在下的圆角键（按压手势由调用方通过 modifier 提供）。 */
+@Composable
+private fun ComposerActionPill(
+    icon: ImageVector,
+    label: String,
+    container: Color,
+    contentColor: Color,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    var base = modifier.height(60.dp).clip(RoundedCornerShape(20.dp)).background(container)
+    if (onClick != null) base = base.clickable(role = Role.Button, onClick = onClick)
+    Box(
+        modifier = base.semantics {
+            contentDescription = label
+            role = Role.Button
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.height(2.dp))
+            Text(
+                label,
+                color = contentColor,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+            )
         }
+    }
+}
+
+/** 发消息页「插入语音文件 / 粘贴 / 换行」：图标 + 文案的胶囊按钮（高 44dp、全圆）。 */
+@Composable
+private fun ComposerWidePill(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier.height(44.dp).clip(RoundedCornerShape(50))
+            .background(cs.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = cs.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1)
     }
 }
