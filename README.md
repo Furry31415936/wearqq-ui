@@ -18,7 +18,15 @@
   <br/>
   <img src="docs/screenshots/chat-detail.png" width="150" alt="chat detail" />
   <img src="docs/screenshots/compose-message.png" width="150" alt="compose message" />
+  <img src="docs/screenshots/compose-message-bottom.png" width="150" alt="compose message with the official EdgeButton" />
+  <img src="docs/screenshots/compose-reply.png" width="150" alt="reply card in the compose page" />
   <img src="docs/screenshots/voice-input.png" width="150" alt="voice input" />
+  <img src="docs/screenshots/voice-ready.png" width="150" alt="voice recording ready" />
+  <img src="docs/screenshots/voice-playing.png" width="150" alt="voice recording playing" />
+  <img src="docs/screenshots/media-picker.png" width="150" alt="image picker" />
+  <img src="docs/screenshots/audio-picker.png" width="150" alt="audio picker" />
+  <img src="docs/screenshots/chat-voice.png" width="150" alt="voice message in chat" />
+  <img src="docs/screenshots/chat-reply.png" width="150" alt="reply message in chat" />
   <img src="docs/screenshots/chat-empty.png" width="150" alt="empty chat" />
   <img src="docs/screenshots/emoji.png" width="150" alt="emoji panel" />
   <img src="docs/screenshots/sticker-chat.png" width="150" alt="animated sticker in chat" />
@@ -51,15 +59,15 @@
   - 左右消息气泡（自己 / 对方）与长列表滚动；新消息到达时，自己发送或当前停在最新消息处才自动滚到底部，回看历史时不强制跳转。
   - 空态：`暂无消息` + `发条消息，和大家打个招呼吧` + 小奖杯（Pixel Watch 通知栏「You're all caught up」的奖杯梗，Material Symbols `trophy`）。
   - **底栏**：表情 / 按住录音 / 打开输入页 三枚胶囊（49.3×40dp、24dp 图标、间距 4dp、水平 36dp、距底 16dp）。
-  - **按住录音**：按压展开整行胶囊 + 26 根音量波形（`spring(0.5, 400)`、两侧淡出 160ms）；松开时按住不足 **800ms** 弹 Toast「录音时间太短」且不发送；≥800ms 松手进入「语音输入」页（时长取自按住时长），在语音页点发送按钮发送「[语音消息]（演示）」；把手指移出按钮再松开为取消（弹「已取消发送」，不发送）；读屏用户可用语义点击切换开始/结束。
+  - **按住录音**：按压展开整行胶囊 + 26 根实时音量波形（`spring(0.5, 400)`、两侧淡出 160ms；来自 `MediaRecorder` 的真实振幅）；按住不足 **800ms** 吐司「录音时间太短」且不发送；≥800ms 松手进入「语音输入」页并展示这次真实录音；把手指移出按钮再松开为取消（吐司「已取消发送」，不发送）；读屏用户可用语义点击切换开始/结束。首次录音时请求 `RECORD_AUDIO` 运行时权限。
   - **滚动收起**：向下拖（回看历史）超过 16dp 底栏下滑自身高度 + 缩到 0.8 + 淡出；向最新方向滚动超过 16dp 或回到最新消息处恢复；始终停留在最新可见时保持展开。
-  - 表情面板（4×4，点选直接发送）；**发消息页**（原版 `chatActions` 复刻）：居中标题「发消息」、输入卡（标签「消息」+ 多行输入 / 占位「输入消息」，自动聚焦，空文本时占位仍显示）、表情 / 按住录音 / 图片三键（图标 + 文案）、「插入语音文件」、「粘贴」（读系统剪贴板，空则吐司「剪贴板为空」）与「换行」（在光标处插入换行）、图标发送键（空文本禁用）；按住录音 ≥800ms 松手进入语音输入页；输入页与发动态支持草稿：返回/重进仍在（按会话保存），发送或发表成功后清空。
-  - **语音输入页**（原版 `voiceInput` 复刻）：居中标题「语音输入」、亮色语音卡（▶ 录音完成 / 正在播放切换、32 根波形两端淡出、时长 `m:ss`）、文A「转文字」与圆箭头「重录」两枚图标键、浅色图标发送键；发送后回聊天页发「[语音消息]（演示）」；重录 / 返回回到调用页（聊天页或发消息页）。语音为演示：不真实录音 / 播放 / 转写，转文字、插入语音文件与图片选择弹吐司；两页右侧有细滚动条（按可见项比例绘制的装饰）。
+  - 表情面板（4×4，点选直接发送）；**发消息页**（原版 `chatActions` 复刻）：居中标题「发消息」、输入卡（标签「消息」+「N 字」计数 + 多行输入 / 占位「输入消息」）、回复卡（长按聊天消息 →「回复消息」→ 输入页显示「回复 名字」与摘要，可关闭）、表情 / 按住录音 / 图片三键（图标 + 文案）、「插入语音文件」「粘贴」（读系统剪贴板，空则吐司「剪贴板为空」）与「换行」（在光标处插入换行）、群聊且未 @ 时显示「@全体成员」；输入内容由文本、图片、动态表情、@ 成员 token 组成（显示为 `[图片]` / `[动态表情]` / `@全体成员 `，不参与「N 字」计数）；底部**官方 Wear M3 `EdgeButton`** 发送键（空内容禁用，有内容启用），仅当滚到列表末尾时随弧形边缘展开；设置开启「快速发送按钮」时输入卡右下另有小发送键，开启「隐藏输入工具语音入口」时隐藏「按住录音」；按住录音 ≥800ms 松手进入语音输入页；输入页与发动态支持草稿：返回/重进仍在（按会话保存，含 token 与回复），发送或发表成功后清空。
+  - **语音输入页**（原版 `voiceInput` 复刻）：七态（空闲 / 录音中 / 停止中 / 录音完成 / 正在转写 / 识别结果 / 出错），底部统一使用官方 `EdgeButton`：空闲「按住录音」、录音中（真实录音，最长 2 分钟自动停止）显示实时波形与 `m:ss`、「松开完成」为错误色、停止中「处理中」禁用、录音完成「发送语音」、转写中「取消转换」、识别结果「发送文字」、出错「按住重录」；录音完成卡可点击真实播放 / 暂停（`MediaPlayer`），下方「转文字 / 重录」等宽胶囊；「转文字」1.6s 后完成（示例识别文本），聊天入口按原版默认 `autoInsert=true` 自动回填输入页并返回，`autoInsert=false` 时显示可编辑的「识别结果」；发送语音后回聊天页并把真实录音（时长 + 波形）作为语音消息发送；转写为演示文本，不联网 ASR；聊天内语音气泡不内嵌播放。两页右侧有细滚动条（按可见项比例绘制的装饰）。
   - **动态表情**（新增）：表情面板在 4×4 表情下方新增「动态表情」分区，3 个原创循环 GIF 贴纸（心跳 / 弹跳球 / 旋转星，`assets/stickers/`）；点选发送后聊天消息（96dp，直接显示在聊天页背景上、无气泡，透明区域透出页面背景）与面板缩略图（46dp）均由 Coil 3（`coil-compose` + `coil-gif` 3.7.0）的 `AsyncImage` / `AnimatedImageDecoder` 渲染并循环播放；会话列表预览显示「[动态表情]」。
   - **本地图片**（新增）：聊天静态图片消息（示例会话「陈屿」的封面图）、QQ空间动态图片缩略图与头像均由 Coil 3 的 `AsyncImage` 从 APK assets 加载本地原创图片（`assets/avatars/`、`assets/photos/`）；没有图片的头像回退首字占位。
 - **通知中心 / 添加好友**：好友通知、群通知、已读、全部已读、同意/拒绝；碰一碰演示、搜索加好友、创建群聊演示（均为 UI 演示）。
 - **联系人 / 群**：列表与详情；**空间**：页头三选项「发布动态 / 我的动态 / 动态消息」、动态列表、发布（纯文本演示）、点赞、详情、用户空间、动态消息（回复为外壳）；**我的**：资料卡、设置、声明与许可（assets 文本）、退出登录二次确认；**登录前引导**：欢迎、信号灯演示、选屏、隐私/非商业化声明/免责声明、二维码（隐私声明已按本项目实际改写：不读取 ANDROID_ID、不发起网络请求）。登录界面按真实使用场景呈现，联网登录保持停用。
-- **设置**：按原版 1.8.7 的 18 条设置路由重建 17 页（首页 10 行 + 通用 / 外观主题 / 保活 / 通知 / 聊天 / 显示与缩放 / AI 功能设置 / 群聊 / 存储空间 / 开发者 / 猫娘助手及生效范围）；`wq_ui_settings` 持久化（写盘 300ms 节流）；已真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头等；其余为可操作并持久化的外壳。设置页顶部标注了本页哪些设置真实生效、哪些仅为演示（仅保存设置值）；**存储空间真实统计应用 cacheDir / filesDir**（当前占用 + 缓存/本地文件 + 图片/视频/语音/文件及其他分类），所选类型可真实清理缓存文件、所选会话可真实清理示例聊天记录（`WqBackend.clearChatMessages`）。AI 服务配置里 API Key 以「•」遮罩显示、留空不覆盖已保存的 Key；保存过的自定义服务可在「服务商与模型」里设为当前服务。联网功能保持停用。
+  - **设置**：按原版 1.8.7 的 18 条设置路由重建 17 页（首页 10 行 + 通用 / 外观主题 / 保活 / 通知 / 聊天 / 显示与缩放 / AI 功能设置 / 群聊 / 存储空间 / 开发者 / 猫娘助手及生效范围）；`wq_ui_settings` 持久化（写盘 300ms 节流）；已真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、隐藏输入工具语音入口、启用快速发送按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头等；其余为可操作并持久化的外壳。设置页顶部标注了本页哪些设置真实生效、哪些仅为演示（仅保存设置值）；**存储空间真实统计应用 cacheDir / filesDir**（当前占用 + 缓存/本地文件 + 图片/视频/语音/文件及其他分类），所选类型可真实清理缓存文件、所选会话可真实清理示例聊天记录（`WqBackend.clearChatMessages`）。AI 服务配置里 API Key 以「•」遮罩显示、留空不覆盖已保存的 Key；保存过的自定义服务可在「服务商与模型」里设为当前服务。联网功能保持停用。
 - **外观主题**：按原版 `o50.a` 复刻强调色分组（「跟随系统强调色」单选行、12 色 3 列胶囊色块 + 选中态 18dp 圆角/2dp 描边/对勾、常显自定义颜色输入与「应用自定义颜色」行）与聊天背景区（选择/清除背景、变暗滑块）；另新增原版没有的**深色模式**三态选择（跟随系统 / 始终使用深色 / 始终使用浅色，持久化）。
 - **主题**：`Wear MaterialTheme` 单一体系。优先 Wear 官方 `dynamicColorScheme()`（API 35+ 且开启表盘动态色），回退到内置浅/深色板（MCU seed `#4285F4`）；外观「深色模式」三态可显式强制深/浅（动态方案明暗不匹配时退回内置色板，自定义强调色仍生效）；**浅色模式下自定义/预设强调色会自动压暗到对浅色表面 ≥4.5:1（WCAG AA 对比度）**；Roboto Flex（`assets/fonts`）；`MotionScheme.expressive()`。
 - **图标与 Launcher 图标**：Material Symbols outlined（内联 `ImageVector`，不依赖资源 ID）+ 外观主题页按原版使用 Material Symbols Filled（Palette / Image / Delete）+ `DarkMode` + 自绘 QQ logo（`WqIcons.QqLogo`）；**应用 Launcher 图标使用原版同款 QQ 企鹅自适应图标**（`ui/src/main/res/mipmap-*`，取自原版 APK，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
@@ -80,14 +88,17 @@
 │     ├─ login/              登录前引导流程（欢迎/声明/二维码）
 │     ├─ main/               四页主界面 + 聊天页 + 详情页
 │     │  ├─ MainScreen / ChatsPage / ContactsPage / QzonePage / MePage
-│     │  ├─ ChatDetailScreen / ChatComposer（底栏+表情面板+输入页+波形）
+│     │  ├─ ChatDetailScreen / ChatComposer（底栏+表情面板+发消息页+实时波形）
+│     │  ├─ VoiceInputPane / MediaPickerPane / AudioPickerPane
+│     │  ├─ composer/        输入稿与 token（WqComposerDraft / WqComposerTokens）
+│     │  ├─ voice/           录音控制器（MediaRecorder / MediaPlayer）与语音状态
 │     │  ├─ AddFriendScreen / NotificationsScreen / SettingsScreen / …
-│     │  ├─ components/      WqUi 通用组件（WqPillButton 等）
+│     │  ├─ components/      WqUi 通用组件（WqPillButton、官方 EdgeButton 脚手架 WqEdgeScaffold、WqRoundToast 等）
 │     │  ├─ demo/DemoBackend.kt   合成示例数据（离线演示）
 │     │  └─ model/MainModels.kt   数据模型
 │     └─ screens/            M1-A 欢迎/声明/自检屏
 ├─ demo/                   :demo —— 演示 App（仅依赖 :ui）
-│  └─ src/main/assets/       fonts/RobotoFlex.ttf、wq/*.txt（声明/许可文本）、stickers/*.gif、avatars/*.png、photos/*.jpg
+│  └─ src/main/assets/       fonts/RobotoFlex.ttf、wq/*.txt（声明/许可文本）、stickers/*.gif、avatars/*.png、photos/*.jpg、audio/*.wav（语音演示素材）
 └─ docs/screenshots/
 ```
 
@@ -152,19 +163,21 @@ pwsh -File scripts/build-check.ps1   # Windows PowerShell
 
 1. 实现 `rebuild.shell.ui.backend.WqBackend`：
    - `val main: StateFlow<WqMainData>`：会话、消息、联系人、空间动态、通知、我的资料、动态表情（`stickers`）；
-   - 动作方法（默认空实现）：`refreshMain` / `toggleChatPinned` / `toggleChatMuted` / `markChatRead` / `markAllChatsRead` / `sendChatMessage` / `sendChatSticker` / `toggleQzoneLike` / `publishQzonePost` / `markQzoneNoticesRead` / `markNoticeRead` / `markAllNoticesRead` / `handleNotice` / `sendFriendRequest` / `clearChatMessages` / `classExists`。
+   - 动作方法（默认空实现）：`refreshMain` / `toggleChatPinned` / `toggleChatMuted` / `markChatRead` / `markAllChatsRead` / `sendChatMessage` / `sendChatSticker` / `sendChatContent` / `sendChatVoice` / `toggleQzoneLike` / `publishQzonePost` / `markQzoneNoticesRead` / `markNoticeRead` / `markAllNoticesRead` / `handleNotice` / `sendFriendRequest` / `clearChatMessages` / `classExists`。
 2. 参考 `ui/.../main/demo/DemoBackend.kt`（本地 `MutableStateFlow.update` 示例）与 `ui/.../main/model/MainModels.kt`（数据结构）。
 3. 在入口调用 `WearQQApp(backend = YourBackend, startInMain = true)`（或从登录前流程开始 `startInMain = false`）。
 
-服务端/协议/登录/录音/蓝牙等不在本仓库范围内。
+录音使用 `MediaRecorder`（`RECORD_AUDIO`），宿主 App 需在自己的 `AndroidManifest.xml` 声明该权限（`demo` 模块已声明），运行时由 UI 请求。语音转写为演示文本，不接真实 ASR；服务端/协议/登录/蓝牙不在本仓库范围内。
 
-> 资源由宿主提供：字体 `assets/fonts/RobotoFlex.ttf`（Google Fonts，OFL-1.1，随附 `OFL.txt`）、声明/许可文本 `assets/wq/*.txt`（沿用上游界面文案）、自绘素材 `assets/{stickers,avatars,photos}/`（本项目原创，`scripts/gen-demo-assets.py` 可重新生成头像与示例图片）。`:ui` 库不内置这些文件，宿主 App 需把它们打包进自己的 assets（示例见 `demo/src/main/assets/`）。
+> 资源由宿主提供：字体 `assets/fonts/RobotoFlex.ttf`（Google Fonts，OFL-1.1，随附 `OFL.txt`）、声明/许可文本 `assets/wq/*.txt`（沿用上游界面文案）、自绘素材 `assets/{stickers,avatars,photos}/` 与演示语音 `assets/audio/*.wav`（本项目原创，`scripts/gen-demo-assets.py` / `scripts/gen-voice-assets.py` 可重新生成）。`:ui` 库不内置这些文件，宿主 App 需把它们打包进自己的 assets（示例见 `demo/src/main/assets/`）。
 
 ## 已知边界与说明
 
 - 演示包按真实使用场景呈现界面，包括存储占用、功能支持和操作体验。演示包只提供界面演示，联网功能保持停用，不发起网络请求。
-- 演示数据为合成数据，不代表任何真实账号。登录、语音、表情、碰一碰和创建群聊按真实使用场景呈现界面和操作体验。依赖联网的功能保持停用。
-- `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）；`demo/src/main/assets/stickers/*.gif` 为本项目自绘的原创动态表情 GIF；`demo/src/main/assets/avatars/*.png` 与 `photos/*.jpg` 为本项目自绘的演示头像与示例图片（`scripts/gen-demo-assets.py` 生成）。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 演示数据为合成数据，不代表任何真实账号。登录、表情、碰一碰和创建群聊按真实使用场景呈现界面和操作体验。依赖联网的功能保持停用。
+- **语音**：录音与播放是真实的（`MediaRecorder` / `MediaPlayer`，AAC 16 kHz 单声道），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；聊天内语音消息气泡只显示波形与时长，点击不播放；「插入语音文件」和「图片」选择器使用内置的 3 段示例音频（`assets/audio/`）与 4 张示例图片（`assets/photos/`），不读取系统相册 / 音频库、不申请存储权限（原版有相册权限授权流程）；「@全体成员」在群聊且输入未含该 token 时即可用（原版限群主 / 管理员）。
+- **发消息与语音输入页的简化**：未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；发送语音 / 发送文字时回复引用不随语音消息携带（原版两页的发送回调也不带 reply）；`EngineBackend` 的 `sendChatContent` / `sendChatVoice` 默认 no-op，接入真内核时需实现。
+- `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）；`demo/src/main/assets/stickers/*.gif` 为本项目自绘的原创动态表情 GIF；`demo/src/main/assets/avatars/*.png` 与 `photos/*.jpg` 为本项目自绘的演示头像与示例图片（`scripts/gen-demo-assets.py` 生成）；`demo/src/main/assets/audio/*.wav` 为本项目用纯音合成脚本生成的演示语音（`scripts/gen-voice-assets.py`）。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 本项目为个人学习/自用目的的 UI 复刻与重制，与腾讯 QQ 及原 WearQQ 作者无关；不提供 QQ 协议或账号能力，请勿用于商业用途或违反任何服务条款。
 - 本仓库**不包含**：QQ 内核/协议、原版 APK、原版图标/图片资源（唯一例外：与原版一致的应用 Launcher 图标 `ui/src/main/res/mipmap-*`，权利归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）、任何真实用户数据。
 

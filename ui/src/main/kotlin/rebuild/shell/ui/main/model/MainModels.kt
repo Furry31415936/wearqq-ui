@@ -91,6 +91,57 @@ data class WqChatMessage(
     val sticker: WqSticker? = null,
     /** 静态图片消息（assets 相对路径，如 photos/cover.jpg）；由 Coil 3 从本地 asset 加载。 */
     val image: String? = null,
+    /** 语音消息（真实录音或「插入语音文件」的示例音频）：时长 + 录音音量采样（0..1）。 */
+    val voice: WqVoiceMessage? = null,
+    /** 回复引用（原版发消息页的回复卡片）：被回复消息的发送者与摘要。 */
+    val reply: WqReplyRef? = null,
+)
+
+/**
+ * 一条语音消息。durationMs 为录音时长（毫秒）；amplitudes 为全程音量采样（0..1，约每 100ms 一个），
+ * 气泡里按原版取最后 17 根（不足前补 0.08）绘制波形。transcript 为演示转写文本（可空）。
+ */
+@Immutable
+data class WqVoiceMessage(
+    val durationMs: Int,
+    val amplitudes: List<Float> = emptyList(),
+    val transcript: String? = null,
+)
+
+/** 回复引用（原版 t91.c 的回复卡片数据）：被回复消息的发送者与摘要。 */
+@Immutable
+data class WqReplyRef(
+    val senderName: String,
+    val text: String,
+)
+
+/**
+ * 发消息页待发送内容的组成（按输入顺序）：文本段 / 图片 / 动态表情。
+ * 由 ComposerModels 的 buildComposerParts 从带 PUA token 的输入文本生成。
+ */
+sealed interface WqOutgoingPart {
+    @Immutable
+    data class Text(val text: String) : WqOutgoingPart
+
+    @Immutable
+    data class Image(val asset: String) : WqOutgoingPart
+
+    @Immutable
+    data class Sticker(val sticker: WqSticker) : WqOutgoingPart
+}
+
+/**
+ * 「插入语音文件」页的示例音频（演示包内置 WAV，位于 assets/audio/）。
+ * sizeBytes 用于显示「m:ss · KB/MB」；amplitudes 为 17 根波形（来自生成脚本写入的元数据）。
+ */
+@Immutable
+data class WqAudioSample(
+    val id: String,
+    val title: String,
+    val asset: String,
+    val durationMs: Int,
+    val sizeBytes: Int,
+    val amplitudes: List<Float> = emptyList(),
 )
 
 /**
@@ -151,6 +202,10 @@ data class WqMainData(
     val messages: Map<String, List<WqChatMessage>> = emptyMap(),
     val notifications: List<WqNotice> = emptyList(),
     val friendSuggestions: List<WqFriendCandidate> = emptyList(),
+    /** 发消息页「图片」选择页可用的内置示例图片（assets 相对路径）。 */
+    val galleryImages: List<String> = emptyList(),
+    /** 「插入语音文件」页可用的内置示例音频。 */
+    val audioSamples: List<WqAudioSample> = emptyList(),
 ) {
     companion object {
         val Empty = WqMainData()

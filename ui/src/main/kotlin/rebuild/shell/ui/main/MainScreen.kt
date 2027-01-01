@@ -38,6 +38,9 @@ import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.composer.WqComposerDraft
+import rebuild.shell.ui.main.composer.decodeComposerDraft
+import rebuild.shell.ui.main.composer.encodeComposerDraft
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.settings.LocalWqSettings
@@ -129,11 +132,41 @@ internal fun String.decodeDetailToken(): MainDetail? {
     }
 }
 
-/** 聊天草稿（chatId → 未发送文本）的可保存 Saver：Map<String,String> ↔ List<String> 扁平键值对。 */
-private val WqDraftMapSaver = listSaver<Map<String, String>, String>(
-    save = { m -> m.flatMap { listOf(it.key, it.value) } },
+/**
+ * 聊天草稿（chatId → WqComposerDraft：带 token 的文本 + 回复引用）的可保存 Saver。
+ * 编码格式：count, [chatId, size, ...encodedDraft]...（全部字符串列表）。
+ */
+private val WqComposerDraftMapSaver = listSaver<Map<String, WqComposerDraft>, String>(
+    save = { m ->
+        buildList {
+            add(m.size.toString())
+            m.forEach { (chatId, draft) ->
+                add(chatId)
+                val enc = encodeComposerDraft(draft)
+                add(enc.size.toString())
+                addAll(enc)
+            }
+        }
+    },
     restore = { list ->
-        if (list.size % 2 == 0) list.chunked(2).associate { it[0] to it[1] } else emptyMap()
+        val out = LinkedHashMap<String, WqComposerDraft>()
+        if (list.isNotEmpty()) {
+            var i = 0
+            val count = list.getOrNull(i)?.toIntOrNull() ?: 0
+            i++
+            repeat(count) {
+                if (i < list.size) {
+                    val chatId = list[i]
+                    i++
+                    val size = list.getOrNull(i)?.toIntOrNull() ?: 0
+                    i++
+                    val enc = list.subList(i, minOf(list.size, i + size))
+                    i += size
+                    out[chatId] = decodeComposerDraft(enc)
+                }
+            }
+        }
+        out
     },
 )
 
@@ -148,8 +181,10 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
     var detailToken by rememberSaveable { mutableStateOf("") }
     val detail = detailToken.decodeDetailToken()
     val go: (MainDetail?) -> Unit = { detailToken = it.encodeToken() }
-    // 聊天草稿按 chatId 保存（返回聊天列表/重进聊天/进程重建后仍在；发送成功清空）。
-    var chatDrafts by rememberSaveable(stateSaver = WqDraftMapSaver) { mutableStateOf(emptyMap<String, String>()) }
+    // 聊天草稿按 chatId 保存（带 token 的文本 + 回复引用；返回聊天列表/重进聊天/进程重建后仍在；发送成功清空）。
+    var chatDrafts by rememberSaveable(stateSaver = WqComposerDraftMapSaver) {
+        mutableStateOf(emptyMap<String, WqComposerDraft>())
+    }
     // 发布动态草稿（返回 QQ空间后仍在；发表成功清空）。
     var qzoneDraft by rememberSaveable { mutableStateOf("") }
     // 跨详情保留：当前 tab（pagerState）+ 好友群聊筛选。
@@ -207,11 +242,15 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                         onBack = { go(d.backTarget()) },
                         stickers = data.stickers,
                         onSendSticker = { backend.sendChatSticker(chat.id, it) },
-                        draft = chatDrafts[chat.id].orEmpty(),
+                        draft = chatDrafts[chat.id] ?: WqComposerDraft(),
                         onDraftChange = { v ->
-                            chatDrafts = if (v.isEmpty()) chatDrafts - chat.id else chatDrafts + (chat.id to v)
+                            chatDrafts = if (v.isEmpty) chatDrafts - chat.id else chatDrafts + (chat.id to v)
                         },
                         onMarkRead = { backend.markChatRead(chat.id) },
+                        galleryImages = data.galleryImages,
+                        audioSamples = data.audioSamples,
+                        onSendContent = { parts, reply -> backend.sendChatContent(chat.id, parts, reply) },
+                        onSendVoice = { voice, reply -> backend.sendChatVoice(chat.id, voice, reply) },
                     )
                 }
             }

@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:icon="@mipmap/ic_launcher" android:label="WearQQ UI Demo">
+    <!-- 语音输入页 / 聊天底栏 / 发消息页：按住录音（真实 MediaRecorder 录音）。运行时权限由 UI 请求。 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <application android:icon="@mipmap/ic_launcher" android:label="WearQQ UI Demo">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />

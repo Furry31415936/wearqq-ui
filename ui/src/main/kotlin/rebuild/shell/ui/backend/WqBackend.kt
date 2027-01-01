@@ -3,7 +3,10 @@ package rebuild.shell.ui.backend
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.model.WqOutgoingPart
+import rebuild.shell.ui.main.model.WqReplyRef
 import rebuild.shell.ui.main.model.WqSticker
+import rebuild.shell.ui.main.model.WqVoiceMessage
 
 /**
  * UI ↔ QQ 内核（QQ 协议/业务引擎）的唯一出接口。
@@ -51,6 +54,15 @@ interface WqBackend {
     fun sendFriendRequest(candidateId: String) {}
     /** 存储空间：清理所选会话的本地聊天记录（包含聊天文字）。 */
     fun clearChatMessages(chatIds: Set<String>) {}
+
+    /**
+     * 发送发消息页的富文本内容（文本段/图片/表情 token 组合；原版 cw6）。
+     * 连续文本合并为一条消息；图片/表情各成一条消息；[reply] 只挂在第一条消息上。
+     */
+    fun sendChatContent(chatId: String, parts: List<WqOutgoingPart>, reply: WqReplyRef? = null) {}
+
+    /** 发送一条语音消息（原版语音输入页「发送语音 / 原语音」）。 */
+    fun sendChatVoice(chatId: String, voice: WqVoiceMessage, reply: WqReplyRef? = null) {}
 }
 
 /** 无内核时的空实现。 */

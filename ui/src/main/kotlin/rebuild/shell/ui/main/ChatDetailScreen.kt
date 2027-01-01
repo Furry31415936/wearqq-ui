@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -20,8 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +33,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,26 +43,39 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import coil3.compose.AsyncImage
 import rebuild.shell.ui.icons.WqIcons
-import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqAnimatedSticker
+import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.composer.WqComposerDraft
+import rebuild.shell.ui.main.composer.WqComposerTokenKind
+import rebuild.shell.ui.main.composer.WqComposerTokens
 import rebuild.shell.ui.main.model.ChatKind
+import rebuild.shell.ui.main.model.WqAudioSample
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
+import rebuild.shell.ui.main.model.WqOutgoingPart
+import rebuild.shell.ui.main.model.WqReplyRef
 import rebuild.shell.ui.main.model.WqSticker
+import rebuild.shell.ui.main.model.WqVoiceMessage
 import rebuild.shell.ui.main.settings.LocalWqSettings
+import rebuild.shell.ui.main.voice.WqVoiceRecorderController
+import rebuild.shell.ui.main.voice.WqVoiceWave
+import rebuild.shell.ui.main.voice.formatVoiceDuration
 import kotlin.math.abs
 
 /**
- * 聊天详情（M2-5）：
+ * 聊天详情（M2-5 起，M2-7 接入语音/发消息全功能）：
  * 顶栏 + 消息/空态 在 ScalingLazyColumn 内滚动；底栏固定贴底（表情 / 按住录音 / 打开输入页面，仿原版 pf1.h）。
- * 输入/表情是聊天页内的二级全屏面板（ChatComposer.kt），返回逐层回聊天页。
+ * 发消息、语音输入、图片/音频选择、表情（插入模式）是聊天页内的二级全屏面板，返回逐层回聊天页。
+ * 语音录音/播放由 [WqVoiceRecorderController] 统一驱动（聊天底栏、发消息页、语音输入页共用）。
  */
 @Composable
 fun ChatDetailScreen(
@@ -68,28 +85,44 @@ fun ChatDetailScreen(
     onBack: () -> Unit,
     stickers: List<WqSticker> = emptyList(),
     onSendSticker: (WqSticker) -> Unit = {},
-    draft: String = "",
-    onDraftChange: (String) -> Unit = {},
+    draft: WqComposerDraft = WqComposerDraft(),
+    onDraftChange: (WqComposerDraft) -> Unit = {},
     onMarkRead: () -> Unit = {},
+    galleryImages: List<String> = emptyList(),
+    audioSamples: List<WqAudioSample> = emptyList(),
+    onSendContent: (List<WqOutgoingPart>, WqReplyRef?) -> Unit = { _, _ -> },
+    onSendVoice: (WqVoiceMessage, WqReplyRef?) -> Unit = { _, _ -> },
 ) {
     val cs = MaterialTheme.colorScheme
+    val context = LocalContext.current
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val voiceController = remember { WqVoiceRecorderController(context) }
+    DisposableEffect(Unit) {
+        onDispose { voiceController.release() }
+    }
     var pane by remember { mutableStateOf<ChatPane?>(null) }
-    // 一次「录音」（演示）的结果与来源页：语音输入页发送/重录/返回时使用。
-    var voiceCapture by remember { mutableStateOf<WqVoiceCapture?>(null) }
+    // 语音输入页返回/重录回到调用方（聊天底栏→聊天页；发消息页→发消息页）。
     var voiceReturn by remember { mutableStateOf<ChatPane?>(null) }
     var recordingNow by remember { mutableStateOf(false) }
     var collapsed by remember { mutableStateOf(false) }
+    // 长按消息 → 回复确认对话框。
+    var replyTarget by remember { mutableStateOf<WqChatMessage?>(null) }
     val toast = LocalWqToast.current
     val wqSettings = LocalWqSettings.current.settings
     val density = LocalDensity.current
     val collapseThreshold = with(density) { 16.dp.toPx() }
     val recordingNowState = rememberUpdatedState(recordingNow)
 
-    // 二级面板打开时拦截返回 → 回聊天页；否则交给上级（MainScreen 详情返回）。
-    // 语音输入页的返回/重录回到调用方（聊天底栏→聊天页；发消息页→发消息页）。
+    // 二级面板打开时拦截返回：语音页 → 重置录音并回调用方；媒体/音频/表情插入 → 回发消息页；其余 → 回聊天页。
     BackHandler(enabled = pane != null && !wqSettings.blockBackButton) {
-        pane = if (pane == ChatPane.Voice) voiceReturn else null
+        pane = when (pane) {
+            ChatPane.Voice -> {
+                voiceController.reset()
+                voiceReturn
+            }
+            ChatPane.Media, ChatPane.Audio, ChatPane.InsertEmoji -> ChatPane.Input
+            else -> null
+        }
     }
 
     // 停留在聊天页时来了新消息（消息数变化）也要把它标为已读。
@@ -218,25 +251,31 @@ fun ChatDetailScreen(
                 }
                 messages.forEachIndexed { index, m ->
                     item(key = m.id) {
-                        MessageBubble(
-                            m = m,
-                            isGroup = chat.kind == ChatKind.Group,
-                            prevSender = messages.getOrNull(index - 1)?.takeIf { !it.fromMe }?.senderName,
-                            // 群聊显示头像 / 合并连续消息头 只作用于群聊；单聊不显示对方昵称与头像。
-                            showAvatar = chat.kind == ChatKind.Group && wqSettings.showGroupAvatar,
-                            hideRepeated = chat.kind == ChatKind.Group && wqSettings.hideRepeatedSender,
-                            textSizeSp = wqSettings.chatTextSizeSp,
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxWidth().pointerInput(m.id) {
+                                detectTapGestures(onLongPress = { replyTarget = m })
+                            },
+                        ) {
+                            MessageBubble(
+                                m = m,
+                                isGroup = chat.kind == ChatKind.Group,
+                                prevSender = messages.getOrNull(index - 1)?.takeIf { !it.fromMe }?.senderName,
+                                // 群聊显示头像 / 合并连续消息头 只作用于群聊；单聊不显示对方昵称与头像。
+                                showAvatar = chat.kind == ChatKind.Group && wqSettings.showGroupAvatar,
+                                hideRepeated = chat.kind == ChatKind.Group && wqSettings.hideRepeatedSender,
+                                textSizeSp = wqSettings.chatTextSizeSp,
+                            )
+                        }
                     }
                 }
             }
 
-            // 底栏（M2-5）：固定贴底，不随消息列表滚动；按住麦克风会展开并显示音量波形。
+            // 底栏（M2-5）：固定贴底，不随消息列表滚动；按住麦克风会展开并显示实时音量波形。
             ChatComposerBar(
+                controller = voiceController,
                 onEmoji = { pane = ChatPane.Emoji },
                 onInput = { pane = ChatPane.Input },
-                onVoiceRecorded = { ms, levels ->
-                    voiceCapture = WqVoiceCapture(ms, levels)
+                onVoiceRecorded = {
                     voiceReturn = null
                     pane = ChatPane.Voice
                 },
@@ -259,36 +298,125 @@ fun ChatDetailScreen(
                     stickers = stickers,
                     onSendSticker = onSendSticker,
                 )
+                ChatPane.InsertEmoji -> ChatEmojiPane(
+                    onSend = {},
+                    onBack = { pane = ChatPane.Input },
+                    stickers = stickers,
+                    insertMode = true,
+                    onInsertEmoji = { e ->
+                        onDraftChange(draft.withText(draft.text + e))
+                        pane = ChatPane.Input
+                    },
+                    onInsertSticker = { s ->
+                        val tok = WqComposerTokens.register(
+                            kind = WqComposerTokenKind.Sticker,
+                            asset = s.asset,
+                            description = s.description,
+                            aspectRatio = s.aspectRatio,
+                            stickerId = s.id,
+                        )
+                        onDraftChange(draft.withText(draft.text + tok.marker))
+                        pane = ChatPane.Input
+                    },
+                )
                 ChatPane.Input -> ChatInputPane(
-                    onSend = onSend,
-                    onBack = { pane = null },
                     draft = draft,
                     onDraftChange = onDraftChange,
-                    onVoice = { ms, levels ->
-                        voiceCapture = WqVoiceCapture(ms, levels)
+                    onSendContent = onSendContent,
+                    onBack = { pane = null },
+                    isGroup = chat.kind == ChatKind.Group,
+                    controller = voiceController,
+                    onEmoji = { pane = ChatPane.InsertEmoji },
+                    onImage = { pane = ChatPane.Media },
+                    onAudio = { pane = ChatPane.Audio },
+                    onVoice = {
                         voiceReturn = ChatPane.Input
                         pane = ChatPane.Voice
                     },
-                    onEmoji = { pane = ChatPane.Emoji },
+                    quickSendButtonEnabled = wqSettings.quickSendButtonEnabled,
+                    hideVoiceButton = wqSettings.hideVoiceButton,
                 )
-                ChatPane.Voice -> {
-                    val cap = voiceCapture
-                    if (cap != null) {
-                        VoiceInputPane(
-                            capture = cap,
-                            onSend = {
-                                onSend("[语音消息]（演示）")
-                                pane = null
-                            },
-                            onRerecord = { pane = voiceReturn },
-                            onBack = { pane = voiceReturn },
-                        )
-                    }
-                }
+                ChatPane.Media -> MediaPickerPane(
+                    images = galleryImages,
+                    onSend = { assets ->
+                        var t = draft.text
+                        assets.forEach { asset ->
+                            val tok = WqComposerTokens.register(WqComposerTokenKind.Image, asset = asset)
+                            t += tok.marker
+                        }
+                        onDraftChange(draft.withText(t))
+                        pane = ChatPane.Input
+                    },
+                    onBack = { pane = ChatPane.Input },
+                )
+                ChatPane.Audio -> AudioPickerPane(
+                    samples = audioSamples,
+                    onPicked = { capture ->
+                        voiceController.adoptCapture(capture)
+                        voiceReturn = ChatPane.Input
+                        pane = ChatPane.Voice
+                    },
+                    onBack = { pane = ChatPane.Input },
+                )
+                ChatPane.Voice -> VoiceInputPane(
+                    controller = voiceController,
+                    onBack = {
+                        voiceController.reset()
+                        pane = voiceReturn
+                    },
+                    onSendVoice = { voice ->
+                        onSendVoice(voice, null)
+                        voiceController.reset()
+                        pane = null
+                    },
+                    onSendText = { text ->
+                        onSend(text)
+                        voiceController.reset()
+                        pane = null
+                    },
+                    onInsertTranscript = { text ->
+                        // 原版 xf1：t91.d(str) = 输入框文本 + 识别文本（直接拼接，无分隔符），回到发消息页。
+                        onDraftChange(draft.withText(draft.text + text))
+                        voiceController.reset()
+                        pane = ChatPane.Input
+                    },
+                    isTroop = chat.kind == ChatKind.Group,
+                )
                 null -> Unit
             }
         }
     }
+
+    // 长按消息 → 回复对话框（原版发消息页的回复卡片来源）：回复 → 设置 reply 并打开发消息页。
+    val rt = replyTarget
+    if (rt != null) {
+        val preview = messagePreview(rt)
+        val short = if (preview.length > 32) preview.take(32) + "…" else preview
+        val sender = rt.senderName.ifBlank { if (rt.fromMe) "我" else "消息" }
+        AlertDialog(
+            visible = true,
+            onDismissRequest = { replyTarget = null },
+            title = { Text("回复消息") },
+            text = { Text("回复 $sender：$short") },
+            confirmButton = {
+                AlertDialogDefaults.ConfirmButton(onClick = {
+                    replyTarget = null
+                    onDraftChange(draft.copy(reply = WqReplyRef(sender, preview)))
+                    pane = ChatPane.Input
+                })
+            },
+            dismissButton = {
+                AlertDialogDefaults.DismissButton(onClick = { replyTarget = null })
+            },
+        )
+    }
+}
+
+private fun messagePreview(m: WqChatMessage): String = when {
+    m.voice != null -> "[语音消息]"
+    m.sticker != null -> "[动态表情]"
+    m.image != null -> if (m.text.isNotBlank()) m.text else "[图片]"
+    else -> m.text.ifBlank { "[消息]" }
 }
 
 /** 空会话提示（原版 us1「暂无消息 / 发条消息，和大家打个招呼吧」）+ Pixel Watch 同款小奖杯。 */
@@ -357,6 +485,16 @@ private fun MessageBubble(
                 // 大表情/动态表情（对应原版收藏表情）直接画在聊天页背景上：不加气泡、不垫底色，
                 // 透明区域透出页面背景（参考原应用表情样式）。
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (m.reply != null) {
+                        Text(
+                            replyLine(m.reply),
+                            color = cs.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyExtraSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 150.dp).padding(bottom = 2.dp),
+                        )
+                    }
                     WqAnimatedSticker(
                         sticker = m.sticker,
                         modifier = Modifier.size(96.dp),
@@ -380,16 +518,41 @@ private fun MessageBubble(
                         .background(if (m.fromMe) cs.primaryContainer else cs.surfaceContainerHigh)
                         .padding(horizontal = 9.dp, vertical = 6.dp),
                 ) {
-                    if (m.image != null) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            AsyncImage(
-                                model = "file:///android_asset/${m.image}",
-                                contentDescription = "图片",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.width(150.dp).aspectRatio(4f / 3f)
-                                    .clip(RoundedCornerShape(10.dp)),
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (m.reply != null) {
+                            Text(
+                                replyLine(m.reply),
+                                color = if (m.fromMe) cs.onPrimaryContainer.copy(alpha = 0.78f) else cs.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyExtraSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 150.dp).padding(bottom = 2.dp),
                             )
-                            if (m.text.isNotBlank()) {
+                        }
+                        when {
+                            m.image != null -> {
+                                AsyncImage(
+                                    model = "file:///android_asset/${m.image}",
+                                    contentDescription = "图片",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.width(150.dp).aspectRatio(4f / 3f)
+                                        .clip(RoundedCornerShape(10.dp)),
+                                )
+                                if (m.text.isNotBlank()) {
+                                    Text(
+                                        m.text,
+                                        color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = textSizeSp.sp,
+                                            lineHeight = (textSizeSp * 1.35f).sp,
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(top = 3.dp),
+                                    )
+                                }
+                            }
+                            m.voice != null -> VoiceMessageContent(m.voice, m.fromMe)
+                            else -> {
                                 Text(
                                     m.text,
                                     color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
@@ -397,20 +560,9 @@ private fun MessageBubble(
                                         fontSize = textSizeSp.sp,
                                         lineHeight = (textSizeSp * 1.35f).sp,
                                     ),
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(top = 3.dp),
                                 )
                             }
                         }
-                    } else {
-                        Text(
-                            m.text,
-                            color = if (m.fromMe) cs.onPrimaryContainer else cs.onSurface,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = textSizeSp.sp,
-                                lineHeight = (textSizeSp * 1.35f).sp,
-                            ),
-                        )
                     }
                 }
             }
@@ -421,5 +573,41 @@ private fun MessageBubble(
                 modifier = Modifier.padding(top = 1.dp, start = 4.dp, end = 4.dp),
             )
         }
+    }
+}
+
+private fun replyLine(reply: WqReplyRef): String =
+    "回复 ${reply.senderName.ifBlank { "消息" }}：${reply.text.ifBlank { "[消息]" }}"
+
+/** 聊天里的语音消息（原版语音消息的简化展示）：波形 + 时长；不内嵌播放（演示边界）。 */
+@Composable
+private fun VoiceMessageContent(voice: WqVoiceMessage, fromMe: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    val c = if (fromMe) cs.onPrimaryContainer else cs.onSurface
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            WqIcons.GraphicEq,
+            contentDescription = "语音消息",
+            tint = c,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        WqVoiceWave(
+            levels = voice.amplitudes,
+            color = c,
+            barCount = 17,
+            barWidth = 2.5.dp,
+            spacing = 2.dp,
+            baseHeight = 3.dp,
+            heightRange = 15.dp,
+            rowHeight = 20.dp,
+            weakAlpha = 0.24f,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            formatVoiceDuration(voice.durationMs.toLong()),
+            color = c,
+            style = MaterialTheme.typography.bodyExtraSmall,
+        )
     }
 }

@@ -7,6 +7,7 @@ import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.main.model.ChatKind
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqAvatar
+import rebuild.shell.ui.main.model.WqAudioSample
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.model.WqContact
@@ -15,9 +16,12 @@ import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqMe
 import rebuild.shell.ui.main.model.WqNotice
 import rebuild.shell.ui.main.model.WqNoticeKind
+import rebuild.shell.ui.main.model.WqOutgoingPart
 import rebuild.shell.ui.main.model.WqQzoneNotice
 import rebuild.shell.ui.main.model.WqQzonePost
+import rebuild.shell.ui.main.model.WqReplyRef
 import rebuild.shell.ui.main.model.WqSticker
+import rebuild.shell.ui.main.model.WqVoiceMessage
 
 /**
  * 独立 UI dev 包的示例后端（合成数据，全部自拟，不含真实账号数据）。
@@ -124,6 +128,78 @@ object DemoBackend : WqBackend {
                 messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
                 chats = d.chats.map { c ->
                     if (c.id == chatId) c.copy(preview = "[动态表情]", timeLabel = "刚刚", unread = 0) else c
+                }.let { bumpToFront(it, chatId) },
+            )
+        }
+    }
+
+    /**
+     * 发消息页发送（原版 cw6）：连续文本合并为一条文本消息，图片/动态表情各成一条消息，
+     * reply 只挂在第一条消息上；会话预览取最后一条消息，并移到所在分组最前。
+     */
+    override fun sendChatContent(chatId: String, parts: List<WqOutgoingPart>, reply: WqReplyRef?) {
+        if (parts.isEmpty()) return
+        _main.update { d ->
+            val out = ArrayList<WqChatMessage>()
+            val textBuf = StringBuilder()
+            fun addTextMsg(text: String, preview: String) {
+                out.add(WqChatMessage("local-${++seq}", true, d.me.nickname, text, "刚刚"))
+            }
+            fun flushText() {
+                val t = textBuf.toString().trim()
+                textBuf.setLength(0)
+                if (t.isNotEmpty()) addTextMsg(t, t)
+            }
+            for (p in parts) {
+                when (p) {
+                    is WqOutgoingPart.Text -> textBuf.append(p.text)
+                    is WqOutgoingPart.Image -> {
+                        flushText()
+                        out.add(
+                            WqChatMessage(
+                                "local-${++seq}", true, d.me.nickname, "", "刚刚", image = p.asset,
+                            ),
+                        )
+                    }
+                    is WqOutgoingPart.Sticker -> {
+                        flushText()
+                        out.add(
+                            WqChatMessage(
+                                "local-${++seq}", true, d.me.nickname, "", "刚刚", sticker = p.sticker,
+                            ),
+                        )
+                    }
+                }
+            }
+            flushText()
+            if (out.isEmpty()) return@update d
+            val stamped = out.mapIndexed { i, m -> if (i == 0 && reply != null) m.copy(reply = reply) else m }
+            val last = stamped.last()
+            val preview = when {
+                last.voice != null -> "[语音消息]"
+                last.sticker != null -> "[动态表情]"
+                last.image != null -> if (last.text.isNotBlank()) last.text else "[图片]"
+                else -> last.text
+            }
+            d.copy(
+                messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + stamped)),
+                chats = d.chats.map { c ->
+                    if (c.id == chatId) c.copy(preview = preview, timeLabel = "刚刚", unread = 0) else c
+                }.let { bumpToFront(it, chatId) },
+            )
+        }
+    }
+
+    /** 语音输入页发送语音（原版 vf1）：生成语音消息，预览「[语音消息]」，移到所在分组最前。 */
+    override fun sendChatVoice(chatId: String, voice: WqVoiceMessage, reply: WqReplyRef?) {
+        _main.update { d ->
+            val msg = WqChatMessage(
+                "local-${++seq}", true, d.me.nickname, "", "刚刚", voice = voice, reply = reply,
+            )
+            d.copy(
+                messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
+                chats = d.chats.map { c ->
+                    if (c.id == chatId) c.copy(preview = "[语音消息]", timeLabel = "刚刚", unread = 0) else c
                 }.let { bumpToFront(it, chatId) },
             )
         }
@@ -265,6 +341,32 @@ object DemoBackend : WqBackend {
             WqFriendCandidate("s2", "林深", "20022", "同校好友", WqAvatar("深", 1)),
             WqFriendCandidate("s3", "顾一", "20023", "同城", WqAvatar("一", 2)),
             WqFriendCandidate("s4", "Zoe", "20024", "兴趣群友", WqAvatar("Z", 3)),
+        ),
+        // 发消息页「图片」选择页的内置示例图片（与 QQ空间/聊天图片共用 assets/photos）。
+        galleryImages = listOf("photos/cover.jpg", "photos/river.jpg", "photos/sunset.jpg", "photos/podcast.jpg"),
+        // 「插入语音文件」页的内置示例音频（原创合成 WAV，由 scripts/gen-voice-assets.py 生成并给出波形元数据）。
+        audioSamples = listOf(
+            WqAudioSample(
+                "a1", "晨间备忘", "audio/memo_3s.wav", 3000, 48044,
+                listOf(
+                    0.81f, 0.57f, 0.61f, 0.66f, 0.63f, 0.95f, 0.59f, 0.61f, 0.57f,
+                    0.54f, 1.00f, 0.71f, 0.94f, 0.86f, 0.94f, 0.93f, 0.94f,
+                ),
+            ),
+            WqAudioSample(
+                "a2", "会议纪要", "audio/memo_6s.wav", 6000, 96044,
+                listOf(
+                    0.90f, 0.96f, 0.85f, 0.85f, 0.81f, 1.00f, 0.81f, 0.90f, 0.83f,
+                    0.81f, 0.96f, 0.56f, 0.83f, 1.00f, 0.68f, 0.80f, 0.97f,
+                ),
+            ),
+            WqAudioSample(
+                "a3", "灵感记录", "audio/memo_10s.wav", 10000, 160044,
+                listOf(
+                    0.93f, 0.77f, 0.95f, 1.00f, 0.77f, 0.70f, 0.85f, 0.95f, 0.93f,
+                    0.99f, 0.71f, 0.91f, 0.65f, 0.99f, 0.72f, 1.00f, 0.72f,
+                ),
+            ),
         ),
     )
 }

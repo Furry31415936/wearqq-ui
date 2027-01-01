@@ -4,11 +4,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.model.WqOutgoingPart
+import rebuild.shell.ui.main.model.WqReplyRef
 import rebuild.shell.ui.main.model.WqSticker
+import rebuild.shell.ui.main.model.WqVoiceMessage
 
 /**
  * DemoBackend 行为检查（JVM 单元测试，不依赖 Android / 网络）。
@@ -252,5 +256,109 @@ class DemoBackendTest {
         // 贴纸发送同样触发重排
         DemoBackend.sendChatSticker("c1", DemoBackend.main.value.stickers[0])
         assertEquals("c1", DemoBackend.main.value.chats[2].id)
+    }
+
+    @Test
+    fun seedHasGalleryImagesAndAudioSamples() {
+        val d = DemoBackend.main.value
+        assertEquals(4, d.galleryImages.size)
+        assertTrue(d.galleryImages.all { it.startsWith("photos/") })
+        assertEquals(3, d.audioSamples.size)
+        assertEquals(listOf("a1", "a2", "a3"), d.audioSamples.map { it.id })
+        assertEquals(listOf(3000, 6000, 10000), d.audioSamples.map { it.durationMs })
+        assertTrue(d.audioSamples.all { it.asset.startsWith("audio/") && it.asset.endsWith(".wav") })
+        assertTrue(d.audioSamples.all { it.sizeBytes > 44 && it.amplitudes.size == 17 })
+        assertTrue(d.audioSamples.all { a -> a.amplitudes.all { it in 0f..1f } })
+    }
+
+    @Test
+    fun sendChatContentMergesTextAndInsertsMediaInOrder() {
+        val star = DemoBackend.main.value.stickers.first { it.id == "s-star" }
+        val before = mainFlow().value
+        val reply = WqReplyRef("林可", "周末一起去看展吗？")
+        DemoBackend.sendChatContent(
+            "c1",
+            listOf(
+                WqOutgoingPart.Text("看"),
+                WqOutgoingPart.Text("这个"),
+                WqOutgoingPart.Image("photos/river.jpg"),
+                WqOutgoingPart.Sticker(star),
+                WqOutgoingPart.Text("怎么样"),
+            ),
+            reply,
+        )
+        val d = DemoBackend.main.value
+        val msgs = d.messages["c1"].orEmpty()
+        val added = msgs.drop(before.messages["c1"].orEmpty().size)
+        // 连续文本合并为一条；图片、表情各一条；末尾文本一条 → 共 4 条
+        assertEquals(4, added.size)
+        assertEquals("local-1", added[0].id)
+        assertEquals("看这个", added[0].text)
+        assertEquals(reply, added[0].reply)
+        assertNull(added[1].reply)
+        assertEquals("photos/river.jpg", added[1].image)
+        assertEquals("", added[1].text)
+        assertEquals(star, added[2].sticker)
+        assertEquals("怎么样", added[3].text)
+        assertTrue(added.all { it.fromMe && it.timeLabel == "刚刚" && it.senderName == "青柠" })
+        val c1 = d.chats.first { it.id == "c1" }
+        assertEquals("怎么样", c1.preview)
+        assertEquals("刚刚", c1.timeLabel)
+        assertEquals(0, c1.unread)
+        assertEquals("c1", d.chats[1].id) // 非置顶组最前（c0 置顶仍在最前）
+    }
+
+    @Test
+    fun sendChatContentMediaPreviewAndBlankParts() {
+        val star = DemoBackend.main.value.stickers.first { it.id == "s-heart" }
+        // 仅图片 / 仅表情的预览
+        DemoBackend.sendChatContent("c1", listOf(WqOutgoingPart.Image("photos/cover.jpg")))
+        assertEquals("[图片]", DemoBackend.main.value.chats.first { it.id == "c1" }.preview)
+        DemoBackend.sendChatContent("c1", listOf(WqOutgoingPart.Sticker(star)))
+        assertEquals("[动态表情]", DemoBackend.main.value.chats.first { it.id == "c1" }.preview)
+        // 空白文本/空列表不产生消息
+        val snap = mainFlow().value
+        DemoBackend.sendChatContent("c1", listOf(WqOutgoingPart.Text("   ")))
+        DemoBackend.sendChatContent("c1", emptyList())
+        assertEquals(snap.messages, mainFlow().value.messages)
+        assertEquals(snap.chats, mainFlow().value.chats)
+    }
+
+    @Test
+    fun sendChatContentTextOnlyIsSingleMessageWithReply() {
+        val reply = WqReplyRef("陈屿", "新一期的封面做好了")
+        val beforeSize = mainFlow().value.messages["c3"].orEmpty().size
+        DemoBackend.sendChatContent("c3", listOf(WqOutgoingPart.Text("  收到，谢谢  ")), reply)
+        val d = DemoBackend.main.value
+        val msgs = d.messages["c3"].orEmpty()
+        assertEquals(beforeSize + 1, msgs.size)
+        assertEquals("收到，谢谢", msgs.last().text)
+        assertEquals(reply, msgs.last().reply)
+        assertNull(msgs.last().sticker)
+        assertNull(msgs.last().image)
+        assertEquals("收到，谢谢", d.chats.first { it.id == "c3" }.preview)
+    }
+
+    @Test
+    fun sendChatVoiceAppendsVoiceMessageAndPreview() {
+        val beforeSize = mainFlow().value.messages["c1"].orEmpty().size
+        val voice = WqVoiceMessage(durationMs = 1800, amplitudes = listOf(0.2f, 0.9f, 0.4f))
+        val reply = WqReplyRef("林可", "周末一起去看展吗？")
+        DemoBackend.sendChatVoice("c1", voice, reply)
+        val d = DemoBackend.main.value
+        val msgs = d.messages["c1"].orEmpty()
+        assertEquals(beforeSize + 1, msgs.size)
+        val msg = msgs.last()
+        assertEquals("local-1", msg.id)
+        assertTrue(msg.fromMe)
+        assertEquals("", msg.text)
+        assertEquals(voice, msg.voice)
+        assertEquals(reply, msg.reply)
+        assertNull(msg.sticker)
+        val c1 = d.chats.first { it.id == "c1" }
+        assertEquals("[语音消息]", c1.preview)
+        assertEquals("刚刚", c1.timeLabel)
+        assertEquals(0, c1.unread)
+        assertEquals("c1", d.chats[1].id)
     }
 }
