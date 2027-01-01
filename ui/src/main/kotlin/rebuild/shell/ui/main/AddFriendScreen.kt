@@ -49,6 +49,7 @@ import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqPillButton
 import rebuild.shell.ui.main.model.WqFriendCandidate
 import rebuild.shell.ui.main.settings.LocalWqSettings
+import rebuild.shell.ui.main.components.WqListScaffold
 
 /** 添加好友页的子页（M2-4，仿原版 addFriendMenu：碰一碰 / 搜索加好友 / 创建群聊）。 */
 private enum class AddFriendSub { Search, Bump, CreateGroup }
@@ -79,23 +80,25 @@ fun AddFriendScreen(
 private fun AddFriendMenu(onBack: () -> Unit, onOpen: (AddFriendSub) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 30.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        autoCentering = null,
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text("添加好友", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            autoCentering = null,
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text("添加好友", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                }
             }
+            item { WqActionRow(icon = WqIcons.Watch, title = "碰一碰", onClick = { onOpen(AddFriendSub.Bump) }, trailingText = "演示") }
+            item { WqActionRow(icon = WqIcons.Search, title = "搜索加好友", onClick = { onOpen(AddFriendSub.Search) }, trailingText = "QQ号/手机号") }
+            item { WqActionRow(icon = WqIcons.Group, title = "创建群聊", onClick = { onOpen(AddFriendSub.CreateGroup) }, trailingText = "演示") }
         }
-        item { WqActionRow(icon = WqIcons.Watch, title = "碰一碰", onClick = { onOpen(AddFriendSub.Bump) }, trailingText = "演示") }
-        item { WqActionRow(icon = WqIcons.Search, title = "搜索加好友", onClick = { onOpen(AddFriendSub.Search) }, trailingText = "QQ号/手机号") }
-        item { WqActionRow(icon = WqIcons.Group, title = "创建群聊", onClick = { onOpen(AddFriendSub.CreateGroup) }, trailingText = "演示") }
     }
 }
 
@@ -130,77 +133,79 @@ private fun AddFriendSearch(
         }
     }
 
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().imePadding(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        autoCentering = null,
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text("搜索加好友", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
-            }
-        }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBasicTextField(
-                    state = queryState,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
-                    cursorBrush = SolidColor(cs.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    onImeAction = { doSearch() },
-                    modifier = Modifier.weight(1f).clip(MaterialTheme.shapes.extraLarge)
-                        .background(cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 9.dp)
-                        .onFocusChanged { focused = it.isFocused },
-                    placeholder = {
-                        Text("QQ号/手机号", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                    },
-                    showPlaceholder = query.isEmpty() && !focused,
-                )
-                Spacer(Modifier.width(4.dp))
-                Box(
-                    // 可点区域 ≥44dp（原 34dp 偏小）。
-                    modifier = Modifier.size(44.dp).clip(CircleShape)
-                        .background(if (q.isNotEmpty()) cs.primary else cs.surfaceContainerHigh)
-                        .clickable(enabled = q.isNotEmpty()) { doSearch() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        WqIcons.Search,
-                        contentDescription = "搜索",
-                        tint = if (q.isNotEmpty()) cs.onPrimary else cs.outline,
-                        modifier = Modifier.size(22.dp),
-                    )
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().imePadding(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            autoCentering = null,
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text("搜索加好友", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                 }
             }
-        }
-        if (filtering && shown.isEmpty()) {
             item {
-                Text(
-                    "未找到该账号",
-                    color = cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBasicTextField(
+                        state = queryState,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
+                        cursorBrush = SolidColor(cs.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        onImeAction = { doSearch() },
+                        modifier = Modifier.weight(1f).clip(MaterialTheme.shapes.extraLarge)
+                            .background(cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 9.dp)
+                            .onFocusChanged { focused = it.isFocused },
+                        placeholder = {
+                            Text("QQ号/手机号", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                        },
+                        showPlaceholder = query.isEmpty() && !focused,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Box(
+                        // 可点区域 ≥44dp（原 34dp 偏小）。
+                        modifier = Modifier.size(44.dp).clip(CircleShape)
+                            .background(if (q.isNotEmpty()) cs.primary else cs.surfaceContainerHigh)
+                            .clickable(enabled = q.isNotEmpty()) { doSearch() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            WqIcons.Search,
+                            contentDescription = "搜索",
+                            tint = if (q.isNotEmpty()) cs.onPrimary else cs.outline,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
             }
-        } else if (!filtering) {
-            item {
-                Text(
-                    "可能认识的人",
-                    color = cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-                )
+            if (filtering && shown.isEmpty()) {
+                item {
+                    Text(
+                        "未找到该账号",
+                        color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                    )
+                }
+            } else if (!filtering) {
+                item {
+                    Text(
+                        "可能认识的人",
+                        color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+                    )
+                }
+                if (candidates.isEmpty()) {
+                    item { WqEmptyState("暂无可添加的好友", WqIcons.PersonAdd) }
+                }
             }
-            if (candidates.isEmpty()) {
-                item { WqEmptyState("暂无可添加的好友", WqIcons.PersonAdd) }
-            }
+            items(shown, key = { it.id }) { c -> CandidateRow(c, onAdd = { onSendRequest(c.id) }) }
         }
-        items(shown, key = { it.id }) { c -> CandidateRow(c, onAdd = { onSendRequest(c.id) }) }
     }
 }
 
@@ -252,46 +257,48 @@ private fun AddFriendBumpDemo(onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     var searched by remember { mutableStateOf(false) }
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        autoCentering = null,
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text("碰一碰", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
-            }
-        }
-        item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(WqIcons.Watch, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(36.dp))
-                Spacer(Modifier.height(6.dp))
-                Text("将手表靠近好友手表", color = cs.onSurface, style = MaterialTheme.typography.bodySmall)
-                Text(
-                    "演示框架：不连接蓝牙、不请求权限",
-                    color = cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyExtraSmall,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                WqPillButton(label = if (searched) "重新搜索" else "搜索", onClick = { searched = true })
-            }
-        }
-        if (searched) {
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            autoCentering = null,
+        ) {
             item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text("碰一碰", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                }
+            }
+            item {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(WqIcons.Watch, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(36.dp))
+                    Spacer(Modifier.height(6.dp))
+                    Text("将手表靠近好友手表", color = cs.onSurface, style = MaterialTheme.typography.bodySmall)
                     Text(
-                        "搜索完成：暂无结果（演示）",
+                        "演示框架：不连接蓝牙、不请求权限",
                         color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyExtraSmall,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    WqPillButton(label = if (searched) "重新搜索" else "搜索", onClick = { searched = true })
+                }
+            }
+            if (searched) {
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(
+                            "搜索完成：暂无结果（演示）",
+                            color = cs.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
         }
@@ -305,73 +312,75 @@ private fun AddFriendCreateGroupDemo(candidates: List<WqFriendCandidate>, onBack
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     var selected by remember { mutableStateOf(setOf<String>()) }
     var created by remember { mutableStateOf(false) }
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        autoCentering = null,
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text("创建群聊", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
-            }
-        }
-        item {
-            Text(
-                "选择好友立即创建（演示）",
-                color = cs.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyExtraSmall,
-                modifier = Modifier.padding(start = 4.dp),
-            )
-        }
-        if (candidates.isEmpty()) {
-            item { WqEmptyState("暂无可选好友", WqIcons.Group) }
-        }
-        items(candidates, key = { it.id }) { c ->
-            val sel = c.id in selected
-            Row(
-                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
-                    .background(if (sel) cs.secondaryContainer else cs.surfaceContainerLow)
-                    .clickable { selected = if (sel) selected - c.id else selected + c.id }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WqAvatar(c.avatar, 30.dp)
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(c.name, color = cs.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                    Text(c.uin, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall, maxLines = 1)
-                }
-                if (sel) {
-                    Icon(
-                        WqIcons.Check,
-                        contentDescription = "已选择",
-                        tint = cs.onSecondaryContainer,
-                        modifier = Modifier.size(18.dp),
-                    )
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            autoCentering = null,
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text("创建群聊", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                 }
             }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                WqPillButton(
-                    label = "立即创建（${selected.size}）",
-                    onClick = { created = true },
-                    enabled = selected.isNotEmpty(),
+            item {
+                Text(
+                    "选择好友立即创建（演示）",
+                    color = cs.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyExtraSmall,
+                    modifier = Modifier.padding(start = 4.dp),
                 )
             }
-        }
-        if (created) {
+            if (candidates.isEmpty()) {
+                item { WqEmptyState("暂无可选好友", WqIcons.Group) }
+            }
+            items(candidates, key = { it.id }) { c ->
+                val sel = c.id in selected
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+                        .background(if (sel) cs.secondaryContainer else cs.surfaceContainerLow)
+                        .clickable { selected = if (sel) selected - c.id else selected + c.id }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    WqAvatar(c.avatar, 30.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(c.name, color = cs.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                        Text(c.uin, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall, maxLines = 1)
+                    }
+                    if (sel) {
+                        Icon(
+                            WqIcons.Check,
+                            contentDescription = "已选择",
+                            tint = cs.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
             item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        "演示：已创建群聊（示例）",
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    WqPillButton(
+                        label = "立即创建（${selected.size}）",
+                        onClick = { created = true },
+                        enabled = selected.isNotEmpty(),
                     )
+                }
+            }
+            if (created) {
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(
+                            "演示：已创建群聊（示例）",
+                            color = cs.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
         }

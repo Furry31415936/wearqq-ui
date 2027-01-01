@@ -39,6 +39,7 @@ import rebuild.shell.ui.main.components.WqTopCapsule
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqContact
 import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.components.WqListScaffold
 
 enum class ContactFilter(val label: String) { All("全部"), Friends("好友"), Groups("群聊") }
 
@@ -60,7 +61,7 @@ fun ContactsPage(
         }
     }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    Box(Modifier.fillMaxSize()) {
+    WqListScaffold(listState) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

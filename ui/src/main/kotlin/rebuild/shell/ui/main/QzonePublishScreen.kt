@@ -34,6 +34,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqBasicTextField
+import rebuild.shell.ui.main.components.WqScrollScaffold
 
 /**
  * 发布动态（原版 qzonePublish / ag9.a 的精简文本版）：
@@ -59,68 +60,71 @@ fun QzonePublishScreen(
     }
     // 同 ChatInputPane：不做「draft 变化 → 回写 textState」的反向同步（回声会在重组时序上截断正在输入的文字）。
     val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 10.dp)) {
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(top = 30.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text("发动态", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
-            }
-        }
-        // 发表按钮：不放页面底部（返回 QQ空间 后同一坐标会落在「动态消息」行上，易误触），
-        // 放在页头下方右侧；该位置在 QQ空间 页上不可点击，避免发布返回时的连带点击。
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, end = 2.dp),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            val canSend = text.isNotBlank()
+    val scrollState = rememberScrollState()
+    WqScrollScaffold(scrollState) { _ ->
+        Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 10.dp)) {
             Box(
-                modifier = Modifier.clip(RoundedCornerShape(50))
-                    .background(if (canSend) cs.primary else cs.surfaceContainerHigh)
-                    .clickable(enabled = canSend, onClick = { onPublish(textState.text.toString()) })
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 30.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    "发表动态",
-                    color = if (canSend) cs.onPrimary else cs.outline,
-                    style = MaterialTheme.typography.bodyExtraSmall,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text("发动态", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                }
             }
-        }
-        Spacer(Modifier.height(6.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-        ) {
+            // 发表按钮：不放页面底部（返回 QQ空间 后同一坐标会落在「动态消息」行上，易误触），
+            // 放在页头下方右侧；该位置在 QQ空间 页上不可点击，避免发布返回时的连带点击。
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, end = 2.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                val canSend = text.isNotBlank()
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(50))
+                        .background(if (canSend) cs.primary else cs.surfaceContainerHigh)
+                        .clickable(enabled = canSend, onClick = { onPublish(textState.text.toString()) })
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        "发表动态",
+                        color = if (canSend) cs.onPrimary else cs.outline,
+                        style = MaterialTheme.typography.bodyExtraSmall,
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             Column(
-                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-                    .background(cs.surfaceContainer).padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(scrollState),
             ) {
-                WqBasicTextField(
-                    state = textState,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    textStyle = MaterialTheme.typography.bodySmall.copy(color = cs.onSurface),
-                    cursorBrush = SolidColor(cs.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    onImeAction = {
-                        if (textState.text.isNotBlank()) onPublish(textState.text.toString())
-                    },
-                    placeholder = {
-                        Text("说点什么", color = cs.outline, style = MaterialTheme.typography.bodySmall)
-                    },
-                    showPlaceholder = textState.text.isEmpty(),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "${text.length} 字",
-                    color = cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyExtraSmall,
-                    modifier = Modifier.align(Alignment.End),
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                        .background(cs.surfaceContainer).padding(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    WqBasicTextField(
+                        state = textState,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        textStyle = MaterialTheme.typography.bodySmall.copy(color = cs.onSurface),
+                        cursorBrush = SolidColor(cs.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        onImeAction = {
+                            if (textState.text.isNotBlank()) onPublish(textState.text.toString())
+                        },
+                        placeholder = {
+                            Text("说点什么", color = cs.outline, style = MaterialTheme.typography.bodySmall)
+                        },
+                        showPlaceholder = textState.text.isEmpty(),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "${text.length} 字",
+                        color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyExtraSmall,
+                        modifier = Modifier.align(Alignment.End),
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
             }
-            Spacer(Modifier.height(16.dp))
         }
     }
 }

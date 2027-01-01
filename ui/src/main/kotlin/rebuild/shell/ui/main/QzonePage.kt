@@ -39,6 +39,7 @@ import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqQzonePost
+import rebuild.shell.ui.main.components.WqListScaffold
 
 /**
  * ③ QQ空间：页头「空间动态」+ 三选项（发布动态 / 我的动态 / 动态消息）+ 动态 feed。
@@ -54,49 +55,51 @@ fun QzonePage(
 ) {
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val qzoneUnread = data.qzoneNotices.count { it.unread }
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 58.dp, bottom = 22.dp), // 顶部留出圆屏安全区（同原版顶部内容区）
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
-    ) {
-        item(key = "qzone_header") {
-            WqPageHeader("空间动态")
-        }
-        item(key = "qzone_publish") {
-            QzoneOptionRow(WqIcons.Edit, "发布动态", highlighted = true) {
-                onOpen(MainDetail.QzonePublish)
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 58.dp, bottom = 22.dp), // 顶部留出圆屏安全区（同原版顶部内容区）
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
+        ) {
+            item(key = "qzone_header") {
+                WqPageHeader("空间动态")
             }
-        }
-        // 原版仅当前账号资料（zz8）存在时显示「我的动态」。
-        if (data.me.uin.isNotBlank()) {
-            item(key = "qzone_my_posts") {
-                QzoneOptionRow(WqIcons.Person, "我的动态") {
-                    onOpen(
-                        MainDetail.QzoneUserSpace(
-                            uin = data.me.uin,
-                            name = data.me.nickname,
-                            avatar = data.me.avatar,
-                        )
-                    )
+            item(key = "qzone_publish") {
+                QzoneOptionRow(WqIcons.Edit, "发布动态", highlighted = true) {
+                    onOpen(MainDetail.QzonePublish)
                 }
             }
-        }
-        item(key = "qzone_notification") {
-            QzoneOptionRow(WqIcons.Notifications, "动态消息", badgeCount = qzoneUnread) {
-                onOpen(MainDetail.QzoneNotifications)
+            // 原版仅当前账号资料（zz8）存在时显示「我的动态」。
+            if (data.me.uin.isNotBlank()) {
+                item(key = "qzone_my_posts") {
+                    QzoneOptionRow(WqIcons.Person, "我的动态") {
+                        onOpen(
+                            MainDetail.QzoneUserSpace(
+                                uin = data.me.uin,
+                                name = data.me.nickname,
+                                avatar = data.me.avatar,
+                            )
+                        )
+                    }
+                }
             }
-        }
-        if (data.posts.isEmpty()) {
-            item { WqEmptyState("暂无动态", WqIcons.Public) }
-        }
-        items(data.posts, key = { it.id }) { p ->
-            QzonePostCard(
-                post = p,
-                onClick = { onOpen(MainDetail.QzonePost(p.id)) },
-                onToggleLike = { onToggleLike(p.id) },
-            )
+            item(key = "qzone_notification") {
+                QzoneOptionRow(WqIcons.Notifications, "动态消息", badgeCount = qzoneUnread) {
+                    onOpen(MainDetail.QzoneNotifications)
+                }
+            }
+            if (data.posts.isEmpty()) {
+                item { WqEmptyState("暂无动态", WqIcons.Public) }
+            }
+            items(data.posts, key = { it.id }) { p ->
+                QzonePostCard(
+                    post = p,
+                    onClick = { onOpen(MainDetail.QzonePost(p.id)) },
+                    onToggleLike = { onToggleLike(p.id) },
+                )
+            }
         }
     }
 }

@@ -31,6 +31,7 @@ import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.model.WqNotice
+import rebuild.shell.ui.main.components.WqListScaffold
 
 /**
  * 通知中心（M2-4，仿原版 notificationMenu）：好友通知 / 群通知 列表。
@@ -48,31 +49,33 @@ fun NotificationsScreen(
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val hasUnread = notices.any { it.unread }
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        autoCentering = null,
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "通知",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = cs.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                if (hasUnread) WqMiniButton("全部已读") { onMarkAllRead() }
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            autoCentering = null,
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "通知",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = cs.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (hasUnread) WqMiniButton("全部已读") { onMarkAllRead() }
+                }
             }
-        }
-        if (notices.isEmpty()) {
-            item { WqEmptyState("暂无通知", WqIcons.Notifications) }
-        }
-        items(notices, key = { it.id }) { n ->
-            NoticeRow(n, onMarkRead = onMarkRead, onHandle = onHandle)
+            if (notices.isEmpty()) {
+                item { WqEmptyState("暂无通知", WqIcons.Notifications) }
+            }
+            items(notices, key = { it.id }) { n ->
+                NoticeRow(n, onMarkRead = onMarkRead, onHandle = onHandle)
+            }
         }
     }
 }

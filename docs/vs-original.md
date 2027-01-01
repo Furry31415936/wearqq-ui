@@ -93,11 +93,18 @@
     - 语音输入页：七态状态机、真实 `MediaRecorder` 录音（AAC 16 kHz 单声道、最长 120s 自动停止、最短 800ms、滑出取消）、真实 `MediaPlayer` 播放（m4a 临时文件或 assets 未压缩 WAV）、演示转写（1.6s）、重录、取消转换；聊天入口转写完成后自动回填输入页（`autoInsert=true`）；发送语音把时长 + 真实振幅波形作为 `WqVoiceMessage` 发到聊天页。
 
 15. **登录前 7 页与列表脚手架改用官方 `ScreenScaffold` / `EdgeButton`，表冠可直接滚动列表**
-    - 原版登录前 7 页与发消息 / 语音输入两页的脚手架 `r7a` 就是官方 Wear M3 `ScreenScaffold`，底部按钮 `mm3` 就是官方 `EdgeButton`；`WqEdgeScaffold` 由手写「高度显隐 + 固定预留」改为直接使用官方 `ScreenScaffold(scrollState, edgeButton = { EdgeButton(...) }, scrollIndicator = null)`（原版参数：`ky1` edgeButtonSpacing 4dp，其余 0 / 8dp；`WqEdgeButton` 支持 `EdgeButtonSize`、图标键 / 带文案、Primary / Secondary / Error 与禁用态），`WqEdgeButton` 仍保留按住录音手势模式。
+    - 原版登录前 7 页与发消息 / 语音输入两页的脚手架 `r7a` 就是官方 Wear M3 `ScreenScaffold`，底部按钮 `mm3` 就是官方 `EdgeButton`；`WqEdgeScaffold` 由手写「高度显隐 + 固定预留」改为直接使用官方 `ScreenScaffold(scrollState, edgeButton = { EdgeButton(...) })`（滚动指示使用默认 `ScrollIndicator`，见第 16 条；原版参数：`ky1` edgeButtonSpacing 4dp，其余 0 / 8dp；`WqEdgeButton` 支持 `EdgeButtonSize`、图标键 / 带文案、Primary / Secondary / Error 与禁用态），`WqEdgeButton` 仍保留按住录音手势模式。
     - 登录前页由 `Column + verticalScroll` 改为 `ScalingLazyColumn`（`WqEdgeScaffold`），修复此前旋转表冠无法滚动登录前页的问题；滚动列表时底部按钮由官方按剩余空间展开。
     - 登录前 7 页底部按钮：欢迎 / 选屏 / 二维码 = 图标键 `EdgeButton(Small)`（下一步 / 刷新二维码）；卡顿声明（5s）、隐私声明、非商业化声明、免责声明（10s） = 带文案 `EdgeButton(Medium)`（「下一步」/「已了解」），倒计时期间显示「等待 N 秒」、语义「请等待 N 秒」并禁用。
     - 二维码页新增紧凑「进入主界面（演示）」胶囊（仅离线演示入口，原版无此按钮）；二维码由 ZXing core 3.6.0 在本地生成固定载荷 `WearQQ-UI-DEMO-QR` 的演示码（150dp 白底圆角卡）。
     - 依赖预拉取：`androidx.wear.compose:compose-navigation:1.8.0-beta01`、`com.google.android.horologist:horologist-compose-layout:0.7.15`、`androidx.media3:media3-exoplayer:1.11.2`（当前未接入；media3 清单合并带入 `ACCESS_NETWORK_STATE` / `WAKE_LOCK`，无 `INTERNET`）；`com.google.zxing:core:3.6.0` 已用于本地演示码。
+
+16. **所有列表页统一接入官方 Wear M3 侧边滚动指示（`ScrollIndicator`）**
+    - 依据 Google 官方 Wear Material 3 API：`ScreenScaffold` 的默认 `scrollIndicator` 参数为 `{ ScrollIndicator(scrollState) }`（传 `null` 才隐藏），由官方 `AnimatedIndicator` 在 `Alignment.CenterEnd` 托管；`ScrollIndicator` 按官方设计在滚动时显示当前列表位置与可见比例、停止滚动进入 `Idle` 后淡出，圆屏画贴合边缘的弧线、方屏画直线，颜色走 `ScrollIndicatorDefaults.colors()`（随浅色 / 深色 / 动态色主题），不可触摸；列表不可滚动时不显示。
+    - `WqEdgeScaffold` 删除 `scrollIndicator = null`（登录前 7 页、发消息页、语音输入页、图片选择页、插入语音文件页自动获得官方指示器）；删除自绘 `WqScrollThumb`（原「按可见项比例绘制的装饰滚动条」）及其 `scrollThumb` 开关与调用。
+    - 新增 `WqListScaffold`（`ScreenScaffold` 无 `edgeButton` 重载，`contentPadding = PaddingValues(0.dp)`，列表沿用各自既有 `contentPadding`，不引入 `ScreenScaffoldDefaults` 边距）并包裹：主界面四页（聊天 / 好友群聊 / QQ空间 / 我的）、会话长按动作页、聊天详情（仅 `pane == null` 的聊天列表分支；进入输入 / 表情 / 语音 / 媒体 / 音频子面板时由子面板自己的脚手架提供指示器）、通知中心、动态消息、用户空间、添加好友 4 个子页（菜单 / 搜索 / 碰一碰 / 创建群聊）、设置各页（`SettingsScaffold` 全部页面）与选项页（`SettingChoiceSheet`）、表情 / 动态表情页。
+    - 新增 `WqScrollScaffold`（`ScreenScaffold` 的 `ScrollState` 重载，默认 `ScrollIndicator(ScrollState)`）并包裹 `verticalScroll` 文本页：动态详情、发动态、声明正文（`StatementScreen`，供「我的 → 声明与许可」复用）。
+    - 无其它布局改动：各列表 `contentPadding` / 滚动逻辑 / 底部按钮保持不变；未新增依赖。
 
 ## 三、与原版保持一致的部分（有意复刻）
 
@@ -110,6 +117,7 @@
 - 四页信息架构：聊天 / 好友群聊 / QQ空间 / 我的；以及通知、联系人、动态、设置、声明与许可等入口。
 - QQ空间页头三选项（原版 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`）：左对齐页头「空间动态」（与其他主页面共享 `WqPageHeader`，`titleLarge`/`onSurface`，不取动态主色；有意差异，见第二节第 12 条）+ 整行胶囊「发布动态」（`primary`/`onPrimary` 高亮、铅笔图标）、「我的动态」（`surfaceContainer`/`onSurface`、人像）、「动态消息」（同底色、铃铛；未读 >0 时尾部 `error`/`onError` 胶囊角标、上限 99+）；发布页「发动态」「说点什么」「发表动态」与字数「N 字」、成功吐司「发表成功」、用户空间标题=昵称（空则「QQ空间」）与空态「该用户还没有发布动态」、动态消息空态「暂无动态消息 / 空间互动会显示在这里」及「该消息暂不支持回复」吐司均取自原版字符串。
 - 456px 圆屏的尺寸与安全区体系、底栏 16dp 底距、图标 24dp 等。
+- 列表滚动指示：所有列表页与 `verticalScroll` 文本页使用官方 Wear M3 `ScrollIndicator`（`ScreenScaffold` 默认 / `ScrollIndicator(ScrollState)`），与原版官方行为一致（滚动时显示、停滚淡出、圆屏弧形、随主题取色）。
 - **应用 Launcher 图标**与原版一致：从原版 APK 逐字节复制的 QQ 企鹅自适应图标（`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` 的 `ic_launcher` / background / foreground / monochrome PNG），dev 包 `rebuild.shell` 与开源 demo 包 `rebuild.shell.demo` 均生效（`:shell` 的 stable-ids 中 `mipmap/ic_launcher*` 与原版 0x7f0e0000–0003 一致）。
 
 - 选项行度量对齐原版 1.8.7 `p11.b`：设置动作/选择行（开关行例外：改用系统 `SwitchButton`，见第二节第 13 条）、QQ空间三选项、存储分类/会话选择、AI 生效范围统一为最小高 52dp、26dp 全胶囊、水平 14dp / 垂直 6dp 内边距、24dp 图标 + 6dp 间距、16sp 标题（`titleMedium`）；会话长按动作页按原版 `jn6.a` 为全屏列表。
@@ -121,7 +129,7 @@
 
 - **无内核**：不登录、不收发真实消息、不接 QQ 协议；全部数据为 `DemoBackend` 合成示例（青柠、林可、陈屿、周小满、苏木……）。
 - **语音**：录音与播放是真实的（`MediaRecorder` AAC 16 kHz 单声道 / `MediaPlayer`），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；「插入语音文件」使用内置 3 段 WAV 示例（`assets/audio/`），不读取系统音频库、不申请存储 / 相册权限（原版有授权流程）；聊天内语音气泡仅显示波形与时长，点击不播放（原版聊天内嵌播放 / 长按菜单未复刻）；语音页发送语音 / 发送文字不带回复引用（与原版一致）。
-- **发消息页的简化**：图片选择器使用内置 4 张示例图片（`assets/photos/`），不读取系统相册、不申请存储权限（原版 `pe1` 有相册授权流程）；「@全体成员」在群聊且未含 token 时即可用（原版限群主/管理员）；未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；两页右侧滚动条是按可见项比例绘制的装饰（非原版精确实现）；`WqEdgeScaffold` 已改用官方 `ScreenScaffold` 托管 `EdgeButton`（原版 `r7a` 同款），不再手写高度显隐。
+- **发消息页的简化**：图片选择器使用内置 4 张示例图片（`assets/photos/`），不读取系统相册、不申请存储权限（原版 `pe1` 有相册授权流程）；「@全体成员」在群聊且未含 token 时即可用（原版限群主/管理员）；未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；滚动指示已统一为官方 `ScrollIndicator`（原版同款官方行为；自绘装饰滚动条已移除）；`WqEdgeScaffold` 已改用官方 `ScreenScaffold` 托管 `EdgeButton`（原版 `r7a` 同款），不再手写高度显隐。
 - **登录为演示**：当前二维码由 ZXing 在本地生成固定演示载荷（`WearQQ-UI-DEMO-QR`），不是可登录的真实二维码，也不联网；无 wlogin / 多态登录。登录界面按真实使用场景呈现。联网登录保持停用。登录前 7 页的「进入主界面（演示）」胶囊仅为离线演示入口。
 - **页面覆盖**：原版 72 条路由中的大部分子页面尚未实现——收藏表情管理、群管理、视频消息与播放器、文件/语音收藏、红包、评论编辑等。QQ空间的**动态发布为纯文本简化版**（原版图片/视频/表情/@好友/位置/拍照/录像/语音输入未实现），**动态消息回复为外壳**（仅弹「该消息暂不支持回复」），**我的动态/对方空间**为精简用户空间（标题=昵称，资料卡只含头像/昵称/QQ/签名）。
 - **设置**：已按原版 1.8.7 的 18 条设置路由重建 17 个页面（首页 10 行顺序/文案对齐；通用、外观主题、保活、通知、聊天、显示与缩放、AI 功能设置（菜单 + Astra / AI 服务 / 服务编辑 / AI 总结 / AI 回复）、群聊、存储空间、开发者、猫娘助手及生效范围）。当前 UI 能承载的设置真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、应用自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、隐藏输入工具语音入口、启用快速发送按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头；其余为可操作并持久化的外壳（`wq_ui_settings`），AI 功能设置仅框架、不联网；各设置页顶部已标注本页哪些项真实生效、哪些仅为演示（仅保存）。存储空间已按真实使用实现：扫描应用 cacheDir / filesDir 显示真实占用与分类，支持真实清理所选类型的缓存文件与所选会话的示例聊天记录。聊天背景三项仅保存选择。

@@ -46,6 +46,7 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqControlledTextField
 import rebuild.shell.ui.main.components.WqOptionRow
+import rebuild.shell.ui.main.components.WqListScaffold
 
 /** 选项选择请求（tpa.a 的等价物：标题 + 选项 + 当前选中）。 */
 data class WqChoiceRequest(
@@ -87,27 +88,29 @@ fun SettingsScaffold(
     content: ScalingLazyListScope.() -> Unit,
 ) {
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        autoCentering = null,
-    ) {
-        item(key = "settings_header") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            autoCentering = null,
+        ) {
+            item(key = "settings_header") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+            content()
         }
-        content()
     }
 }
 
@@ -334,7 +337,7 @@ fun SettingChoiceSheet(
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     androidx.activity.compose.BackHandler(enabled = !blockBack) { onDismiss() }
-    Box(Modifier.fillMaxSize().background(cs.background)) {
+    WqListScaffold(listState, modifier = Modifier.background(cs.background)) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

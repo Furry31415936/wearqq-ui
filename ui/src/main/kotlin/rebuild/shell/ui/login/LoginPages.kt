@@ -75,7 +75,6 @@ fun WelcomePage(onNext: () -> Unit) {
         horizontalPadding = 16.dp,
         topPadding = 38.dp,
         verticalArrangement = Arrangement.spacedBy(0.dp),
-        scrollThumb = false,
         edgeButtonSpacing = 0.dp,
         edge = {
             WqEdgeButton(
@@ -126,7 +125,6 @@ fun LongTextPage(title: String, body: String, actionLabel: String, countdown: In
         horizontalPadding = 22.dp,
         topPadding = 38.dp,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        scrollThumb = false,
         edgeButtonSpacing = 0.dp,
         edge = {
             WqEdgeButton(
@@ -177,7 +175,6 @@ fun ScreenFitPage(selected: ScreenShape, onSelect: (ScreenShape) -> Unit, onNext
         horizontalPadding = 12.dp,
         topPadding = 38.dp,
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        scrollThumb = false,
         edgeButtonSpacing = 0.dp,
         edge = {
             WqEdgeButton(
@@ -269,7 +266,6 @@ fun QrPlaceholderPage(onEnterMain: () -> Unit = {}) {
         horizontalPadding = 16.dp,
         topPadding = 20.dp,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        scrollThumb = false,
         edgeButtonSpacing = 0.dp,
         edge = {
             WqEdgeButton(

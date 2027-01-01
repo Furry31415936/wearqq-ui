@@ -88,6 +88,7 @@ import rebuild.shell.ui.main.voice.WqVoiceRecorderController
 import rebuild.shell.ui.main.voice.WqVoiceState
 import rebuild.shell.ui.main.voice.WqVoiceWave
 import rebuild.shell.ui.main.voice.rememberWqVoiceHold
+import rebuild.shell.ui.main.components.WqListScaffold
 
 /** 聊天页的二级面板。 */
 enum class ChatPane { Emoji, Input, Voice, Media, Audio, InsertEmoji }
@@ -336,67 +337,69 @@ fun ChatEmojiPane(
     val rows = remember(emojis) { emojis.chunked(4) }
     val stickerRows = remember(stickers) { stickers.chunked(3) }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        autoCentering = null,
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text("表情", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
-            }
-        }
-        items(rows) { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                row.forEach { e ->
-                    Box(
-                        modifier = Modifier.size(46.dp).clip(CircleShape)
-                            .background(cs.surfaceContainerHigh)
-                            .clickable {
-                                if (insertMode) {
-                                    onInsertEmoji(e)
-                                } else {
-                                    onSend(e)
-                                    onBack()
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(e, style = MaterialTheme.typography.titleLarge)
-                    }
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            autoCentering = null,
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text("表情", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                 }
             }
-        }
-        if (stickerRows.isNotEmpty()) {
-            item {
-                Text(
-                    "动态表情",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = cs.onSurface,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            items(stickerRows) { row ->
+            items(rows) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    row.forEach { s ->
+                    row.forEach { e ->
                         Box(
                             modifier = Modifier.size(46.dp).clip(CircleShape)
                                 .background(cs.surfaceContainerHigh)
                                 .clickable {
                                     if (insertMode) {
-                                        onInsertSticker(s)
+                                        onInsertEmoji(e)
                                     } else {
-                                        onSendSticker(s)
+                                        onSend(e)
                                         onBack()
                                     }
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            WqAnimatedSticker(sticker = s, modifier = Modifier.size(40.dp))
+                            Text(e, style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+            }
+            if (stickerRows.isNotEmpty()) {
+                item {
+                    Text(
+                        "动态表情",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = cs.onSurface,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                items(stickerRows) { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        row.forEach { s ->
+                            Box(
+                                modifier = Modifier.size(46.dp).clip(CircleShape)
+                                    .background(cs.surfaceContainerHigh)
+                                    .clickable {
+                                        if (insertMode) {
+                                            onInsertSticker(s)
+                                        } else {
+                                            onSendSticker(s)
+                                            onBack()
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                WqAnimatedSticker(sticker = s, modifier = Modifier.size(40.dp))
+                            }
                         }
                     }
                 }

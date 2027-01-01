@@ -10,14 +10,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -151,7 +149,7 @@ fun WqEdgeButton(
  * 官方 Wear M3 [ScreenScaffold] + [ScalingLazyColumn] 的列表脚手架（原版 `r7a` = 官方 ScreenScaffold）：
  * [edge] 放进 `ScreenScaffold.edgeButton` 槽，由官方按「列表下方剩余空间」缩放/淡入/展开，
  * 内容通过 scaffold 给出的 `PaddingValues` 给按钮让位（不再手写高度显隐与固定预留）。
- * 保留右下装饰滚动条 [WqScrollThumb]。
+ * 侧边滚动指示使用官方 `ScreenScaffold` 默认的 `ScrollIndicator`（滚动时显示当前列表位置，停滚淡出）。
  *
  * 默认内容边距 = 屏宽 5.2% / 屏高 10% / 底 16dp（原版 r7a 默认）。
  */
@@ -164,7 +162,6 @@ fun WqEdgeScaffold(
     topPadding: Dp? = null,
     bottomPadding: Dp? = null,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(8.dp),
-    scrollThumb: Boolean = true,
     edgeButtonSpacing: Dp = 8.dp,
     content: ScalingLazyListScope.() -> Unit,
 ) {
@@ -195,21 +192,19 @@ fun WqEdgeScaffold(
             },
             modifier = modifier,
             contentPadding = padding,
-            scrollIndicator = null,
             edgeButtonSpacing = edgeButtonSpacing,
             overscrollEffect = overscroll,
         ) { innerPadding ->
-            WqEdgeScaffoldBody(listState, innerPadding, verticalArrangement, scrollThumb, content)
+            WqEdgeScaffoldBody(listState, innerPadding, verticalArrangement, content)
         }
     } else {
         ScreenScaffold(
             scrollState = listState,
             modifier = modifier,
             contentPadding = padding,
-            scrollIndicator = null,
             overscrollEffect = overscroll,
         ) { innerPadding ->
-            WqEdgeScaffoldBody(listState, innerPadding, verticalArrangement, scrollThumb, content)
+            WqEdgeScaffoldBody(listState, innerPadding, verticalArrangement, content)
         }
     }
 }
@@ -219,21 +214,15 @@ private fun WqEdgeScaffoldBody(
     listState: ScalingLazyListState,
     contentPadding: PaddingValues,
     verticalArrangement: Arrangement.Vertical,
-    scrollThumb: Boolean,
     content: ScalingLazyListScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            verticalArrangement = verticalArrangement,
-            autoCentering = null,
-        ) {
-            content()
-        }
-        if (scrollThumb) {
-            WqScrollThumb(listState, Modifier.align(Alignment.CenterEnd).padding(end = 3.dp))
-        }
+    ScalingLazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = verticalArrangement,
+        autoCentering = null,
+    ) {
+        content()
     }
 }

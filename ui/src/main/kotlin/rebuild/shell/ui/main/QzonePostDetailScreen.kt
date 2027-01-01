@@ -14,21 +14,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.model.WqQzonePost
+import rebuild.shell.ui.main.components.WqScrollScaffold
 
 /** QQ空间 动态详情（一层）：完整正文 + 图片占位 + 点赞。 */
 @Composable
 fun QzonePostDetailScreen(post: WqQzonePost, onBack: () -> Unit, onToggleLike: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 30.dp)) { WqBackEscapeChip(onBack) }
-        Spacer(Modifier.height(4.dp))
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
-            QzonePostCard(
-                post = post,
-                onToggleLike = onToggleLike,
-                onClick = null,
-                expanded = true,
-            )
-            Spacer(Modifier.height(8.dp))
+    val scrollState = rememberScrollState()
+    WqScrollScaffold(scrollState) { _ ->
+        Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 30.dp)) { WqBackEscapeChip(onBack) }
+            Spacer(Modifier.height(4.dp))
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scrollState)) {
+                QzonePostCard(
+                    post = post,
+                    onToggleLike = onToggleLike,
+                    onClick = null,
+                    expanded = true,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
         }
     }
 }

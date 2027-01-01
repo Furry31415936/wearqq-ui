@@ -40,6 +40,7 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqEmptyState
+import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
@@ -69,7 +70,7 @@ fun ChatsPage(
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     BackHandler(enabled = actionChat != null && !blockBack) { actionChat = null }
 
-    Box(Modifier.fillMaxSize()) {
+    WqListScaffold(listState) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -193,7 +194,7 @@ private fun ChatActionMenu(
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    Box(Modifier.fillMaxSize().background(cs.background)) {
+    WqListScaffold(listState, modifier = Modifier.background(cs.background)) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

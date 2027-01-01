@@ -70,6 +70,7 @@ import rebuild.shell.ui.main.voice.WqVoiceRecorderController
 import rebuild.shell.ui.main.voice.WqVoiceWave
 import rebuild.shell.ui.main.voice.formatVoiceDuration
 import kotlin.math.abs
+import rebuild.shell.ui.main.components.WqListScaffold
 
 /**
  * 聊天详情（M2-5 起，M2-7 接入语音/发消息全功能）：
@@ -219,77 +220,79 @@ fun ChatDetailScreen(
 
     Box(Modifier.fillMaxSize()) {
         if (pane == null) {
-            ScalingLazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 24.dp, bottom = listBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                autoCentering = null, // 同主界面：顶部对齐（页头/空态在上，底栏固定贴底）
-            ) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        WqBackEscapeChip(onBack)
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                chat.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = cs.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                if (chat.kind == ChatKind.Group) "群聊" else "好友",
-                                color = cs.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyExtraSmall,
-                            )
+            WqListScaffold(listState) { _ ->
+                ScalingLazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 24.dp, bottom = listBottomPadding),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    autoCentering = null, // 同主界面：顶部对齐（页头/空态在上，底栏固定贴底）
+                ) {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            WqBackEscapeChip(onBack)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    chat.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = cs.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    if (chat.kind == ChatKind.Group) "群聊" else "好友",
+                                    color = cs.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyExtraSmall,
+                                )
+                            }
+                        }
+                    }
+                    if (messages.isEmpty()) {
+                        item { ChatEmptyState() }
+                    }
+                    messages.forEachIndexed { index, m ->
+                        item(key = m.id) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().pointerInput(m.id) {
+                                    detectTapGestures(onLongPress = { replyTarget = m })
+                                },
+                            ) {
+                                MessageBubble(
+                                    m = m,
+                                    isGroup = chat.kind == ChatKind.Group,
+                                    prevSender = messages.getOrNull(index - 1)?.takeIf { !it.fromMe }?.senderName,
+                                    // 群聊显示头像 / 合并连续消息头 只作用于群聊；单聊不显示对方昵称与头像。
+                                    showAvatar = chat.kind == ChatKind.Group && wqSettings.showGroupAvatar,
+                                    hideRepeated = chat.kind == ChatKind.Group && wqSettings.hideRepeatedSender,
+                                    textSizeSp = wqSettings.chatTextSizeSp,
+                                )
+                            }
                         }
                     }
                 }
-                if (messages.isEmpty()) {
-                    item { ChatEmptyState() }
-                }
-                messages.forEachIndexed { index, m ->
-                    item(key = m.id) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().pointerInput(m.id) {
-                                detectTapGestures(onLongPress = { replyTarget = m })
-                            },
-                        ) {
-                            MessageBubble(
-                                m = m,
-                                isGroup = chat.kind == ChatKind.Group,
-                                prevSender = messages.getOrNull(index - 1)?.takeIf { !it.fromMe }?.senderName,
-                                // 群聊显示头像 / 合并连续消息头 只作用于群聊；单聊不显示对方昵称与头像。
-                                showAvatar = chat.kind == ChatKind.Group && wqSettings.showGroupAvatar,
-                                hideRepeated = chat.kind == ChatKind.Group && wqSettings.hideRepeatedSender,
-                                textSizeSp = wqSettings.chatTextSizeSp,
-                            )
-                        }
-                    }
-                }
-            }
 
-            // 底栏（M2-5）：固定贴底，不随消息列表滚动；按住麦克风会展开并显示实时音量波形。
-            ChatComposerBar(
-                controller = voiceController,
-                onEmoji = { pane = ChatPane.Emoji },
-                onInput = { pane = ChatPane.Input },
-                onVoiceRecorded = {
-                    voiceReturn = null
-                    pane = ChatPane.Voice
-                },
-                swapInputVoiceButtons = wqSettings.swapInputVoiceButtons,
-                hideChatVoiceButton = wqSettings.hideChatVoiceButton,
-                onTooShort = { toast.show("录音时间太短") },
-                onVoiceCancel = { toast.show("已取消发送") },
-                onRecordingChange = { active ->
-                    recordingNow = active
-                    if (active) collapsed = false
-                },
-                collapse = collapse,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarLiftDp.dp),
-            )
+                // 底栏（M2-5）：固定贴底，不随消息列表滚动；按住麦克风会展开并显示实时音量波形。
+                ChatComposerBar(
+                    controller = voiceController,
+                    onEmoji = { pane = ChatPane.Emoji },
+                    onInput = { pane = ChatPane.Input },
+                    onVoiceRecorded = {
+                        voiceReturn = null
+                        pane = ChatPane.Voice
+                    },
+                    swapInputVoiceButtons = wqSettings.swapInputVoiceButtons,
+                    hideChatVoiceButton = wqSettings.hideChatVoiceButton,
+                    onTooShort = { toast.show("录音时间太短") },
+                    onVoiceCancel = { toast.show("已取消发送") },
+                    onRecordingChange = { active ->
+                        recordingNow = active
+                        if (active) collapsed = false
+                    },
+                    collapse = collapse,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarLiftDp.dp),
+                )
+            }
         } else {
             when (pane) {
                 ChatPane.Emoji -> ChatEmojiPane(

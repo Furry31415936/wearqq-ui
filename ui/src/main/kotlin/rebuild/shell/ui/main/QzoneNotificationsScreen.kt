@@ -31,6 +31,7 @@ import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.model.WqQzoneNotice
+import rebuild.shell.ui.main.components.WqListScaffold
 
 /**
  * 动态消息（原版 qzoneNotifications / fa9）：
@@ -46,31 +47,33 @@ fun QzoneNotificationsScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        autoCentering = null,
-    ) {
-        item(key = "qzone_notif_header") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text("动态消息", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            autoCentering = null,
+        ) {
+            item(key = "qzone_notif_header") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WqBackEscapeChip(onBack)
+                    Spacer(Modifier.width(8.dp))
+                    Text("动态消息", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                }
             }
-        }
-        if (notices.isEmpty()) {
-            item(key = "qzone_notif_empty") {
-                WqEmptyState("暂无动态消息", WqIcons.Notifications, subtitle = "空间互动会显示在这里")
+            if (notices.isEmpty()) {
+                item(key = "qzone_notif_empty") {
+                    WqEmptyState("暂无动态消息", WqIcons.Notifications, subtitle = "空间互动会显示在这里")
+                }
             }
-        }
-        items(notices, key = { it.id }) { n ->
-            QzoneNoticeCard(
-                notice = n,
-                onClick = { onOpenActor(n) },
-                onReply = onReplyUnsupported,
-            )
+            items(notices, key = { it.id }) { n ->
+                QzoneNoticeCard(
+                    notice = n,
+                    onClick = { onOpenActor(n) },
+                    onReply = onReplyUnsupported,
+                )
+            }
         }
     }
 }

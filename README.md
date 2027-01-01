@@ -59,6 +59,7 @@
 
 - **主界面四页**：聊天 / 好友群聊 / QQ 空间 / 我的（`HorizontalPager` + 顶部页头随列表滚动缩放；按钮胶囊/未读角标/分页圆点）。
 - **导航**：系统返回逐级回退（设置子页页栈、详情路由与嵌套返回链、好友筛选、草稿均可保存，界面重建后保持）；默认不显示左上返回按钮，仅当设置打开「屏蔽返回键」时出现小胶囊「返回」作为退路。
+- **列表滚动指示**：所有列表页统一使用官方 Wear M3 `ScreenScaffold` 默认的 `ScrollIndicator`（右侧贴合圆边的弧形轨道 + 滑块；滚动时显示当前列表位置与可见比例，停止滚动后由官方 `AnimatedIndicator` 自动淡出；颜色随浅色 / 深色 / 动态色主题；不可触摸）。覆盖登录前 7 页、发消息 / 语音输入 / 图片选择 / 插入语音文件页（带底部 `EdgeButton`），以及主界面四页、聊天详情、会话长按动作页、通知中心、动态消息、用户空间、添加好友子页、设置各页与选项页、表情页；动态详情、发动态、声明正文等 `verticalScroll` 页面使用官方 `ScrollIndicator(ScrollState)`。自绘 `WqScrollThumb` 已移除。
 - **会话列表**：置顶、免打扰、全部已读、长按全屏动作页（置顶 / 免打扰 / 标为已读 / 取消）；通知胶囊入口；未读角标与「全部已读」。
 - **聊天页**：
   - 左右消息气泡（自己 / 对方）与长列表滚动；新消息到达时，自己发送或当前停在最新消息处才自动滚到底部，回看历史时不强制跳转。
@@ -67,7 +68,7 @@
   - **按住录音**：按压展开整行胶囊 + 26 根实时音量波形（`spring(0.5, 400)`、两侧淡出 160ms；来自 `MediaRecorder` 的真实振幅）；按住不足 **800ms** 吐司「录音时间太短」且不发送；≥800ms 松手进入「语音输入」页并展示这次真实录音；把手指移出按钮再松开为取消（吐司「已取消发送」，不发送）；读屏用户可用语义点击切换开始/结束。首次录音时请求 `RECORD_AUDIO` 运行时权限。
   - **滚动收起**：向下拖（回看历史）超过 16dp 底栏下滑自身高度 + 缩到 0.8 + 淡出；向最新方向滚动超过 16dp 或回到最新消息处恢复；始终停留在最新可见时保持展开。
   - 表情面板（4×4，点选直接发送）；**发消息页**（原版 `chatActions` 复刻）：居中标题「发消息」、输入卡（标签「消息」+「N 字」计数 + 多行输入 / 占位「输入消息」）、回复卡（长按聊天消息 →「回复消息」→ 输入页显示「回复 名字」与摘要，可关闭）、表情 / 按住录音 / 图片三键（图标 + 文案）、「插入语音文件」「粘贴」（读系统剪贴板，空则吐司「剪贴板为空」）与「换行」（在光标处插入换行）、群聊且未 @ 时显示「@全体成员」；输入内容由文本、图片、动态表情、@ 成员 token 组成（显示为 `[图片]` / `[动态表情]` / `@全体成员 `，不参与「N 字」计数）；底部**官方 Wear M3 `EdgeButton`** 发送键（空内容禁用，有内容启用），仅当滚到列表末尾时随弧形边缘展开；设置开启「快速发送按钮」时输入卡右下另有小发送键，开启「隐藏输入工具语音入口」时隐藏「按住录音」；按住录音 ≥800ms 松手进入语音输入页；输入页与发动态支持草稿：返回/重进仍在（按会话保存，含 token 与回复），发送或发表成功后清空。
-  - **语音输入页**（原版 `voiceInput` 复刻）：七态（空闲 / 录音中 / 停止中 / 录音完成 / 正在转写 / 识别结果 / 出错），底部统一使用官方 `EdgeButton`：空闲「按住录音」、录音中（真实录音，最长 2 分钟自动停止）显示实时波形与 `m:ss`、「松开完成」为错误色、停止中「处理中」禁用、录音完成「发送语音」、转写中「取消转换」、识别结果「发送文字」、出错「按住重录」；录音完成卡可点击真实播放 / 暂停（`MediaPlayer`），下方「转文字 / 重录」等宽胶囊；「转文字」1.6s 后完成（示例识别文本），聊天入口按原版默认 `autoInsert=true` 自动回填输入页并返回，`autoInsert=false` 时显示可编辑的「识别结果」；发送语音后回聊天页并把真实录音（时长 + 波形）作为语音消息发送；转写为演示文本，不联网 ASR；聊天内语音气泡不内嵌播放。两页右侧有细滚动条（按可见项比例绘制的装饰）。
+  - **语音输入页**（原版 `voiceInput` 复刻）：七态（空闲 / 录音中 / 停止中 / 录音完成 / 正在转写 / 识别结果 / 出错），底部统一使用官方 `EdgeButton`：空闲「按住录音」、录音中（真实录音，最长 2 分钟自动停止）显示实时波形与 `m:ss`、「松开完成」为错误色、停止中「处理中」禁用、录音完成「发送语音」、转写中「取消转换」、识别结果「发送文字」、出错「按住重录」；录音完成卡可点击真实播放 / 暂停（`MediaPlayer`），下方「转文字 / 重录」等宽胶囊；「转文字」1.6s 后完成（示例识别文本），聊天入口按原版默认 `autoInsert=true` 自动回填输入页并返回，`autoInsert=false` 时显示可编辑的「识别结果」；发送语音后回聊天页并把真实录音（时长 + 波形）作为语音消息发送；转写为演示文本，不联网 ASR；聊天内语音气泡不内嵌播放。页面滚动指示使用官方 `ScreenScaffold` 默认的 `ScrollIndicator`（滚动时显示列表位置，停滚淡出）。
   - **动态表情**（新增）：表情面板在 4×4 表情下方新增「动态表情」分区，3 个原创循环 GIF 贴纸（心跳 / 弹跳球 / 旋转星，`assets/stickers/`）；点选发送后聊天消息（96dp，直接显示在聊天页背景上、无气泡，透明区域透出页面背景）与面板缩略图（46dp）均由 Coil 3（`coil-compose` + `coil-gif` 3.7.0）的 `AsyncImage` / `AnimatedImageDecoder` 渲染并循环播放；会话列表预览显示「[动态表情]」。
   - **本地图片**（新增）：聊天静态图片消息（示例会话「陈屿」的封面图）、QQ空间动态图片缩略图与头像均由 Coil 3 的 `AsyncImage` 从 APK assets 加载本地原创图片（`assets/avatars/`、`assets/photos/`）；没有图片的头像回退首字占位。
 - **通知中心 / 添加好友**：好友通知、群通知、已读、全部已读、同意/拒绝；碰一碰演示、搜索加好友、创建群聊演示（均为 UI 演示）。
@@ -76,7 +77,7 @@
 - **外观主题**：按原版 `o50.a` 复刻强调色分组（「跟随系统强调色」单选行、12 色 3 列胶囊色块 + 选中态 18dp 圆角/2dp 描边/对勾、常显自定义颜色输入与「应用自定义颜色」行）与聊天背景区（选择/清除背景、变暗滑块）；另新增原版没有的**深色模式**三态选择（跟随系统 / 始终使用深色 / 始终使用浅色，持久化）。
 - **主题**：`Wear MaterialTheme` 单一体系。优先 Wear 官方 `dynamicColorScheme()`（API 35+ 且开启表盘动态色），回退到内置浅/深色板（MCU seed `#4285F4`）；外观「深色模式」三态可显式强制深/浅（动态方案明暗不匹配时退回内置色板，自定义强调色仍生效）；**浅色模式下自定义/预设强调色会自动压暗到对浅色表面 ≥4.5:1（WCAG AA 对比度）**；Roboto Flex（`assets/fonts`）；`MotionScheme.expressive()`。
 - **图标与 Launcher 图标**：Material Symbols outlined（内联 `ImageVector`，不依赖资源 ID）+ 外观主题页按原版使用 Material Symbols Filled（Palette / Image / Delete）+ `DarkMode` + 自绘 QQ logo（`WqIcons.QqLogo`）；**应用 Launcher 图标使用原版同款 QQ 企鹅自适应图标**（`ui/src/main/res/mipmap-*`，取自原版 APK，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
-- **圆屏适配经验**：`ScalingLazyColumn` 用 `autoCentering = null` 顶部对齐 + `initialCenterItemIndex = 0`；底部固定底栏 + 顶部胶囊滚动收放；布局尺寸全部按 456px 圆屏验证。
+- **圆屏适配经验**：`ScalingLazyColumn` 用 `autoCentering = null` 顶部对齐 + `initialCenterItemIndex = 0`；底部固定底栏 + 顶部胶囊滚动收放；所有列表 / 可滚动页用官方 `ScreenScaffold` 托管官方 `ScrollIndicator`（`WqEdgeScaffold` / `WqListScaffold` / `WqScrollScaffold`，保留各自 `contentPadding`）；布局尺寸全部按 456px 圆屏验证。
 
 ## 仓库结构
 
@@ -98,7 +99,7 @@
 │     │  ├─ composer/        输入稿与 token（WqComposerDraft / WqComposerTokens）
 │     │  ├─ voice/           录音控制器（MediaRecorder / MediaPlayer）与语音状态
 │     │  ├─ AddFriendScreen / NotificationsScreen / SettingsScreen / …
-│     │  ├─ components/      WqUi 通用组件（WqPillButton、官方 ScreenScaffold + EdgeButton 脚手架 WqEdgeScaffold、WqRoundToast 等）
+│     │  ├─ components/      WqUi 通用组件（WqPillButton、官方 ScreenScaffold 脚手架 WqEdgeScaffold / WqListScaffold / WqScrollScaffold、WqRoundToast 等）
 │     │  ├─ demo/DemoBackend.kt   合成示例数据（离线演示）
 │     │  └─ model/MainModels.kt   数据模型
 │     └─ screens/            M1-A 欢迎/声明/自检屏

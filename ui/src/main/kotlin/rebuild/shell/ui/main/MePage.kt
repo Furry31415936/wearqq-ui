@@ -34,6 +34,7 @@ import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqMe
+import rebuild.shell.ui.main.components.WqListScaffold
 
 /** ④ 我的：个人资料 + 统计 + 声明/设置/退出登录。 */
 @Composable
@@ -50,33 +51,35 @@ fun MePage(
     val postCount = data.posts.count { it.authorUin == me.uin }
     var showLogoutConfirm by remember { mutableStateOf(false) }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    ScalingLazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 58.dp, bottom = 22.dp), // 顶部留出圆屏安全区（同原版顶部内容区）
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
-    ) {
-        item { WqPageHeader("我的") }
-        item { ProfileCard(me) }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                StatCell("好友", friendCount, Modifier.weight(1f))
-                StatCell("群聊", groupCount, Modifier.weight(1f))
-                StatCell("动态", postCount, Modifier.weight(1f))
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 58.dp, bottom = 22.dp), // 顶部留出圆屏安全区（同原版顶部内容区）
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+            autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
+        ) {
+            item { WqPageHeader("我的") }
+            item { ProfileCard(me) }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatCell("好友", friendCount, Modifier.weight(1f))
+                    StatCell("群聊", groupCount, Modifier.weight(1f))
+                    StatCell("动态", postCount, Modifier.weight(1f))
+                }
             }
-        }
-        item { Spacer(Modifier.height(2.dp)) }
-        item { WqActionRow(WqIcons.Info, "声明与许可", onOpenStatements) }
-        item { WqActionRow(WqIcons.Settings, "设置", onOpenSettings) }
-        item { WqActionRow(WqIcons.Logout, "退出登录", onClick = { showLogoutConfirm = true }) }
-        item {
-            Text(
-                "WearQQ Next · UI 预览版",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyExtraSmall,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-            )
+            item { Spacer(Modifier.height(2.dp)) }
+            item { WqActionRow(WqIcons.Info, "声明与许可", onOpenStatements) }
+            item { WqActionRow(WqIcons.Settings, "设置", onOpenSettings) }
+            item { WqActionRow(WqIcons.Logout, "退出登录", onClick = { showLogoutConfirm = true }) }
+            item {
+                Text(
+                    "WearQQ Next · UI 预览版",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyExtraSmall,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+                )
+            }
         }
     }
     // 退出登录二次确认（防误触；退出后回到登录前引导流程）。
