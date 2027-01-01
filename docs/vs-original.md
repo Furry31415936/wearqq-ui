@@ -33,7 +33,7 @@
    - 本应用在副标题下增加 Material Symbols `trophy`（28dp，primary 着色）——致敬 Pixel Watch 清空通知 *You're all caught up!* 的小奖杯。
 
 5. **自研的 Material 3 组件与交互**
-   - 通用组件全部自研并 token 化：`WqPillButton`、`WqPillTabs`、`WqTopCapsule`、`WqAvatar`、`WqPageHeader`、`WqUnreadBadge`、`WqActionRow`、`WqOptionRow`、`WqEmptyState` 等。
+   - 通用组件全部自研并 token 化（设置开关行除外：改用官方 `SwitchButton`，见第 13 条）：`WqPillButton`、`WqPillTabs`、`WqTopCapsule`、`WqAvatar`、`WqPageHeader`、`WqUnreadBadge`、`WqActionRow`、`WqOptionRow`、`WqEmptyState` 等。
    - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；页头与顶部胶囊作为列表首项，随滚动缩放；`autoCentering = null` 顶部锚定 + 圆屏安全区 padding；切页/从详情返回保留当前页与筛选。
    - 会话列表：长按动作页（全屏列表，置顶 / 免打扰 / 标为已读 / 取消；对齐原版 `jn6.a`）、全部已读、进入会话自动已读、未读角标与静音/置顶标记。
    - 其它页面：通知中心（好友/群通知、已读、全部已读、同意/拒绝）、添加好友（碰一碰演示 / 搜索加好友 / 创建群聊演示）、联系人/群列表与详情、QQ 空间（「空间动态」页头 + 发布动态 / 我的动态 / 动态消息三选项、动态 feed、点赞、详情、用户空间、动态消息）、我的（资料、设置、声明与许可、退出登录）、登录前引导流程。以上均为本地状态演示。
@@ -83,6 +83,9 @@
 12. **统一的左对齐页头（QQ空间不再复刻原版页头）**
     - QQ空间的「空间动态」页头改为与聊天 / 好友群聊 / 我的页一致的 `WqPageHeader`：左对齐、`titleLarge` 字号、`onSurface` 颜色；不再复刻原版的居中 `titleSmall` + 动态主色 `primary`（不随 Material You 取色）。三选项胶囊（发布动态 / 我的动态 / 动态消息）与动态 feed 保持原版样式。
 
+13. **设置开关改用系统 Wear M3 `SwitchButton`（M3 Expressive）**
+    - 全部设置开关行改用官方 `androidx.wear.compose.material3.SwitchButton`（Wear Compose Material3 1.8.0-beta01 自带；整行可切换，语义 `Role.Switch`）：选中时整行 `primaryContainer` 高亮 + `onPrimaryContainer` 文字，轨道 `primary`、拇指（`primaryContainer`）内画 `primary` 对勾；未选中时行 `surfaceContainer`、轨道 `outline` 描边、拇指 `outline`；图标 `primary`，标签/副标题用 `LabelMedium`/`LabelSmall`；最小高 52dp、内容内边距 14/8dp、26dp 全胶囊（`CornerLarge`）。取代此前复刻原版 `s5b.r / ywb.b` 的紧凑自绘开关（36×20dp、无对勾、行底色不变）。仅开关行变化，其余设置行仍按原版度量。
+
 ## 三、与原版保持一致的部分（有意复刻）
 
 - 登录前流程的结构与文案：欢迎 → 信号灯（选屏/刷新率）→ 隐私声明 / 非商业化声明 / 免责声明 → 二维码（UI 演示）。
@@ -93,7 +96,7 @@
 - 456px 圆屏的尺寸与安全区体系、底栏 16dp 底距、图标 24dp 等。
 - **应用 Launcher 图标**与原版一致：从原版 APK 逐字节复制的 QQ 企鹅自适应图标（`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` 的 `ic_launcher` / background / foreground / monochrome PNG），dev 包 `rebuild.shell` 与开源 demo 包 `rebuild.shell.demo` 均生效（`:shell` 的 stable-ids 中 `mipmap/ic_launcher*` 与原版 0x7f0e0000–0003 一致）。
 
-- 选项行度量对齐原版 1.8.7 `p11.b`：设置选项行、QQ空间三选项、存储分类/会话选择、AI 生效范围统一为最小高 52dp、26dp 全胶囊、水平 14dp / 垂直 6dp 内边距、24dp 图标 + 6dp 间距、16sp 标题（`titleMedium`）；会话长按动作页按原版 `jn6.a` 为全屏列表。
+- 选项行度量对齐原版 1.8.7 `p11.b`：设置动作/选择行（开关行例外：改用系统 `SwitchButton`，见第二节第 13 条）、QQ空间三选项、存储分类/会话选择、AI 生效范围统一为最小高 52dp、26dp 全胶囊、水平 14dp / 垂直 6dp 内边距、24dp 图标 + 6dp 间距、16sp 标题（`titleMedium`）；会话长按动作页按原版 `jn6.a` 为全屏列表。
 - 外观主题页按原版 1.8.7 `o50.a` 复刻：「强调色」「聊天背景」分组标题（`j66.b`：TitleSmall、OnSurface、最小高 48dp、内边距 14/16/14/8）；「跟随系统强调色」单选行（26dp 胶囊、最小高 52dp、14/8dp 内边距、24dp Filled Palette 图标、15sp/500 标题 + 12sp/500 副标题、右侧 20dp 单选圈（环 2dp + 内点 10dp）；选中 `primaryContainer/onPrimaryContainer`，未选中 `surfaceContainer/onSurface`，点击清空自定义色）；12 色预设色块（`qbc.f8237a`：3 列 × 4 行、52dp 高、4dp 间距；未选中 50% 胶囊；选中 18dp 圆角 + 2dp OnSurface 描边 + 24dp 黑白对比对勾；语义 `contentDescription = 主题色 #RRGGBB`）；「输入自定义颜色」常显（无图标/占位、最多 7 字符、不实时生效）；「应用自定义颜色」行（Filled Palette 图标、输入合法时选中高亮、副标题在「例如 #4FC3F7」/「请输入 6 位十六进制颜色」间切换、点击才应用并规范化为 `#RRGGBB`）；聊天背景区（选择背景 Filled Image、清除背景 Filled Delete **仅已设置背景时显示**、背景变暗滑块 Filled Image 22dp / 18dp 圆角卡片 / 12dp 内边距 / TitleSmall 标题 / LabelSmall primary 数值）；页面尾部 20dp 留白；`SettingsSectionHeader` 与 `SettingSliderRow` 共享组件同步对齐原版。外观主题页图标使用 Material Symbols Filled 以对齐原版 Filled Palette/Image/Delete。
 
 ## 四、尚未实现 / 演示边界（与原版的差距）

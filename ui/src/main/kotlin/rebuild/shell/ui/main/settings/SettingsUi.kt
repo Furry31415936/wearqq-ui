@@ -1,8 +1,6 @@
 package rebuild.shell.ui.main.settings
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -30,10 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +40,7 @@ import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Slider
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackEscapeChip
@@ -157,7 +153,6 @@ private fun SettingRowBase(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
-    trailing: @Composable (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val container = if (selected) cs.primaryContainer else cs.surfaceContainer
@@ -168,7 +163,6 @@ private fun SettingRowBase(
         modifier = modifier,
         icon = icon,
         subtitle = subtitle,
-        trailing = trailing,
         containerColor = container,
         contentColor = content,
         subtitleColor = subColor,
@@ -196,7 +190,11 @@ fun SettingActionRow(
     )
 }
 
-/** 开关行（原版 s5b.r / ywb.b）：整行 toggleable + 尾部紧凑 M3 开关。 */
+/**
+ * 开关行：使用 Wear M3 官方 [SwitchButton]（M3 Expressive）——整行可切换（Role.Switch），
+ * 选中态整行 primaryContainer 高亮，轨道 primary + 拇指内对勾，外观与系统设置开关一致。
+ * 有意差异：不再复刻原版 s5b.r / ywb.b 的紧凑自绘开关（36×20dp、无对勾、行底色不变）。
+ */
 @Composable
 fun SettingSwitchRow(
     icon: ImageVector?,
@@ -206,43 +204,23 @@ fun SettingSwitchRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    SettingRowBase(
-        icon = icon,
-        title = title,
-        subtitle = subtitle,
+    SwitchButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
-        modifier = Modifier.toggleable(
-            value = checked,
-            enabled = enabled,
-            role = Role.Switch,
-            onValueChange = onCheckedChange,
-        ),
-        trailing = { WqSwitchVisual(checked = checked, enabled = enabled) },
+        icon = if (icon != null) {
+            { Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp)) }
+        } else {
+            null
+        },
+        secondaryLabel = if (!subtitle.isNullOrEmpty()) {
+            { Text(subtitle, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        } else {
+            null
+        },
+        label = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
     )
-}
-
-/** 紧凑 M3 开关（36×20dp 轨道 + 14dp 拇指），适配圆屏设置行高。 */
-@Composable
-private fun WqSwitchVisual(checked: Boolean, enabled: Boolean) {
-    val cs = MaterialTheme.colorScheme
-    val thumbOffset by animateDpAsState(if (checked) 20.dp else 2.dp, label = "wq_switch_thumb")
-    val trackColor = if (checked) cs.primary else Color.Transparent
-    val thumbColor = if (checked) cs.onPrimary else cs.outline
-    Box(
-        modifier = Modifier.size(width = 36.dp, height = 20.dp)
-            .clip(RoundedCornerShape(50))
-            .then(
-                if (checked) Modifier.background(trackColor)
-                else Modifier.border(2.dp, cs.outline, RoundedCornerShape(50))
-            ),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier.padding(start = thumbOffset)
-                .size(14.dp).clip(RoundedCornerShape(50))
-                .background(thumbColor),
-        )
-    }
 }
 
 /**
