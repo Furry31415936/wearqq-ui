@@ -80,13 +80,16 @@
     - **可点区域**：添加好友搜索按钮 34→44dp（图标 18→22dp）；QQ 空间点赞行最小 48dp。
     - **清理与文档**：删除未用的 Home/Welcome/DevCheck/StatementList 屏幕、7 个未用图标（Refresh/BrightnessMedium/Checklist/Colorize/Delete/Movie/Wallpaper）与未用 `VoicePhase` 枚举；`ui/build.gradle.kts` 注释不再提不存在的 `:shell`；隐私声明的 ANDROID_ID 段落改为「原版说明 + 本项目不读取 ANDROID_ID、不发起网络请求」；修正「组件内不写死字号」「round_audit.py 在仓库」「Launcher 图标在 demo」等文档表述，README 后端清单补 `publishQzonePost` / `markQzoneNoticesRead` / `clearChatMessages` 并说明字体/声明文本/自绘素材由宿主 App 打包提供。
 
+12. **统一的左对齐页头（QQ空间不再复刻原版页头）**
+    - QQ空间的「空间动态」页头改为与聊天 / 好友群聊 / 我的页一致的 `WqPageHeader`：左对齐、`titleLarge` 字号、`onSurface` 颜色；不再复刻原版的居中 `titleSmall` + 动态主色 `primary`（不随 Material You 取色）。三选项胶囊（发布动态 / 我的动态 / 动态消息）与动态 feed 保持原版样式。
+
 ## 三、与原版保持一致的部分（有意复刻）
 
 - 登录前流程的结构与文案：欢迎 → 信号灯（选屏/刷新率）→ 隐私声明 / 非商业化声明 / 免责声明 → 二维码（UI 演示）。
 - 聊天空态文案「暂无消息」「发条消息，和大家打个招呼吧」。
 - 聊天底栏三键的含义与布局（表情 / 按住录音 / 打开输入页）、录音展开与滚动收起动效参数、波形参数。
 - 四页信息架构：聊天 / 好友群聊 / QQ空间 / 我的；以及通知、联系人、动态、设置、声明与许可等入口。
-- QQ空间页头三选项（原版 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`）：居中主色「空间动态」+ 整行胶囊「发布动态」（`primary`/`onPrimary` 高亮、铅笔图标）、「我的动态」（`surfaceContainer`/`onSurface`、人像）、「动态消息」（同底色、铃铛；未读 >0 时尾部 `error`/`onError` 胶囊角标、上限 99+）；发布页「发动态」「说点什么」「发表动态」与字数「N 字」、成功吐司「发表成功」、用户空间标题=昵称（空则「QQ空间」）与空态「该用户还没有发布动态」、动态消息空态「暂无动态消息 / 空间互动会显示在这里」及「该消息暂不支持回复」吐司均取自原版字符串。
+- QQ空间页头三选项（原版 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`）：左对齐页头「空间动态」（与其他主页面共享 `WqPageHeader`，`titleLarge`/`onSurface`，不取动态主色；有意差异，见第二节第 12 条）+ 整行胶囊「发布动态」（`primary`/`onPrimary` 高亮、铅笔图标）、「我的动态」（`surfaceContainer`/`onSurface`、人像）、「动态消息」（同底色、铃铛；未读 >0 时尾部 `error`/`onError` 胶囊角标、上限 99+）；发布页「发动态」「说点什么」「发表动态」与字数「N 字」、成功吐司「发表成功」、用户空间标题=昵称（空则「QQ空间」）与空态「该用户还没有发布动态」、动态消息空态「暂无动态消息 / 空间互动会显示在这里」及「该消息暂不支持回复」吐司均取自原版字符串。
 - 456px 圆屏的尺寸与安全区体系、底栏 16dp 底距、图标 24dp 等。
 - **应用 Launcher 图标**与原版一致：从原版 APK 逐字节复制的 QQ 企鹅自适应图标（`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` 的 `ic_launcher` / background / foreground / monochrome PNG），dev 包 `rebuild.shell` 与开源 demo 包 `rebuild.shell.demo` 均生效（`:shell` 的 stable-ids 中 `mipmap/ic_launcher*` 与原版 0x7f0e0000–0003 一致）。
 

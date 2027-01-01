@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -37,12 +36,15 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqOptionRow
+import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqQzonePost
 
 /**
  * ③ QQ空间：页头「空间动态」+ 三选项（发布动态 / 我的动态 / 动态消息）+ 动态 feed。
  * 对齐原版 WearQQ 1.8.7 `zb5.r`（qzone_header / qzone_publish / qzone_my_posts / qzone_notification）。
+ * 有意差异：页头改用与其他主页面一致的左对齐 `WqPageHeader`（titleLarge / onSurface），
+ * 不复刻原版的居中主色（titleSmall / primary）；其余三选项与 feed 仍对齐原版。
  */
 @Composable
 fun QzonePage(
@@ -50,7 +52,6 @@ fun QzonePage(
     onOpen: (MainDetail) -> Unit,
     onToggleLike: (String) -> Unit,
 ) {
-    val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val qzoneUnread = data.qzoneNotices.count { it.unread }
     ScalingLazyColumn(
@@ -61,17 +62,7 @@ fun QzonePage(
         autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
     ) {
         item(key = "qzone_header") {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    "空间动态",
-                    color = cs.primary,
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            WqPageHeader("空间动态")
         }
         item(key = "qzone_publish") {
             QzoneOptionRow(WqIcons.Edit, "发布动态", highlighted = true) {
