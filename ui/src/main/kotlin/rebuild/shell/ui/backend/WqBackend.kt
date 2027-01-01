@@ -55,6 +55,18 @@ interface WqBackend {
     /** 存储空间：清理所选会话的本地聊天记录（包含聊天文字）。 */
     fun clearChatMessages(chatIds: Set<String>) {}
 
+    /** 好友群聊多选：批量设置免打扰（同步联系人与关联会话）。 */
+    fun setContactsMuted(ids: Set<String>, muted: Boolean) {}
+
+    /** 好友群聊多选：批量移除联系人（退出群聊 / 删除好友；同时移除关联会话与本地消息）。 */
+    fun removeContacts(ids: Set<String>) {}
+
+    /** 账号管理：切换当前账号（账号需已存在于 accounts 中）。 */
+    fun switchAccount(uin: String) {}
+
+    /** 账号管理：删除账号（最后一个账号不可删除；删当前账号时自动切换到剩余账号）。 */
+    fun deleteAccount(uin: String) {}
+
     /**
      * 发送发消息页的富文本内容（文本段/图片/表情 token 组合；原版 cw6）。
      * 连续文本合并为一条消息；图片/表情各成一条消息；[reply] 只挂在第一条消息上。

@@ -7,7 +7,7 @@ This repository's own code is licensed under the MIT License (see `LICENSE`). Th
 | Component | Author | License | Usage |
 |---|---|---|---|
 | Material Symbols (outlined, 24px) | Google | Apache License 2.0 | Icon paths in `ui/.../icons/WqIcons.kt` (`mood`, `mic`, `keyboard_tab`, `trophy`, `dark_mode` and more Material Symbols; from `google/material-design-icons`, Apache-2.0) |
-| Roboto Flex (`RobotoFlex.ttf`) | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
+| GitHub icon (`WqIcons.GitHub`) | Simple Icons | CC0 1.0 | GitHub mark on the About page repository row (path from `simple-icons/simple-icons` `github.svg`, CC0-1.0); GitHub is a trademark of GitHub, Inc., used only as a link to the repository, no affiliation | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
 | Jetpack Compose / Compose for Wear OS / Wear Material 3 / AndroidX | Google / JetBrains | Apache License 2.0 | Gradle dependencies (see `ui/build.gradle.kts`); source not redistributed |
 | Coil 3 (`coil-compose` / `coil-gif` 3.7.0) | coil-kt | Apache License 2.0 | animated stickers (GIF) and local image decoding/playback (Gradle dependencies in `ui/build.gradle.kts`; source not redistributed) |
 | Wear Compose Navigation (`androidx.wear.compose:compose-navigation` 1.8.0-beta01) | Google | Apache License 2.0 | pre-fetched dependency (`ui/build.gradle.kts`; not referenced by the current code, source not redistributed) |

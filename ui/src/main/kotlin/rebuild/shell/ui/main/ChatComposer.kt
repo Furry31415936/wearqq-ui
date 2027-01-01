@@ -132,6 +132,7 @@ fun ChatComposerBar(
     val rowHeight by animateDpAsState(if (recording) 72.dp else 48.dp, springSpec, label = "chat_voice_row_height")
     val btnHeight by animateDpAsState(if (recording) 64.dp else 40.dp, springSpec, label = "chat_voice_button_height")
     val otherAlpha by animateFloatAsState(if (recording) 0f else 1f, tween(160), label = "chat_voice_other_buttons_alpha")
+    // spring(0.5, 400) 欠阻尼会过冲到负值：与原版一样把间距/宽度夹到 ≥0、alpha 夹到 0..1（否则 Modifier 报 weight/尺寸非法）。
     val gap by animateDpAsState(if (recording) 0.dp else 4.dp, springSpec, label = "chat_voice_button_gap")
     val showVoice = !hideChatVoiceButton
 
@@ -155,8 +156,10 @@ fun ChatComposerBar(
         val fullWidth = maxWidth - 72.dp          // 原版：水平 padding 36dp × 2
         // 原版 fD = (W - 8dp) / 3；隐藏语音按钮时改为两键等宽。
         val pillWidth = if (showVoice) (fullWidth - 8.dp) / 3 else (fullWidth - 4.dp) / 2
-        val sideWidth by animateDpAsState(if (recording) 0.dp else pillWidth, springSpec, label = "chat_voice_button_width")
-        val micWidth by animateDpAsState(if (recording) fullWidth else pillWidth, springSpec, label = "chat_voice_button_width")
+        val sideWidthRaw by animateDpAsState(if (recording) 0.dp else pillWidth, springSpec, label = "chat_voice_button_width")
+        val micWidthRaw by animateDpAsState(if (recording) fullWidth else pillWidth, springSpec, label = "chat_voice_button_width")
+        val sideWidth = sideWidthRaw.coerceAtLeast(0.dp)
+        val micWidth = micWidthRaw.coerceAtLeast(0.dp)
 
         Box(
             modifier = Modifier.fillMaxWidth().height(rowHeight).padding(horizontal = 36.dp),
@@ -164,19 +167,20 @@ fun ChatComposerBar(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(gap),
+                horizontalArrangement = Arrangement.spacedBy(gap.coerceAtLeast(0.dp)),
             ) {
                 val emojiPill: @Composable () -> Unit = {
                     ComposerPill(
                         icon = WqIcons.Mood,
-                        contentDescription = "表情",
+                        contentDescription = "发送表情",
                         width = sideWidth,
                         height = btnHeight,
-                        container = cs.surfaceContainerHigh,
-                        contentColor = cs.onSurfaceVariant,
+                        // 原版 pf1.h：表情键 = secondaryContainer / onSecondaryContainer。
+                        container = cs.secondaryContainer,
+                        contentColor = cs.onSecondaryContainer,
                         enabled = !recording,
                         onClick = onEmoji,
-                        modifier = Modifier.alpha(otherAlpha),
+                        modifier = Modifier.alpha(otherAlpha.coerceIn(0f, 1f)),
                     )
                 }
                 val voicePill: @Composable () -> Unit = {
@@ -195,11 +199,12 @@ fun ChatComposerBar(
                         contentDescription = "打开输入页面",
                         width = sideWidth,
                         height = btnHeight,
-                        container = cs.surfaceContainerHigh,
-                        contentColor = cs.onSurfaceVariant,
+                        // 原版 pf1.h：打开输入页键 = primaryContainer / onPrimaryContainer。
+                        container = cs.primaryContainer,
+                        contentColor = cs.onPrimaryContainer,
                         enabled = !recording,
                         onClick = onInput,
-                        modifier = Modifier.alpha(otherAlpha),
+                        modifier = Modifier.alpha(otherAlpha.coerceIn(0f, 1f)),
                     )
                 }
                 if (!showVoice) {
@@ -262,9 +267,12 @@ private fun VoiceRecordButton(
     val cs = MaterialTheme.colorScheme
     val curOnPress by rememberUpdatedState(onPress)
     val curOnRelease by rememberUpdatedState(onRelease)
+    // 原版 pf1.i：待机 = primary / onPrimary（麦克风）；录音中 = errorContainer / onErrorContainer（波形）。
+    val container = if (recording) cs.errorContainer else cs.primary
+    val contentColor = if (recording) cs.onErrorContainer else cs.onPrimary
     Box(
         modifier = Modifier.size(width, height).clip(RoundedCornerShape(50))
-            .background(cs.primaryContainer)
+            .background(container)
             .semantics {
                 contentDescription = "按住录音"
                 role = Role.Button
@@ -289,7 +297,7 @@ private fun VoiceRecordButton(
         if (recording) {
             WqVoiceWave(
                 levels = levels,
-                color = cs.onPrimaryContainer,
+                color = contentColor,
                 barCount = 26,
                 barWidth = 3.dp,
                 spacing = 3.dp,
@@ -303,7 +311,7 @@ private fun VoiceRecordButton(
             Icon(
                 WqIcons.Mic,
                 contentDescription = null,
-                tint = cs.onPrimaryContainer,
+                tint = contentColor,
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -517,27 +525,41 @@ fun ChatInputPane(
     val canSend = buildComposerParts(textStr).isNotEmpty()
     val hasAtAll = WqComposerTokens.tokensIn(textStr).any { it.kind == WqComposerTokenKind.AtAll }
 
-    // 三键行录音状态动画（原版 ky1.d）：侧键 weight→0.001、alpha→0（tween 150ms）、间距 6→0、
-    // 录音键高 58↔84dp（spring 0.5/400）。
-    val sideWeight by animateFloatAsState(if (recording) 0.001f else 1f, tween(150), label = "composer_side_weight")
+    // 三键行录音状态动画（原版 ky1.d / ky1.h）：侧键 weight→0.001、alpha→0（tween 150ms）、间距 6→0
+    // （spring 0.5/400）、录音键高 58↔84dp（spring 0.5/400），两侧键高度固定 58dp。
+    // spring(0.5, 400) 欠阻尼会过冲：weight 必须 > 0（原版 ky1.d：coerceAtLeast(0.001f)）、
+    // spacing 夹到 ≥0、alpha 夹到 0..1，否则 Modifier.weight 抛 invalid weight。
+    val springSpec = spring<Float>(dampingRatio = 0.5f, stiffness = 400f)
+    val sideWeight by animateFloatAsState(if (recording) 0.001f else 1f, springSpec, label = "composer_side_weight")
     val sideAlpha by animateFloatAsState(if (recording) 0f else 1f, tween(150), label = "composer_side_alpha")
     val recordHeight by animateDpAsState(
         if (recording) 84.dp else 58.dp,
         spring(dampingRatio = 0.5f, stiffness = 400f),
         label = "voice_tool_button_height",
     )
-    val toolGap by animateDpAsState(if (recording) 0.dp else 6.dp, tween(150), label = "composer_tool_gap")
+    val toolGap by animateDpAsState(
+        if (recording) 0.dp else 6.dp,
+        spring(dampingRatio = 0.5f, stiffness = 400f),
+        label = "composer_tool_gap",
+    )
+    val clampedSideWeight = sideWeight.coerceAtLeast(0.001f)
+    val clampedToolGap = toolGap.coerceAtLeast(0.dp)
+    val clampedSideAlpha = sideAlpha.coerceIn(0f, 1f)
 
     WqEdgeScaffold(
         listState = listState,
         // 原版发消息页 ky1 的 ScreenScaffold edgeButtonSpacing = 4dp。
         edgeButtonSpacing = 4.dp,
+        // 原版 fhc.a 默认列表项间距 = Arrangement.spacedBy(4.dp)。
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         edge = {
             WqEdgeButton(
                 icon = WqIcons.Send,
                 contentDescription = "发送",
                 onClick = { doSend() },
                 enabled = canSend,
+                // 原版 ky1.f：禁用容器 surfaceContainerHigh、禁用前景 onSurfaceVariant。
+                disabledContentColor = cs.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
@@ -549,7 +571,8 @@ fun ChatInputPane(
                 Text(
                     "发消息",
                     style = MaterialTheme.typography.titleMedium,
-                    color = cs.onSurface,
+                    // 原版 ib2.fb2：标题 primary 色。
+                    color = cs.primary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -568,74 +591,84 @@ fun ChatInputPane(
                 )
             }
         }
-        // 输入卡：「消息」+「N 字」；富文本输入（token 内联显示）；可选快速发送按钮（卡内右下）。
+        // 输入卡（原版 ky1.c）：「消息」+「N 字」；富文本输入（token 内联显示）；
+        // 20dp 圆角、surfaceContainerHigh、顶部 10dp / 内部水平 12dp；快速发送按钮 28dp 叠加在右下。
         item(key = "input") {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                     .background(cs.surfaceContainerHigh)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(top = 10.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("消息", color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                    Spacer(Modifier.weight(1f))
-                    if (charCount > 0) {
-                        Text(
-                            "$charCount 字",
-                            color = cs.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(2.dp))
-                WqBasicTextField(
-                    state = textState,
-                    singleLine = false,
-                    maxLines = 4,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
-                    cursorBrush = SolidColor(cs.primary),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                        .focusRequester(focusRequester),
-                    placeholder = {
-                        Text("输入消息", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                    },
-                    showPlaceholder = textState.text.isEmpty(),
-                    outputTransformation = WqComposerOutputTransformation,
-                )
-                if (quickSendButtonEnabled && textStr.isNotBlank()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Box(
-                            modifier = Modifier.padding(top = 4.dp).size(30.dp).clip(CircleShape)
-                                .background(cs.primary)
-                                .clickable(role = Role.Button, onClick = { doSend() })
-                                .semantics { contentDescription = "发送" },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                WqIcons.Send,
-                                contentDescription = null,
-                                tint = cs.onPrimary,
-                                modifier = Modifier.size(18.dp),
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("消息", color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                        Spacer(Modifier.weight(1f))
+                        if (charCount > 0) {
+                            Text(
+                                "$charCount 字",
+                                color = cs.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium,
                             )
                         }
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    WqBasicTextField(
+                        state = textState,
+                        singleLine = false,
+                        maxLines = 4,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
+                        cursorBrush = SolidColor(cs.primary),
+                        // 原版 ky1.c：开启快速发送时文本框 end padding 30dp，给右下角 28dp 按钮让位。
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(end = if (quickSendButtonEnabled) 30.dp else 0.dp)
+                            .heightIn(min = 44.dp)
+                            .focusRequester(focusRequester),
+                        placeholder = {
+                            Text("输入消息", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                        },
+                        showPlaceholder = textState.text.isEmpty(),
+                        outputTransformation = WqComposerOutputTransformation,
+                    )
+                }
+                if (quickSendButtonEnabled) {
+                    // 原版 ky1.c + ib2.b：28dp 圆形 surfaceContainer/onSurface，Send 16dp，右下 8dp。
+                    Box(
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp)
+                            .size(28.dp).clip(CircleShape)
+                            .background(cs.surfaceContainer)
+                            .clickable(enabled = canSend, role = Role.Button, onClick = { doSend() })
+                            .semantics { contentDescription = "快速发送" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            WqIcons.Send,
+                            contentDescription = null,
+                            tint = if (canSend) cs.onSurface else cs.onSurface.copy(alpha = 0.38f),
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
             }
         }
-        // 三键行：表情 / 按住录音 / 图片（录音中侧键收起、录音键增高显示 26 根波形）。
+        // 三键行（原版 ky1.d）：表情 / 按住录音 / 图片 —— 图标在上、文案在下；两侧键固定 58dp，
+        // 仅录音键 58↔84dp；录音中侧键收起、录音键显示 26 根波形。
         item(key = "tools") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(toolGap)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(clampedToolGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 ComposerActionPill(
                     icon = WqIcons.Mood,
                     label = "表情",
-                    height = recordHeight,
-                    container = cs.surfaceContainerHigh,
-                    contentColor = cs.onSurfaceVariant,
+                    container = cs.surfaceContainer,
+                    contentColor = cs.onSurface,
                     enabled = !recording,
                     onClick = {
                         syncDraft()
                         onEmoji()
                     },
-                    modifier = Modifier.weight(sideWeight).alpha(sideAlpha),
+                    modifier = Modifier.weight(clampedSideWeight).alpha(clampedSideAlpha),
                 )
                 if (!hideVoiceButton) {
                     ComposerRecordKey(
@@ -649,15 +682,14 @@ fun ChatInputPane(
                 ComposerActionPill(
                     icon = WqIcons.Image,
                     label = "图片",
-                    height = recordHeight,
-                    container = cs.surfaceContainerHigh,
-                    contentColor = cs.onSurfaceVariant,
+                    container = cs.surfaceContainer,
+                    contentColor = cs.onSurface,
                     enabled = !recording,
                     onClick = {
                         syncDraft()
                         onImage()
                     },
-                    modifier = Modifier.weight(sideWeight).alpha(sideAlpha),
+                    modifier = Modifier.weight(clampedSideWeight).alpha(clampedSideAlpha),
                 )
             }
         }
@@ -674,7 +706,7 @@ fun ChatInputPane(
         }
         // 粘贴 / 换行（各半宽）；空剪贴板静默忽略。
         item(key = "paste_row") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ComposerWidePill(
                     icon = WqIcons.ContentPaste,
                     label = "粘贴",
@@ -705,68 +737,77 @@ fun ChatInputPane(
     }
 }
 
-/** 回复卡片（原版 ky1.e）：回复图标 + 「回复 名字」+ 原文摘要 + 关闭。 */
+/**
+ * 回复卡片（原版 ky1.e）：18dp 圆角、secondaryContainer 底、padding-start 10dp；
+ * Reply 20dp + 「回复 名字」/摘要（onSecondaryContainer，摘要 0.78 alpha；labelSmall 变体）；
+ * 右侧 48dp 触摸区的 20dp Close（contentDescription「取消回复」）。
+ */
 @Composable
 private fun ComposerReplyCard(reply: WqReplyRef, onClose: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(cs.surfaceContainerHigh)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .background(cs.secondaryContainer)
+            .padding(start = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(WqIcons.Reply, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
+        Icon(WqIcons.Reply, contentDescription = null, tint = cs.onSecondaryContainer, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 "回复 ${reply.senderName.ifBlank { "消息" }}",
-                color = cs.onSurface,
-                style = MaterialTheme.typography.labelMedium,
+                color = cs.onSecondaryContainer,
+                style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 reply.text.ifBlank { "[消息]" },
-                color = cs.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyExtraSmall,
+                color = cs.onSecondaryContainer.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Box(
-            Modifier.size(26.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose)
-                .semantics { contentDescription = "关闭" },
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose)
+                .semantics { contentDescription = "取消回复" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(WqIcons.Close, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Icon(WqIcons.Close, contentDescription = null, tint = cs.onSecondaryContainer, modifier = Modifier.size(20.dp))
         }
     }
 }
 
-/** 发消息页三键之一：图标在上、文字在下的圆角键。 */
+/**
+ * 发消息页三键之一（原版 ky1.g 非紧凑形态）：Column 图标 22dp 在上 + labelSmall 在下；
+ * shapes.medium（18dp）圆角、高 58dp、内边距 4dp 水平 / 7dp 垂直（颜色由调用方传入）。
+ */
 @Composable
 private fun ComposerActionPill(
     icon: ImageVector,
     label: String,
     container: Color,
     contentColor: Color,
-    height: Dp = 58.dp,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    var base = modifier.height(height).clip(RoundedCornerShape(20.dp)).background(container)
+    var base = modifier.height(58.dp).clip(MaterialTheme.shapes.medium).background(container)
     if (onClick != null) base = base.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     Box(
-        modifier = base.semantics {
-            contentDescription = label
-            role = Role.Button
-        },
+        modifier = base.padding(horizontal = 4.dp, vertical = 7.dp)
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(2.dp))
             Text(
                 label,
                 color = contentColor,
@@ -778,10 +819,10 @@ private fun ComposerActionPill(
 }
 
 /**
- * 发消息页录音键（原版 ky1.h / y7d）：
- * - 待机：「按住录音」（麦克风 22dp + 文案）；按住 → 真实录音；
- * - Recording：增高并显示 26 根实时波形（不显示文案）；
- * - Stopping：「处理中」。
+ * 发消息页录音键（原版 ky1.h / y7d / pf1.i）：
+ * - 待机 primaryContainer/onPrimaryContainer：Mic 22dp + 「按住录音」（Column，图标在上）；
+ * - 录音中 errorContainer/onErrorContainer：增高到 84dp，仅显示 26 根实时波形；
+ * - Stopping surfaceContainerHigh/onSurfaceVariant：GraphicEq 22dp + 「处理中」。
  * <800ms 丢弃（吐司「录音时间太短」）、滑出取消（「已取消发送」）、≥800ms 松手进语音输入页。
  */
 @Composable
@@ -798,10 +839,20 @@ private fun ComposerRecordKey(
     val curOnPress by rememberUpdatedState(onPress)
     val curOnRelease by rememberUpdatedState(onRelease)
     val label = if (stopping) "处理中" else if (recording) "松开完成" else "按住录音"
-    val container = if (recording) cs.primary else cs.primaryContainer
-    val contentColor = if (recording) cs.onPrimary else cs.onPrimaryContainer
+    val container = when {
+        stopping -> cs.surfaceContainerHigh
+        recording -> cs.errorContainer
+        else -> cs.primaryContainer
+    }
+    val contentColor = when {
+        stopping -> cs.onSurfaceVariant
+        recording -> cs.onErrorContainer
+        else -> cs.onPrimaryContainer
+    }
+    val icon = if (stopping) WqIcons.GraphicEq else if (recording) WqIcons.Stop else WqIcons.Mic
     Box(
-        modifier = modifier.height(height).clip(RoundedCornerShape(20.dp)).background(container)
+        modifier = modifier.height(height).clip(MaterialTheme.shapes.medium).background(container)
+            .padding(horizontal = 4.dp, vertical = 7.dp)
             .semantics {
                 contentDescription = label
                 role = Role.Button
@@ -838,9 +889,11 @@ private fun ComposerRecordKey(
                 modifier = Modifier.width(3.dp * 26 + 3.dp * 25),
             )
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(WqIcons.Mic, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(4.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
                 Text(
                     label,
                     color = contentColor,
@@ -852,7 +905,10 @@ private fun ComposerRecordKey(
     }
 }
 
-/** 发消息页「插入语音文件 / 粘贴 / 换行 / @全体成员」：图标 + 文案的胶囊按钮（高 44dp、全圆）。 */
+/**
+ * 发消息页紧凑按钮（原版 ky1.g 紧凑形态「插入语音文件 / @全体成员 / 粘贴 / 换行」）：
+ * shapes.medium（18dp）圆角、高 48dp、surfaceContainer/onSurface、Column（图标 20dp + 5dp + labelMedium）。
+ */
 @Composable
 private fun ComposerWidePill(
     icon: ImageVector,
@@ -861,17 +917,18 @@ private fun ComposerWidePill(
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier.height(44.dp).clip(RoundedCornerShape(50))
-            .background(cs.surfaceContainerHigh)
+    Box(
+        modifier = modifier.height(48.dp).clip(MaterialTheme.shapes.medium)
+            .background(cs.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+            .padding(horizontal = 4.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = cs.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.height(5.dp))
+            Text(label, color = cs.onSurface, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
     }
 }

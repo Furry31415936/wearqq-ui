@@ -95,7 +95,7 @@ data class WqSettings(
     val astraMultimodal: Boolean = false,
     val astraAutoGroupRequests: Boolean = false,
     val astraPrompt: String =
-        "以自然、简洁、可靠的方式协助我；需要操作 WearQQ 时先说明计划，并严格遵守审批要求。",
+        "以自然、简洁、可靠的方式协助我；需要操作 WearQQ Nova 时先说明计划，并严格遵守审批要求。",
     val aiSummaryEnabled: Boolean = false,
     val summarizeUnread: Boolean = false,
     val summaryStyle: Int = 0, // 0=要点 1=一句话 2=详细

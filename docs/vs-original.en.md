@@ -106,7 +106,25 @@
     - New `WqScrollScaffold` (`ScreenScaffold`'s `ScrollState` overload with the default `ScrollIndicator(ScrollState)`) wraps the `verticalScroll` text pages: Qzone post detail, Qzone publish and the statement reader (`StatementScreen`, reused by Me → Statements & licences).
     - No other layout changes: every list keeps its own `contentPadding` / scroll logic / bottom buttons; no new dependencies.
 
-## 3. Kept faithful to the original (intentional fidelity)
+17. **Compose page / chat bottom bar key colours and compose layout aligned to the original (this update)**
+
+    - Per the original `ky1` (compose page) / `pf1.h` (chat bottom bar): the three chat-bar keys now use emoji `secondaryContainer`/`onSecondaryContainer`, hold-to-record `primary`/`onPrimary` (recording: `errorContainer`/`onErrorContainer`) and open-input `primaryContainer`/`onPrimaryContainer`; the compose page uses a `primary` title, 4dp list spacing, a 20dp-rounded `surfaceContainerHigh` input card with 10dp top padding, 12dp inner horizontal padding and a 28dp quick-send round button (8dp from bottom-right, 30dp trailing inset), icon-above-label keys (side keys `surfaceContainer`, 58dp high, 18dp corners; the hold-to-record key `primaryContainer` 58dp, expanding 58↔84dp while recording to show 26 `onErrorContainer` waveform bars while the side keys fade out; stopping state `surfaceContainerHigh`/`onSurfaceVariant` + GraphicEq), an 18dp-rounded `secondaryContainer` reply card with a 0.78-alpha summary, half-width paste / newline pills with 6dp gap, and a disabled EdgeButton in `surfaceContainerHigh` + `onSurfaceVariant`. Spring overshoot is clamped as in the original (weight ≥ 0.001, spacing ≥ 0, alpha 0..1) so under-damped springs cannot raise `invalid weight`.
+
+18. **Contacts multi-select and batch actions (new; not in the original)**
+
+    - The header 「多选」 pill enters selection mode (「全选 / 取消全选」 plus a round 「退出多选」 chip; the main tabs are a horizontal pager whose left-edge swipe switches pages, so an explicit exit key is provided); rows show a 22dp selection circle and selected rows use `primaryContainer`; the bottom `EdgeButton` 「操作 (N)」 opens a full-screen action sheet (mute / unmute (by selection state) / leave groups (N) / delete friends (N) / cancel); leaving groups and deleting friends ask for confirmation and show a RoundToast; mute is synchronised both ways with the linked chat DND; leaving / deleting also removes the linked chat and its local messages.
+
+19. **Me page bottom rebuilt, plus About / Account management / My Favorites (this update)**
+
+    - The bottom of Me is now five icon-and-label capsule rows (My Favorites / Account Management / Settings / About / Log out in `errorContainer` red) and the old footer is removed; 「声明与许可」 is upgraded to 「关于」 (original `j1` structure + revised discontinuation notice + repository row + Developers / original developers / special thanks + our own changelog + full MIT text + 21 open-source components and libraries); new 「账号管理」 (original `o6`: switch / swipe-to-delete / no swipe when only one remains / add-account button) and 「我的收藏」 (original `fm7`: list / detail / full-screen viewer).
+
+20. **App renamed to WearQQ Nova (repository is still `wearqq-ui`)**
+
+    - In-app branding (welcome page, About, storage page, default AI prompt, notification titles, …) replaces 「WearQQ Next」 with 「WearQQ Nova」 (「WearQQ Next」 remains only in the discontinuation notice and in comments / docs describing the original project); the manifest label becomes WearQQ Nova; the package name, internal symbols such as `WearQQApp` / `WearQQTheme`, and the repository name stay unchanged.
+
+21. **GitHub icon (Simple Icons, CC0)**
+
+    - The repository row on the About page uses the GitHub mark (from Simple Icons, CC0-1.0) only as a link to the repository; no affiliation with GitHub; see `THIRD_PARTY_NOTICES.md`.
 
 - Onboarding flow structure and wording: welcome → stutter notice (5s) → screen-fit → privacy statement → non-commercial statement → disclaimer (10s) → QR; every page is a list on the official `ScreenScaffold` with the official `EdgeButton` at the bottom (original `r7a` / `mm3`), and the crown scrolls; the three statements use a labelled button (下一步 / 已了解) with a 「等待 N 秒」 disabled countdown, while welcome / screen-fit / QR use icon-only buttons (下一步 / 刷新二维码); the QR code is a local ZXing demo code (UI demo, cannot log in).
 - Empty-chat copy 「暂无消息」 and 「发条消息，和大家打个招呼吧」.
@@ -127,7 +145,7 @@
 
 The demo package presents the interface as it appears in real use, including storage usage, feature support and interaction. It is a UI-only demo. Network features remain disabled and no network requests are made. The items below record the current gaps versus the original.
 
-- **No engine**: no login, no real messaging, no QQ protocol; all data comes from synthetic `DemoBackend` samples (青柠, 林可, 陈屿, 周小满, 苏木, …).
+- **Multi-select / account management / my favorites**: multi-select and its batch actions only apply to demo data; account management has 3 sample accounts (switching / deleting only updates `me` and all share the same sample chats; adding an account only shows a toast); my favorites holds 5 local sample items (photos from `assets/photos/`) with no network loading / paging / retry; the original 7-tap-on-app-icon developer unlock is not implemented., no real messaging, no QQ protocol; all data comes from synthetic `DemoBackend` samples (青柠, 林可, 陈屿, 周小满, 苏木, …).
 - **Voice**: recording and playback are real (`MediaRecorder` AAC 16 kHz mono / `MediaPlayer`), while **transcription is demo text** (after 1.6s it returns the fixed sample 「明天上午十点开会，记得带上项目资料。」, offline, no ASR); 「插入语音文件」 uses 3 built-in WAV samples (`assets/audio/`) and reads no system audio library nor requests storage / gallery permission (the original has a permission flow); chat voice bubbles only show the waveform and duration and do not play when tapped (the original's in-chat playback / long-press menu is not reproduced); voice and text sent from the voice page carry no reply quote (same as the original).
 - **Compose-page simplifications**: the image picker uses 4 built-in sample photos (`assets/photos/`) and reads no system gallery nor requests storage permission (the original `pe1` has a gallery permission flow); 「@全体成员」 is available in any group without an @all token yet (the original restricts it to the owner / admins); the original `useSingleSendButton` (single-send-key chat bar variant) is not wired; the scroll indicator is now the official `ScrollIndicator` (same official behaviour as the original; the custom decorative scrollbar was removed); `WqEdgeScaffold` now uses the official `ScreenScaffold` to host the `EdgeButton` (same as the original `r7a`) instead of hand-rolled height show/hide.
 - **Login is a demo**: the QR code is generated locally by ZXing with a fixed demo payload (`WearQQ-UI-DEMO-QR`); it is not a real login QR code and nothing is sent over the network; there is no wlogin / multi-mode login. The login screen follows real usage. Network login remains disabled. The 「进入主界面（演示）」 pill on the QR page is only an offline demo entry.

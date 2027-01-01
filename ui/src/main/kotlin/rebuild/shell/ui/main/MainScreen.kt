@@ -67,7 +67,9 @@ sealed interface MainDetail {
         val returnTo: MainDetail? = null,
     ) : MainDetail
     data object QzoneNotifications : MainDetail
-    data object Statements : MainDetail
+    data object About : MainDetail
+    data object AccountManagement : MainDetail
+    data object MyFavorites : MainDetail
     data object Settings : MainDetail
     data object Notifications : MainDetail
     data object AddFriend : MainDetail
@@ -97,7 +99,9 @@ internal fun MainDetail?.encodeToken(): String {
             "${enc(d.avatar?.text.orEmpty())}|${d.avatar?.seed ?: 0}|${if (d.avatar != null) 1 else 0}|" +
             "${d.returnTo.encodeToken()}"
         MainDetail.QzoneNotifications -> "qnotices"
-        MainDetail.Statements -> "statements"
+        MainDetail.About -> "about"
+        MainDetail.AccountManagement -> "accounts"
+        MainDetail.MyFavorites -> "favorites"
         MainDetail.Settings -> "settings"
         MainDetail.Notifications -> "notifications"
         MainDetail.AddFriend -> "addfriend"
@@ -124,7 +128,9 @@ internal fun String.decodeDetailToken(): MainDetail? {
             returnTo = p.drop(6).joinToString("|").decodeDetailToken(),
         )
         "qnotices" -> MainDetail.QzoneNotifications
-        "statements" -> MainDetail.Statements
+        "about" -> MainDetail.About
+        "accounts" -> MainDetail.AccountManagement
+        "favorites" -> MainDetail.MyFavorites
         "settings" -> MainDetail.Settings
         "notifications" -> MainDetail.Notifications
         "addfriend" -> MainDetail.AddFriend
@@ -224,6 +230,8 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 onMute = { backend.toggleChatMuted(it) },
                 onMarkRead = { backend.markChatRead(it) },
                 onMarkAllRead = { backend.markAllChatsRead() },
+                onMuteContacts = { ids, muted -> backend.setContactsMuted(ids, muted) },
+                onRemoveContacts = { ids -> backend.removeContacts(ids) },
                 onToggleLike = { backend.toggleQzoneLike(it) },
                 onLogout = onLogout,
                 onOpenNotifications = { go(MainDetail.Notifications) },
@@ -330,7 +338,19 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 onBack = { go(null) },
             )
 
-            MainDetail.Statements -> StatementsDetailScreen(onBack = { go(null) })
+            MainDetail.About -> AboutScreen(onBack = { go(null) })
+            MainDetail.AccountManagement -> AccountManagementScreen(
+                accounts = data.accounts,
+                currentUin = data.me.uin,
+                onSwitch = { backend.switchAccount(it) },
+                onDelete = { backend.deleteAccount(it) },
+                onAdd = { toast.show("演示版本不支持添加账号") },
+                onBack = { go(null) },
+            )
+            MainDetail.MyFavorites -> MyFavoritesScreen(
+                favorites = data.favorites,
+                onBack = { go(null) },
+            )
             MainDetail.Settings -> SettingsScreen(
                 contacts = data.contacts,
                 chats = data.chats,
@@ -365,6 +385,8 @@ private fun MainTabs(
     onMute: (String) -> Unit,
     onMarkRead: (String) -> Unit,
     onMarkAllRead: () -> Unit,
+    onMuteContacts: (Set<String>, Boolean) -> Unit,
+    onRemoveContacts: (Set<String>) -> Unit,
     onToggleLike: (String) -> Unit,
     onLogout: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -388,6 +410,8 @@ private fun MainTabs(
                     onFilterChange = onContactFilterChange,
                     onOpenContact = { onOpen(MainDetail.Contact(it)) },
                     onOpenAddFriend = onOpenAddFriend,
+                    onMuteContacts = onMuteContacts,
+                    onRemoveContacts = onRemoveContacts,
                 )
                 MainTab.Qzone -> QzonePage(
                     data = data,
@@ -396,8 +420,10 @@ private fun MainTabs(
                 )
                 MainTab.Me -> MePage(
                     data = data,
-                    onOpenStatements = { onOpen(MainDetail.Statements) },
+                    onOpenFavorites = { onOpen(MainDetail.MyFavorites) },
+                    onOpenAccountManagement = { onOpen(MainDetail.AccountManagement) },
                     onOpenSettings = { onOpen(MainDetail.Settings) },
+                    onOpenAbout = { onOpen(MainDetail.About) },
                     onLogout = onLogout,
                 )
             }

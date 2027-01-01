@@ -110,7 +110,7 @@ fun StorageSettingsPage(
                 modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                     .background(cs.surfaceContainer).padding(horizontal = 10.dp, vertical = 10.dp),
             ) {
-                Text("WearQQ 当前占用", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
+                Text("WearQQ Nova 当前占用", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
                 Spacer(Modifier.size(2.dp))
                 Text(wqFormatBytes(usage.totalBytes), color = cs.onSurface, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.size(2.dp))

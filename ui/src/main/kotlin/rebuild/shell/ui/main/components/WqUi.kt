@@ -287,3 +287,33 @@ fun WqTopCapsule(
         }
     }
 }
+
+/**
+ * 页头小胶囊（带图标 + 文案）：高 30dp、全圆、secondaryContainer / onSecondaryContainer。
+ * 用于好友群聊页头右侧「多选」以及选择模式下的「全选 / 取消全选」。
+ */
+@Composable
+fun WqLabelCapsule(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier.height(30.dp).clip(RoundedCornerShape(50))
+            .background(cs.secondaryContainer)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = cs.onSecondaryContainer, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(
+            label,
+            color = cs.onSecondaryContainer,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+        )
+    }
+}

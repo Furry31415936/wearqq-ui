@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -58,6 +59,9 @@ fun WqEdgeButton(
     enabled: Boolean = true,
     tone: WqEdgeTone = WqEdgeTone.Primary,
     size: EdgeButtonSize = EdgeButtonSize.Medium,
+    /** 覆盖禁用态容器/前景色（默认沿用 v.e 的 surfaceContainerHigh / outline）。 */
+    disabledContainerColor: Color? = null,
+    disabledContentColor: Color? = null,
     label: String? = null,
     holdGesture: Boolean = false,
     onHoldStart: () -> Unit = {},
@@ -77,9 +81,9 @@ fun WqEdgeButton(
     val colors = ButtonDefaults.buttonColors(
         containerColor = container,
         contentColor = contentColor,
-        disabledContainerColor = cs.surfaceContainerHigh,
+        disabledContainerColor = disabledContainerColor ?: cs.surfaceContainerHigh,
         // 原版 v.e 禁用态前景色 = x12.u = outline。
-        disabledContentColor = cs.outline,
+        disabledContentColor = disabledContentColor ?: cs.outline,
     )
     // 原版 v.e 的图标尺寸：icon-only 时 46→24dp、56/70→32dp、96→36dp；带文案时 24dp。
     val iconSize: Dp = when {

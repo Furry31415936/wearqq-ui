@@ -6,11 +6,14 @@ import kotlinx.coroutines.flow.update
 import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.main.model.ChatKind
 import rebuild.shell.ui.main.model.ContactKind
+import rebuild.shell.ui.main.model.WqAccount
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqAudioSample
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.model.WqContact
+import rebuild.shell.ui.main.model.WqFavorite
+import rebuild.shell.ui.main.model.WqFavoriteType
 import rebuild.shell.ui.main.model.WqFriendCandidate
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqMe
@@ -54,7 +57,14 @@ object DemoBackend : WqBackend {
 
     override fun toggleChatMuted(chatId: String) {
         _main.update { d ->
-            d.copy(chats = d.chats.map { if (it.id == chatId) it.copy(muted = !it.muted) else it })
+            val target = d.chats.firstOrNull { it.id == chatId } ?: return@update d
+            val muted = !target.muted
+            d.copy(
+                chats = d.chats.map { if (it.id == chatId) it.copy(muted = muted) else it },
+                contacts = d.contacts.map {
+                    if (it.chatId == chatId) it.copy(muted = muted) else it
+                },
+            )
         }
     }
 
@@ -243,6 +253,52 @@ object DemoBackend : WqBackend {
         }
     }
 
+    override fun setContactsMuted(ids: Set<String>, muted: Boolean) {
+        if (ids.isEmpty()) return
+        _main.update { d ->
+            val chatIds = d.contacts.filter { it.id in ids && it.chatId != null }.mapNotNull { it.chatId }.toSet()
+            d.copy(
+                contacts = d.contacts.map { if (it.id in ids) it.copy(muted = muted) else it },
+                chats = d.chats.map { if (it.id in chatIds) it.copy(muted = muted) else it },
+            )
+        }
+    }
+
+    override fun removeContacts(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        _main.update { d ->
+            val chatIds = d.contacts.filter { it.id in ids }.mapNotNull { it.chatId }.toSet()
+            d.copy(
+                contacts = d.contacts.filterNot { it.id in ids },
+                chats = d.chats.filterNot { it.id in chatIds },
+                messages = d.messages - chatIds,
+            )
+        }
+    }
+
+    override fun switchAccount(uin: String) {
+        _main.update { d ->
+            val target = d.accounts.firstOrNull { it.uin == uin } ?: return@update d
+            if (d.me.uin == uin) return@update d
+            d.copy(me = d.me.copy(uin = target.uin, nickname = target.nickname, signature = target.signature, avatar = target.avatar))
+        }
+    }
+
+    override fun deleteAccount(uin: String) {
+        _main.update { d ->
+            if (d.accounts.size <= 1) return@update d
+            val target = d.accounts.firstOrNull { it.uin == uin } ?: return@update d
+            val remaining = d.accounts.filterNot { it.uin == uin }
+            val me = if (d.me.uin == uin) {
+                val next = remaining.first()
+                d.me.copy(uin = next.uin, nickname = next.nickname, signature = next.signature, avatar = next.avatar)
+            } else {
+                d.me
+            }
+            d.copy(accounts = remaining, me = me)
+        }
+    }
+
     private val PINNED_FIRST = compareByDescending<WqChatSummary> { it.pinned }
 
     /** 最近活动重排：把会话移到其所在分组（置顶组 / 非置顶组）最前，其余保持相对顺序。 */
@@ -265,8 +321,13 @@ object DemoBackend : WqBackend {
             avatar = WqAvatar("青", 2, "avatars/me.png"),
         ),
         stickers = demoStickers,
+        accounts = listOf(
+            WqAccount("28601", "青柠", "把每一天过成喜欢的样子。", WqAvatar("青", 2, "avatars/me.png")),
+            WqAccount("20011", "林可", "去看展，去吹风。", WqAvatar("林", 1, "avatars/lin.png")),
+            WqAccount("20013", "苏木", "读书、播客与晚风。", WqAvatar("苏", 3, "avatars/su.png")),
+        ),
         chats = listOf(
-            WqChatSummary("c0", "WearQQ 开发者群", "林可：新的主界面稿子已经贴到仓库了", "10:24", 3, true, false, ChatKind.Group, WqAvatar("开", 0, "avatars/group_dev.png")),
+            WqChatSummary("c0", "WearQQ Nova 开发者群", "林可：新的主界面稿子已经贴到仓库了", "10:24", 3, true, false, ChatKind.Group, WqAvatar("开", 0, "avatars/group_dev.png")),
             WqChatSummary("c1", "林可", "周末一起去看展吗？", "09:12", 0, false, false, ChatKind.Friend, WqAvatar("林", 1, "avatars/lin.png")),
             WqChatSummary("c2", "产品讨论组", "周报记得在周五前提交~", "昨天", 12, false, true, ChatKind.Group, WqAvatar("产", 2, "avatars/group_product.png")),
             WqChatSummary("c3", "陈屿", "[图片] 新一期的封面做好了", "周三", 0, false, false, ChatKind.Friend, WqAvatar("陈", 3, "avatars/chen.png")),
@@ -274,7 +335,7 @@ object DemoBackend : WqBackend {
             WqChatSummary("c5", "妈妈", "天冷了记得加衣服", "周一", 0, false, false, ChatKind.Friend, WqAvatar("妈", 2, "avatars/mom.png")),
         ),
         contacts = listOf(
-            WqContact("g0", "WearQQ 开发者群", "128 人", ContactKind.Group, memberCount = 128, avatar = WqAvatar("开", 0, "avatars/group_dev.png"), chatId = "c0"),
+            WqContact("g0", "WearQQ Nova 开发者群", "128 人", ContactKind.Group, memberCount = 128, avatar = WqAvatar("开", 0, "avatars/group_dev.png"), chatId = "c0"),
             WqContact("g1", "产品讨论组", "24 人", ContactKind.Group, memberCount = 24, avatar = WqAvatar("产", 2, "avatars/group_product.png"), chatId = "c2"),
             WqContact("g2", "摄影同好会", "57 人", ContactKind.Group, memberCount = 57, avatar = WqAvatar("摄", 1, "avatars/group_photo.png"), chatId = "c4"),
             WqContact("f0", "林可", "在线", ContactKind.Friend, online = true, avatar = WqAvatar("林", 1, "avatars/lin.png"), chatId = "c1"),
@@ -366,6 +427,53 @@ object DemoBackend : WqBackend {
                     0.93f, 0.77f, 0.95f, 1.00f, 0.77f, 0.70f, 0.85f, 0.95f, 0.93f,
                     0.99f, 0.71f, 0.91f, 0.65f, 0.99f, 0.72f, 1.00f, 0.72f,
                 ),
+            ),
+        ),
+        favorites = listOf(
+            WqFavorite(
+                id = "fav1",
+                type = WqFavoriteType.Gallery,
+                title = "江边的傍晚",
+                summary = "傍晚的风很温柔，沿着江边走了四十分钟。城市的灯一点点亮起来。",
+                source = "QQ空间",
+                collectedAtMillis = 1_798_636_200_000L,
+                images = listOf("photos/river.jpg", "photos/sunset.jpg"),
+                starred = true,
+            ),
+            WqFavorite(
+                id = "fav2",
+                type = WqFavoriteType.Link,
+                title = "Wear Material 3 设计指南",
+                summary = "",
+                source = "浏览器",
+                collectedAtMillis = 1_798_540_320_000L,
+                linkUrl = "https://m3.material.io/",
+            ),
+            WqFavorite(
+                id = "fav3",
+                type = WqFavoriteType.Text,
+                title = "把每一天过成喜欢的样子。",
+                summary = "",
+                source = "聊天",
+                collectedAtMillis = 1_798_420_320_000L,
+            ),
+            WqFavorite(
+                id = "fav4",
+                type = WqFavoriteType.Gallery,
+                title = "播客封面",
+                summary = "新一期播客更新了：聊聊手表上的信息密度。",
+                source = "聊天",
+                collectedAtMillis = 1_798_382_400_000L,
+                images = listOf("photos/podcast.jpg"),
+            ),
+            WqFavorite(
+                id = "fav5",
+                type = WqFavoriteType.Gallery,
+                title = "晚霞",
+                summary = "",
+                source = "QQ空间",
+                collectedAtMillis = 1_798_272_300_000L,
+                images = listOf("photos/sunset.jpg", "photos/cover.jpg"),
             ),
         ),
     )

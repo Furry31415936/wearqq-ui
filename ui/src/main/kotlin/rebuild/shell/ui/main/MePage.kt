@@ -1,6 +1,7 @@
 package rebuild.shell.ui.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,20 +29,25 @@ import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
-import rebuild.shell.ui.main.components.WqActionRow
 import rebuild.shell.ui.main.components.WqAvatar
+import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqMe
 import rebuild.shell.ui.main.components.WqListScaffold
 
-/** ④ 我的：个人资料 + 统计 + 声明/设置/退出登录。 */
+/**
+ * ④ 我的：个人资料 + 统计 + 底部动作行（对齐原版 zb5.m 行样式：纯图标胶囊行、无箭头）：
+ * 我的收藏 / 账号管理 / 设置 / 关于 / 退出登录（errorContainer 红色提醒）。
+ */
 @Composable
 fun MePage(
     data: WqMainData,
-    onOpenStatements: () -> Unit,
+    onOpenFavorites: () -> Unit,
+    onOpenAccountManagement: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val me = data.me
@@ -69,15 +75,47 @@ fun MePage(
                 }
             }
             item { Spacer(Modifier.height(2.dp)) }
-            item { WqActionRow(WqIcons.Info, "声明与许可", onOpenStatements) }
-            item { WqActionRow(WqIcons.Settings, "设置", onOpenSettings) }
-            item { WqActionRow(WqIcons.Logout, "退出登录", onClick = { showLogoutConfirm = true }) }
+            // 原版 zb5.m：icon 24dp + labelMedium 文案；正常 surfaceContainer/onSurface，退出登录 errorContainer。
             item {
-                Text(
-                    "WearQQ Next · UI 预览版",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyExtraSmall,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+                WqOptionRow(
+                    title = "我的收藏",
+                    icon = WqIcons.Bookmarks,
+                    titleStyle = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.clickable(onClick = onOpenFavorites),
+                )
+            }
+            item {
+                WqOptionRow(
+                    title = "账号管理",
+                    icon = WqIcons.PersonAdd,
+                    titleStyle = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.clickable(onClick = onOpenAccountManagement),
+                )
+            }
+            item {
+                WqOptionRow(
+                    title = "设置",
+                    icon = WqIcons.Settings,
+                    titleStyle = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.clickable(onClick = onOpenSettings),
+                )
+            }
+            item {
+                WqOptionRow(
+                    title = "关于",
+                    icon = WqIcons.Info,
+                    titleStyle = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.clickable(onClick = onOpenAbout),
+                )
+            }
+            item {
+                WqOptionRow(
+                    title = "退出登录",
+                    icon = WqIcons.Logout,
+                    titleStyle = MaterialTheme.typography.labelMedium,
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.clickable { showLogoutConfirm = true },
                 )
             }
         }

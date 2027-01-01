@@ -10,8 +10,8 @@ object LoginFlowTexts {
     /** v.v → hc2.java:15 */
     const val WELCOME_TITLE = "欢迎使用"
 
-    /** v.v line 4436 */
-    const val WELCOME_NEXT = "WearQQ\nNext"
+    /** v.v line 4436（软件更名为 WearQQ Nova） */
+    const val WELCOME_NEXT = "WearQQ\nNova"
 
     /** v.u line 4235 */
     const val STUTTER_TITLE = "卡顿声明"

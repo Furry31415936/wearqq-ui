@@ -35,9 +35,52 @@ data class WqContact(
     val kind: ContactKind,
     val online: Boolean = false,
     val memberCount: Int? = null,
+    /** 免打扰（M3.2 联系人多选：批量静音）；与关联会话的 muted 由 WqBackend 保持同步。 */
+    val muted: Boolean = false,
     val avatar: WqAvatar,
     /** 与之对应的会话 id（没有可为 null，用于「发消息」入口）。 */
     val chatId: String? = null,
+)
+
+/**
+ * 多账号登录列表（原版「账号管理」o6）：uin 与 [WqMainData.me] 的 uin 相等者为当前账号。
+ */
+@Immutable
+data class WqAccount(
+    val uin: String,
+    val nickname: String,
+    val signature: String = "",
+    val avatar: WqAvatar,
+)
+
+/** 收藏类型（原版 s24：文字 / 链接 / 图片 / 位置 / 视频 / 文件 / 语音 / 聊天记录 / 其他）。 */
+enum class WqFavoriteType(val label: String) {
+    Text("文字"),
+    Link("链接"),
+    Gallery("图片"),
+    Location("位置"),
+    Video("视频"),
+    File("文件"),
+    Audio("语音"),
+    RichMedia("聊天记录"),
+    Other("其他"),
+}
+
+/**
+ * 我的收藏条目（原版 p24 FavoriteItem 的精简 UI 模型）：
+ * images 为本包 assets 相对路径（如 photos/river.jpg）；collectedAtMillis 用于本地时间显示（MM-dd HH:mm）。
+ */
+@Immutable
+data class WqFavorite(
+    val id: String,
+    val type: WqFavoriteType,
+    val title: String,
+    val summary: String = "",
+    val source: String = "",
+    val collectedAtMillis: Long,
+    val images: List<String> = emptyList(),
+    val linkUrl: String? = null,
+    val starred: Boolean = false,
 )
 
 @Immutable
@@ -206,6 +249,10 @@ data class WqMainData(
     val galleryImages: List<String> = emptyList(),
     /** 「插入语音文件」页可用的内置示例音频。 */
     val audioSamples: List<WqAudioSample> = emptyList(),
+    /** 多账号登录列表（「我的 → 账号管理」；当前账号 = me.uin）。 */
+    val accounts: List<WqAccount> = emptyList(),
+    /** 「我的 → 我的收藏」条目（本地示例数据；空列表显示空态）。 */
+    val favorites: List<WqFavorite> = emptyList(),
 ) {
     companion object {
         val Empty = WqMainData()

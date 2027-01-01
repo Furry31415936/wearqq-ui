@@ -51,7 +51,7 @@ import rebuild.shell.ui.theme.setWqDarkModeOverride
 enum class StatementKind(val title: String, val rawName: String) {
     NonCommercial("非商业化声明", "non_commercial_statement"),
     Disclaimer("免责声明", "disclaimer"),
-    CnWearOverlay("CN Wear Overlay 许可", "cnwearoverlay_license"),
+    CnWearOverlay("CN Wear Overlay 1.3.0 · Star_ZER0", "cnwearoverlay_license"),
 }
 
 /** UI 树里可取的 WqBackend（独立 UI 包 = DemoBackend；整合包 = EngineBackend）。 */

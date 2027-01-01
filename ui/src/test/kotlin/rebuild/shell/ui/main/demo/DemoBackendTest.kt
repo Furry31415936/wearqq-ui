@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.model.WqFavoriteType
 import rebuild.shell.ui.main.model.WqOutgoingPart
 import rebuild.shell.ui.main.model.WqReplyRef
 import rebuild.shell.ui.main.model.WqSticker
@@ -360,5 +361,86 @@ class DemoBackendTest {
         assertEquals("刚刚", c1.timeLabel)
         assertEquals(0, c1.unread)
         assertEquals("c1", d.chats[1].id)
+    }
+
+    @Test
+    fun seedContainsAccountsAndFavorites() {
+        val d = DemoBackend.main.value
+        assertEquals(3, d.accounts.size)
+        assertEquals("28601", d.me.uin)
+        assertTrue(d.accounts.any { it.uin == "28601" && it.nickname == "青柠" })
+        assertEquals(5, d.favorites.size)
+        val fav1 = d.favorites.first { it.id == "fav1" }
+        assertEquals(WqFavoriteType.Gallery, fav1.type)
+        assertTrue(fav1.starred)
+        assertEquals(listOf("photos/river.jpg", "photos/sunset.jpg"), fav1.images)
+        assertTrue(d.favorites.any { it.type == WqFavoriteType.Link && it.linkUrl == "https://m3.material.io/" })
+        assertTrue(d.favorites.any { it.type == WqFavoriteType.Text })
+    }
+
+    @Test
+    fun switchAndDeleteAccount() {
+        DemoBackend.switchAccount("20011")
+        var d = DemoBackend.main.value
+        assertEquals("20011", d.me.uin)
+        assertEquals("林可", d.me.nickname)
+        assertEquals("avatars/lin.png", d.me.avatar.image)
+        // 不存在的账号忽略
+        DemoBackend.switchAccount("nope")
+        assertEquals("20011", DemoBackend.main.value.me.uin)
+        // 删除非当前账号：当前不变
+        DemoBackend.deleteAccount("20013")
+        d = DemoBackend.main.value
+        assertEquals(2, d.accounts.size)
+        assertEquals("20011", d.me.uin)
+        // 删除当前账号：自动切换到剩余账号
+        DemoBackend.deleteAccount("20011")
+        d = DemoBackend.main.value
+        assertEquals(1, d.accounts.size)
+        assertEquals("28601", d.me.uin)
+        assertEquals("青柠", d.me.nickname)
+        // 最后一个账号不可删除
+        DemoBackend.deleteAccount("28601")
+        assertEquals(1, DemoBackend.main.value.accounts.size)
+        assertEquals("28601", DemoBackend.main.value.me.uin)
+    }
+
+    @Test
+    fun muteContactsSyncsContactAndLinkedChat() {
+        DemoBackend.setContactsMuted(setOf("g1", "f3"), true)
+        var d = DemoBackend.main.value
+        assertTrue(d.contacts.first { it.id == "g1" }.muted)
+        assertTrue(d.chats.first { it.id == "c2" }.muted) // g1 → c2
+        assertTrue(d.contacts.first { it.id == "f3" }.muted) // 无关联会话
+        DemoBackend.setContactsMuted(setOf("g1"), false)
+        d = DemoBackend.main.value
+        assertFalse(d.contacts.first { it.id == "g1" }.muted)
+        assertFalse(d.chats.first { it.id == "c2" }.muted)
+        // 会话侧 toggleChatMuted 反向同步联系人
+        DemoBackend.toggleChatMuted("c1")
+        d = DemoBackend.main.value
+        assertTrue(d.chats.first { it.id == "c1" }.muted)
+        assertTrue(d.contacts.first { it.id == "f0" }.muted)
+        DemoBackend.toggleChatMuted("c1")
+        d = DemoBackend.main.value
+        assertFalse(d.chats.first { it.id == "c1" }.muted)
+        assertFalse(d.contacts.first { it.id == "f0" }.muted)
+    }
+
+    @Test
+    fun removeContactsRemovesLinkedChatsAndMessages() {
+        val before = DemoBackend.main.value
+        DemoBackend.removeContacts(setOf("g1", "f1", "nope"))
+        val d = DemoBackend.main.value
+        assertTrue(d.contacts.none { it.id == "g1" || it.id == "f1" })
+        assertTrue(d.chats.none { it.id == "c2" || it.id == "c3" })
+        assertFalse(d.messages.containsKey("c2"))
+        assertFalse(d.messages.containsKey("c3"))
+        assertEquals(before.chats.size - 2, d.chats.size)
+        assertEquals(before.messages["c1"], d.messages["c1"])
+        // 无关联会话的联系人也可移除
+        DemoBackend.removeContacts(setOf("f3"))
+        assertTrue(DemoBackend.main.value.contacts.none { it.id == "f3" })
+        assertEquals(d.chats, DemoBackend.main.value.chats)
     }
 }

@@ -106,7 +106,27 @@
     - 新增 `WqScrollScaffold`（`ScreenScaffold` 的 `ScrollState` 重载，默认 `ScrollIndicator(ScrollState)`）并包裹 `verticalScroll` 文本页：动态详情、发动态、声明正文（`StatementScreen`，供「我的 → 声明与许可」复用）。
     - 无其它布局改动：各列表 `contentPadding` / 滚动逻辑 / 底部按钮保持不变；未新增依赖。
 
-## 三、与原版保持一致的部分（有意复刻）
+17. **发消息页 / 聊天底栏按键配色与发消息页布局对齐原版（本次更新）**
+
+    - 依据原版 `ky1`（发消息页）/`pf1.h`（聊天底栏）：聊天底栏三键改为 表情 `secondaryContainer`/`onSecondaryContainer`、按住录音 `primary`/`onPrimary`（录音中 `errorContainer`/`onErrorContainer`）、打开输入页 `primaryContainer`/`onPrimaryContainer`。
+
+    - 发消息页：标题 `primary`、列表项间距 4dp、输入卡 20dp 圆角 `surfaceContainerHigh` + 顶部 10dp + 内部水平 12dp + 28dp 快速发送圆钮（右下 8dp、文本尾部 30dp 让位）、三键行图标在上文案在下（两侧键 `surfaceContainer` 高 58dp、圆角 18dp；「按住录音」键 `primaryContainer` 高 58dp，按住时 58↔84dp 展开且只显示 26 根 `onErrorContainer` 波形、两侧键 weight/alpha 收起；「处理中」为 `surfaceContainerHigh`/`onSurfaceVariant` + GraphicEq）、回复卡 18dp 圆角 `secondaryContainer` + 摘要 0.78 alpha、粘贴/换行各半宽 6dp 间距、发送 EdgeButton 禁用态 `surfaceContainerHigh` + `onSurfaceVariant`。spring 过冲按原版夹紧（weight ≥ 0.001、spacing ≥ 0、alpha 0..1），避免欠阻尼弹簧产生 `invalid weight`。
+
+18. **好友群聊「多选」与批量操作（新增，原版没有）**
+
+    - 页头右侧「多选」胶囊进入选择模式（「全选 / 取消全选」+ 圆形「退出多选」键；主界面是横向翻页 Pager，左缘返回手势会被翻页消费，因此提供显式退出键）；行内 22dp 选择圆、选中行 `primaryContainer`；底部 `EdgeButton`「操作 (N)」→ 全屏动作页（静音 / 取消静音（按所选状态出现）/ 退出群聊 (N) / 删除好友 (N) / 取消）；退出群聊 / 删除好友二次确认 + RoundToast；静音与关联会话免打扰双向同步；退出群聊 / 删除好友同时移除关联会话与本地消息。
+
+19. **我的页底部复刻 + 关于 / 账号管理 / 我的收藏（本次更新）**
+
+    - 「我的」底部改为 5 行纯图标胶囊行（我的收藏 / 账号管理 / 设置 / 关于 / 退出登录 `errorContainer` 红色），删除旧页脚；「声明与许可」升级为「关于」（原版 `j1` 结构 + 修订停更说明 + 本项目仓库行 + 开发者 / 原开发者 / 特别鸣谢 + 自有更新历史 + MIT 全文 + 开源组件与开发库清单 21 条）；新增「账号管理」（原版 `o6`：切换 / 右滑删除 / 仅剩 1 个禁滑 / 添加账号按钮）与「我的收藏」（原版 `fm7`：列表 / 详情 / 全屏查看器）。
+
+20. **软件更名 WearQQ Nova（仓库名仍为 `wearqq-ui`）**
+
+    - 应用内品牌文案（欢迎页、关于页、存储页、AI 默认提示词、通知标题等）中的「WearQQ Next」统一替换为「WearQQ Nova」（「WearQQ Next」仅保留在停更说明与描述原版项目的注释 / 文档中）；manifest label 改为 WearQQ Nova；包名、`WearQQApp` / `WearQQTheme` 等内部符号与仓库名不动。
+
+21. **GitHub 图标（Simple Icons，CC0）**
+
+    - 关于页「本项目仓库」行使用 GitHub 图标（来自 Simple Icons，CC0-1.0），仅作指向仓库的标识使用，与 GitHub 无关联；详见 `THIRD_PARTY_NOTICES.md`。
 
 - 登录前流程的结构与文案：欢迎 → 卡顿声明（5s）→ 选屏 → 隐私声明 → 非商业化声明 → 免责声明（10s）→ 二维码；全部使用官方 `ScreenScaffold` 列表 + `EdgeButton` 底部按钮（原版 `r7a` / `mm3`），表冠可滚动；三份声明页按钮带文案「下一步 / 已了解」与「等待 N 秒」倒计时禁用态，欢迎 / 选屏 / 二维码为图标键「下一步 / 刷新二维码」；二维码用 ZXing 本地生成演示码（UI 演示，不可登录）。
 - 聊天空态文案「暂无消息」「发条消息，和大家打个招呼吧」。
@@ -127,7 +147,7 @@
 
 演示包按真实使用场景呈现界面，包括存储占用、功能支持和操作体验。演示包只提供界面演示，联网功能保持停用，不发起网络请求。以下条目记录当前实现与原版的差距。
 
-- **无内核**：不登录、不收发真实消息、不接 QQ 协议；全部数据为 `DemoBackend` 合成示例（青柠、林可、陈屿、周小满、苏木……）。
+- **多选 / 账号管理 / 我的收藏**：「多选」与批量动作只在演示数据上生效；账号管理为 3 个示例账号（切换 / 删除只更新 `me`，共用同一示例会话数据；添加账号仅吐司）；我的收藏为本地 5 条示例数据（图片来自 `assets/photos/`），无网络加载 / 分页 / 失败重试；未实现原版应用图标 7 连点解锁开发者模式。不登录、不收发真实消息、不接 QQ 协议；全部数据为 `DemoBackend` 合成示例（青柠、林可、陈屿、周小满、苏木……）。
 - **语音**：录音与播放是真实的（`MediaRecorder` AAC 16 kHz 单声道 / `MediaPlayer`），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；「插入语音文件」使用内置 3 段 WAV 示例（`assets/audio/`），不读取系统音频库、不申请存储 / 相册权限（原版有授权流程）；聊天内语音气泡仅显示波形与时长，点击不播放（原版聊天内嵌播放 / 长按菜单未复刻）；语音页发送语音 / 发送文字不带回复引用（与原版一致）。
 - **发消息页的简化**：图片选择器使用内置 4 张示例图片（`assets/photos/`），不读取系统相册、不申请存储权限（原版 `pe1` 有相册授权流程）；「@全体成员」在群聊且未含 token 时即可用（原版限群主/管理员）；未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；滚动指示已统一为官方 `ScrollIndicator`（原版同款官方行为；自绘装饰滚动条已移除）；`WqEdgeScaffold` 已改用官方 `ScreenScaffold` 托管 `EdgeButton`（原版 `r7a` 同款），不再手写高度显隐。
 - **登录为演示**：当前二维码由 ZXing 在本地生成固定演示载荷（`WearQQ-UI-DEMO-QR`），不是可登录的真实二维码，也不联网；无 wlogin / 多态登录。登录界面按真实使用场景呈现。联网登录保持停用。登录前 7 页的「进入主界面（演示）」胶囊仅为离线演示入口。

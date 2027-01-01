@@ -1,6 +1,6 @@
 **简体中文** | [English](README.en.md)
 
-# WearQQ UI
+# WearQQ Nova
 
 > [!NOTE]
 > **AI 参与说明**：本项目在代码编写、文档撰写与测试过程中使用了 AI 辅助。如果你介意由 AI 参与的项目，可以选择不使用。
@@ -20,6 +20,11 @@
   <img src="docs/screenshots/compose-message.png" width="150" alt="compose message" />
   <img src="docs/screenshots/compose-message-bottom.png" width="150" alt="compose message with the official EdgeButton" />
   <img src="docs/screenshots/compose-reply.png" width="150" alt="reply card in the compose page" />
+  <img src="docs/screenshots/contacts-select.png" width="150" alt="multi-select on the contacts page" />
+  <img src="docs/screenshots/about.png" width="150" alt="about page (WearQQ Nova)" />
+  <img src="docs/screenshots/about-licenses.png" width="150" alt="open-source components and libraries" />
+  <img src="docs/screenshots/accounts.png" width="150" alt="account management" />
+  <img src="docs/screenshots/favorites.png" width="150" alt="my favorites" />
   <img src="docs/screenshots/voice-input.png" width="150" alt="voice input" />
   <img src="docs/screenshots/voice-ready.png" width="150" alt="voice recording ready" />
   <img src="docs/screenshots/voice-playing.png" width="150" alt="voice recording playing" />
@@ -42,7 +47,7 @@
 
 ## 这是什么
 
-这是仿照 WearQQ Next（一个 Wear OS 手表端第三方 QQ 客户端）进行重构的**独立的 UI 部分**，在复刻 UI 的同时进行一些改动；一套可直接运行、可复用的圆形表盘聊天/社交界面套件。
+这是仿照 WearQQ Next（一个 Wear OS 手表端第三方 QQ 客户端）进行重构的**独立的 UI 部分**，在复刻 UI 的同时进行一些改动；一套可直接运行、可复用的圆形表盘聊天/社交界面套件。（软件自本次更新起更名为 **WearQQ Nova**；GitHub 仓库名仍为 `wearqq-ui`。）
 
 演示包按真实使用场景呈现界面，包括存储占用、功能支持和操作体验。演示包只提供界面演示，联网功能保持停用，不发起网络请求。
 
@@ -64,15 +69,19 @@
 - **聊天页**：
   - 左右消息气泡（自己 / 对方）与长列表滚动；新消息到达时，自己发送或当前停在最新消息处才自动滚到底部，回看历史时不强制跳转。
   - 空态：`暂无消息` + `发条消息，和大家打个招呼吧` + 小奖杯（Pixel Watch 通知栏「You're all caught up」的奖杯梗，Material Symbols `trophy`）。
-  - **底栏**：表情 / 按住录音 / 打开输入页 三枚胶囊（49.3×40dp、24dp 图标、间距 4dp、水平 36dp、距底 16dp）。
+  - **底栏**：表情 / 按住录音 / 打开输入页 三枚胶囊（49.3×40dp、24dp 图标、间距 4dp、水平 36dp、距底 16dp）。配色对齐原版：表情 `secondaryContainer` / `onSecondaryContainer`、打开输入页 `primaryContainer` / `onPrimaryContainer`、按住录音 `primary` / `onPrimary`；录音中变 `errorContainer` / `onErrorContainer` 并展开成整行波形胶囊。
   - **按住录音**：按压展开整行胶囊 + 26 根实时音量波形（`spring(0.5, 400)`、两侧淡出 160ms；来自 `MediaRecorder` 的真实振幅）；按住不足 **800ms** 吐司「录音时间太短」且不发送；≥800ms 松手进入「语音输入」页并展示这次真实录音；把手指移出按钮再松开为取消（吐司「已取消发送」，不发送）；读屏用户可用语义点击切换开始/结束。首次录音时请求 `RECORD_AUDIO` 运行时权限。
   - **滚动收起**：向下拖（回看历史）超过 16dp 底栏下滑自身高度 + 缩到 0.8 + 淡出；向最新方向滚动超过 16dp 或回到最新消息处恢复；始终停留在最新可见时保持展开。
-  - 表情面板（4×4，点选直接发送）；**发消息页**（原版 `chatActions` 复刻）：居中标题「发消息」、输入卡（标签「消息」+「N 字」计数 + 多行输入 / 占位「输入消息」）、回复卡（长按聊天消息 →「回复消息」→ 输入页显示「回复 名字」与摘要，可关闭）、表情 / 按住录音 / 图片三键（图标 + 文案）、「插入语音文件」「粘贴」（读系统剪贴板，空则吐司「剪贴板为空」）与「换行」（在光标处插入换行）、群聊且未 @ 时显示「@全体成员」；输入内容由文本、图片、动态表情、@ 成员 token 组成（显示为 `[图片]` / `[动态表情]` / `@全体成员 `，不参与「N 字」计数）；底部**官方 Wear M3 `EdgeButton`** 发送键（空内容禁用，有内容启用），仅当滚到列表末尾时随弧形边缘展开；设置开启「快速发送按钮」时输入卡右下另有小发送键，开启「隐藏输入工具语音入口」时隐藏「按住录音」；按住录音 ≥800ms 松手进入语音输入页；输入页与发动态支持草稿：返回/重进仍在（按会话保存，含 token 与回复），发送或发表成功后清空。
+  - 表情面板（4×4，点选直接发送）；**发消息页**（原版 `chatActions` 复刻）：居中标题「发消息」、输入卡（标签「消息」+「N 字」计数 + 多行输入 / 占位「输入消息」）、回复卡（长按聊天消息 →「回复消息」→ 输入页显示「回复 名字」与摘要，可关闭）、表情 / 按住录音 / 图片三键（图标 + 文案）、「插入语音文件」「粘贴」（读系统剪贴板，空则吐司「剪贴板为空」）与「换行」（在光标处插入换行）、群聊且未 @ 时显示「@全体成员」；输入内容由文本、图片、动态表情、@ 成员 token 组成（显示为 `[图片]` / `[动态表情]` / `@全体成员 `，不参与「N 字」计数）；底部**官方 Wear M3 `EdgeButton`** 发送键（空内容禁用，有内容启用），仅当滚到列表末尾时随弧形边缘展开；设置开启「快速发送按钮」时输入卡右下另有小发送键，开启「隐藏输入工具语音入口」时隐藏「按住录音」；按住录音 ≥800ms 松手进入语音输入页；输入页与发动态支持草稿：返回/重进仍在（按会话保存，含 token 与回复），发送或发表成功后清空。发消息页布局与配色已按原版 `ky1` 对齐：标题 `primary`、列表项间距 4dp、输入卡 20dp 圆角 + 快速发送 28dp 圆钮（文本尾部 30dp 让位）、三键图标在上文案在下（两侧键 `surfaceContainer` / 录音键 `primaryContainer`，录音中 58↔84dp 整行 `errorContainer` 波形）、回复卡 18dp 圆角 `secondaryContainer`、粘贴/换行半宽 6dp 间距、发送 EdgeButton 禁用态 `surfaceContainerHigh` + `onSurfaceVariant`。
   - **语音输入页**（原版 `voiceInput` 复刻）：七态（空闲 / 录音中 / 停止中 / 录音完成 / 正在转写 / 识别结果 / 出错），底部统一使用官方 `EdgeButton`：空闲「按住录音」、录音中（真实录音，最长 2 分钟自动停止）显示实时波形与 `m:ss`、「松开完成」为错误色、停止中「处理中」禁用、录音完成「发送语音」、转写中「取消转换」、识别结果「发送文字」、出错「按住重录」；录音完成卡可点击真实播放 / 暂停（`MediaPlayer`），下方「转文字 / 重录」等宽胶囊；「转文字」1.6s 后完成（示例识别文本），聊天入口按原版默认 `autoInsert=true` 自动回填输入页并返回，`autoInsert=false` 时显示可编辑的「识别结果」；发送语音后回聊天页并把真实录音（时长 + 波形）作为语音消息发送；转写为演示文本，不联网 ASR；聊天内语音气泡不内嵌播放。页面滚动指示使用官方 `ScreenScaffold` 默认的 `ScrollIndicator`（滚动时显示列表位置，停滚淡出）。
   - **动态表情**（新增）：表情面板在 4×4 表情下方新增「动态表情」分区，3 个原创循环 GIF 贴纸（心跳 / 弹跳球 / 旋转星，`assets/stickers/`）；点选发送后聊天消息（96dp，直接显示在聊天页背景上、无气泡，透明区域透出页面背景）与面板缩略图（46dp）均由 Coil 3（`coil-compose` + `coil-gif` 3.7.0）的 `AsyncImage` / `AnimatedImageDecoder` 渲染并循环播放；会话列表预览显示「[动态表情]」。
   - **本地图片**（新增）：聊天静态图片消息（示例会话「陈屿」的封面图）、QQ空间动态图片缩略图与头像均由 Coil 3 的 `AsyncImage` 从 APK assets 加载本地原创图片（`assets/avatars/`、`assets/photos/`）；没有图片的头像回退首字占位。
 - **通知中心 / 添加好友**：好友通知、群通知、已读、全部已读、同意/拒绝；碰一碰演示、搜索加好友、创建群聊演示（均为 UI 演示）。
-- **联系人 / 群**：列表与详情；**空间**：页头三选项「发布动态 / 我的动态 / 动态消息」、动态列表、发布（纯文本演示）、点赞、详情、用户空间、动态消息（回复为外壳）；**我的**：资料卡、设置、声明与许可（assets 文本）、退出登录二次确认；**登录前引导**（7 页，列表 + 官方 `ScreenScaffold` / `EdgeButton` 重建，表冠或滚轮可滚动列表）：欢迎 → 卡顿声明（5 秒后可继续）→ 选屏（自动检测 / 圆形 / 方形）→ 隐私声明 → 非商业化声明 → 免责声明（10 秒后可继续）→ 二维码。欢迎 / 选屏 / 二维码页底部为图标键 `EdgeButton`（下一步 / 刷新二维码）；三份长篇声明页底部为带文案 `EdgeButton`（「下一步」/「已了解」；倒计时中显示「等待 N 秒」、语义「请等待 N 秒」并禁用）；二维码页另有紧凑「进入主界面（演示）」胶囊（离线演示入口）。二维码由 ZXing 在本地生成演示码（载荷 `WearQQ-UI-DEMO-QR`，不可用于真实登录）；隐私声明已按本项目实际改写：不读取 ANDROID_ID、不发起网络请求。登录界面按真实使用场景呈现，联网登录保持停用。
+- **好友群聊多选**（新增，原版联系页无此功能）：页头右侧「多选」进入选择模式（页头换成「全选 / 取消全选」胶囊 + 圆形「退出多选」键；行内显示 22dp 选择圆，选中行 `primaryContainer` 高亮）；底部 `EdgeButton`「操作 (N)」打开全屏动作页：静音 / 取消静音（按所选状态出现）、退出群聊 (N)、删除好友 (N)；退出群聊 / 删除好友二次确认后出 RoundToast 并退出选择模式。静音与关联会话免打扰双向同步；退出群聊 / 删除好友同时移除关联会话与本地消息。
+- **我的页底部**：按原版复刻为 5 行纯图标胶囊行 —— 我的收藏 / 账号管理 / 设置 / 关于 / 退出登录（`errorContainer` 红色）；移除旧版底部「WearQQ Next · UI 预览版」页脚。
+- **关于**（原「声明与许可」升级，原版 `j1` 结构）：关于软件（QQ 图标、WearQQ Nova、versionName.versionCode、设备型号）→ 软件简介 → 「WearQQ Next 停更说明」（改写标题/正文并在末尾换行追加「但这里是 WearQQ Nova，Nova 项目没有停更哦~ 您可以自行获取、修改或以其他方式改动 Nova 项目。」）→ 本项目仓库行（GitHub 图标、primary 取色标题 + `Furry31415936/wearqq-ui`，点击 `ACTION_VIEW` 打开仓库，失败吐司「无法打开链接」）→ 非商业化声明 / 免责声明 / CN Wear Overlay 1.3.0 · Star_ZER0 三条声明行（点开正文阅读页）→ 开发者（Furry31415936）/ 原开发者（爅峫、琴弦上的小医生）/ 特别鸣谢（Ryokuryuneko，QQ 2411273874）→ 版本记录「更新内容」卡 + 查看历史更新 / 收起历史版本 → 开源许可（MIT 全文卡）+ 开源组件与开发库清单（21 条，含版本 / 许可 / 说明；单测校验 17 个直接依赖坐标全覆盖）。
+- **账号管理**（原版 `o6`）：当前账号行 `primaryContainer` 高亮且不可点，其余账号 `surfaceContainer` 点击切换（我的页资料同步变化）；行向右滑显示 `errorContainer`「删除」背景 → 确认弹窗（当前账号文案说明会自动切换）→ 删除并吐司；仅剩 1 个账号时禁止滑动删除；底部 `EdgeButton`「添加账号」（演示版点击吐司「演示版本不支持添加账号」）。
+- **我的收藏**（原版 `fm7`）：本地示例数据 5 条（文字 / 链接 / 图片等类型），卡片显示类型 · 星标 / 时间 / 标题 / 摘要 / 首图 + 「+N」角标 / 来源；点卡片进详情（类型标签、标题、摘要、来自 · 收藏于 · 星标收藏、1:1 图片、原始链接卡），点图进全屏查看器（Fit + 标题 + i/N）；空列表显示「暂无收藏」。列表与详情；**空间**：页头三选项「发布动态 / 我的动态 / 动态消息」、动态列表、发布（纯文本演示）、点赞、详情、用户空间、动态消息（回复为外壳）；**我的**：资料卡、我的收藏、账号管理、设置、关于、退出登录（`errorContainer` 红色）二次确认；**登录前引导**（7 页，列表 + 官方 `ScreenScaffold` / `EdgeButton` 重建，表冠或滚轮可滚动列表）：欢迎 → 卡顿声明（5 秒后可继续）→ 选屏（自动检测 / 圆形 / 方形）→ 隐私声明 → 非商业化声明 → 免责声明（10 秒后可继续）→ 二维码。欢迎 / 选屏 / 二维码页底部为图标键 `EdgeButton`（下一步 / 刷新二维码）；三份长篇声明页底部为带文案 `EdgeButton`（「下一步」/「已了解」；倒计时中显示「等待 N 秒」、语义「请等待 N 秒」并禁用）；二维码页另有紧凑「进入主界面（演示）」胶囊（离线演示入口）。二维码由 ZXing 在本地生成演示码（载荷 `WearQQ-UI-DEMO-QR`，不可用于真实登录）；隐私声明已按本项目实际改写：不读取 ANDROID_ID、不发起网络请求。登录界面按真实使用场景呈现，联网登录保持停用。
   - **设置**：按原版 1.8.7 的 18 条设置路由重建 17 页（首页 10 行 + 通用 / 外观主题 / 保活 / 通知 / 聊天 / 显示与缩放 / AI 功能设置 / 群聊 / 存储空间 / 开发者 / 猫娘助手及生效范围）；`wq_ui_settings` 持久化（写盘 300ms 节流）；已真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、隐藏输入工具语音入口、启用快速发送按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头等；其余为可操作并持久化的外壳。设置页顶部标注了本页哪些设置真实生效、哪些仅为演示（仅保存设置值）；**存储空间真实统计应用 cacheDir / filesDir**（当前占用 + 缓存/本地文件 + 图片/视频/语音/文件及其他分类），所选类型可真实清理缓存文件、所选会话可真实清理示例聊天记录（`WqBackend.clearChatMessages`）。AI 服务配置里 API Key 以「•」遮罩显示、留空不覆盖已保存的 Key；保存过的自定义服务可在「服务商与模型」里设为当前服务。联网功能保持停用。
 - **外观主题**：按原版 `o50.a` 复刻强调色分组（「跟随系统强调色」单选行、12 色 3 列胶囊色块 + 选中态 18dp 圆角/2dp 描边/对勾、常显自定义颜色输入与「应用自定义颜色」行）与聊天背景区（选择/清除背景、变暗滑块）；另新增原版没有的**深色模式**三态选择（跟随系统 / 始终使用深色 / 始终使用浅色，持久化）。
 - **主题**：`Wear MaterialTheme` 单一体系。优先 Wear 官方 `dynamicColorScheme()`（API 35+ 且开启表盘动态色），回退到内置浅/深色板（MCU seed `#4285F4`）；外观「深色模式」三态可显式强制深/浅（动态方案明暗不匹配时退回内置色板，自定义强调色仍生效）；**浅色模式下自定义/预设强调色会自动压暗到对浅色表面 ≥4.5:1（WCAG AA 对比度）**；Roboto Flex（`assets/fonts`）；`MotionScheme.expressive()`。
@@ -163,13 +172,13 @@ adb install -r demo/build/outputs/apk/debug/demo-debug.apk
 pwsh -File scripts/build-check.ps1   # Windows PowerShell
 ```
 
-脚本依次执行：`:ui:testDebugUnitTest`（`:ui` 单元测试，当前 54 条）→ `:demo:assembleDebug` → `:demo:assembleRelease`。CI 配置在 `.github/workflows/build.yml`（同样的 Gradle 任务；由 GitHub 托管 runner 执行，若其 SDK 源尚未提供 API 37.2，则以本地脚本的结果为准）。
+脚本依次执行：`:ui:testDebugUnitTest`（`:ui` 单元测试，当前 71 条）→ `:demo:assembleDebug` → `:demo:assembleRelease`。CI 配置在 `.github/workflows/build.yml`（同样的 Gradle 任务；由 GitHub 托管 runner 执行，若其 SDK 源尚未提供 API 37.2，则以本地脚本的结果为准）。
 
 ## 接入自己的后端
 
 1. 实现 `rebuild.shell.ui.backend.WqBackend`：
    - `val main: StateFlow<WqMainData>`：会话、消息、联系人、空间动态、通知、我的资料、动态表情（`stickers`）；
-   - 动作方法（默认空实现）：`refreshMain` / `toggleChatPinned` / `toggleChatMuted` / `markChatRead` / `markAllChatsRead` / `sendChatMessage` / `sendChatSticker` / `sendChatContent` / `sendChatVoice` / `toggleQzoneLike` / `publishQzonePost` / `markQzoneNoticesRead` / `markNoticeRead` / `markAllNoticesRead` / `handleNotice` / `sendFriendRequest` / `clearChatMessages` / `classExists`。
+   - 动作方法（默认空实现）：`refreshMain` / `toggleChatPinned` / `toggleChatMuted` / `markChatRead` / `markAllChatsRead` / `setContactsMuted` / `removeContacts` / `switchAccount` / `deleteAccount` / `sendChatMessage` / `sendChatSticker` / `sendChatContent` / `sendChatVoice` / `toggleQzoneLike` / `publishQzonePost` / `markQzoneNoticesRead` / `markNoticeRead` / `markAllNoticesRead` / `handleNotice` / `sendFriendRequest` / `clearChatMessages` / `classExists`。
 2. 参考 `ui/.../main/demo/DemoBackend.kt`（本地 `MutableStateFlow.update` 示例）与 `ui/.../main/model/MainModels.kt`（数据结构）。
 3. 在入口调用 `WearQQApp(backend = YourBackend, startInMain = true)`（或从登录前流程开始 `startInMain = false`）。
 
@@ -181,7 +190,7 @@ pwsh -File scripts/build-check.ps1   # Windows PowerShell
 
 - 演示包按真实使用场景呈现界面，包括存储占用、功能支持和操作体验。演示包只提供界面演示，联网功能保持停用，不发起网络请求。
 - 演示数据为合成数据，不代表任何真实账号。登录、表情、碰一碰和创建群聊按真实使用场景呈现界面和操作体验。依赖联网的功能保持停用。
-- **语音**：录音与播放是真实的（`MediaRecorder` / `MediaPlayer`，AAC 16 kHz 单声道），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；聊天内语音消息气泡只显示波形与时长，点击不播放；「插入语音文件」和「图片」选择器使用内置的 3 段示例音频（`assets/audio/`）与 4 张示例图片（`assets/photos/`），不读取系统相册 / 音频库、不申请存储权限（原版有相册权限授权流程）；「@全体成员」在群聊且输入未含该 token 时即可用（原版限群主 / 管理员）。
+- **多选 / 账号 / 收藏**（本次新增）：「多选」与批量动作只作用于演示数据；「账号管理」只有 3 个示例账号，切换 / 删除只更新 `me`（共用同一示例会话数据），添加账号仅吐司；「我的收藏」为本地示例数据（图片来自 `assets/photos/`），无网络加载 / 分页 / 失败重试。（`MediaRecorder` / `MediaPlayer`，AAC 16 kHz 单声道），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；聊天内语音消息气泡只显示波形与时长，点击不播放；「插入语音文件」和「图片」选择器使用内置的 3 段示例音频（`assets/audio/`）与 4 张示例图片（`assets/photos/`），不读取系统相册 / 音频库、不申请存储权限（原版有相册权限授权流程）；「@全体成员」在群聊且输入未含该 token 时即可用（原版限群主 / 管理员）。
 - **发消息与语音输入页的简化**：未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；发送语音 / 发送文字时回复引用不随语音消息携带（原版两页的发送回调也不带 reply）；`EngineBackend` 的 `sendChatContent` / `sendChatVoice` 默认 no-op，接入真内核时需实现。
 - **登录前流程**：二维码是 ZXing 本地生成的演示码（固定载荷 `WearQQ-UI-DEMO-QR`），不可扫码登录；登录功能停用。登录前 7 页与发消息 / 语音输入页的底部主按钮使用官方 `EdgeButton`，列表脚手架使用官方 `ScreenScaffold`（对齐原版 `mm3` / `r7a`）。为后续功能预拉取了 `compose-navigation`、`horologist-compose-layout`、`media3-exoplayer`（当前代码未引用）；`media3-exoplayer` 的清单会给 APK 合并 `ACCESS_NETWORK_STATE` 与 `WAKE_LOCK` 权限，不含 `INTERNET`。
 - `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）；`demo/src/main/assets/stickers/*.gif` 为本项目自绘的原创动态表情 GIF；`demo/src/main/assets/avatars/*.png` 与 `photos/*.jpg` 为本项目自绘的演示头像与示例图片（`scripts/gen-demo-assets.py` 生成）；`demo/src/main/assets/audio/*.wav` 为本项目用纯音合成脚本生成的演示语音（`scripts/gen-voice-assets.py`）。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

@@ -7,7 +7,7 @@
 | 组件 | 作者 | 许可 | 用途 |
 |---|---|---|---|
 | Material Symbols（outlined，24px） | Google | Apache License 2.0 | `ui/.../icons/WqIcons.kt` 中的矢量图标路径（`mood`、`mic`、`keyboard_tab`、`trophy`、`dark_mode` 等 Material Symbols；源自 `google/material-design-icons`，Apache-2.0） |
-| Roboto Flex（`RobotoFlex.ttf`） | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
+| GitHub 图标（`WqIcons.GitHub`） | Simple Icons | CC0 1.0 | 关于页「本项目仓库」行的 GitHub 标识（path 来自 `simple-icons/simple-icons` 的 `github.svg`，CC0-1.0）；GitHub 是 GitHub, Inc. 的商标，仅作指向仓库的标识使用，与 GitHub 无关联 | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
 | Jetpack Compose / Compose for Wear OS / Wear Material 3 / AndroidX | Google / JetBrains | Apache License 2.0 | Gradle 依赖（见 `ui/build.gradle.kts`），未随仓库分发源码 |
 | Coil 3（`coil-compose` / `coil-gif` 3.7.0） | coil-kt | Apache License 2.0 | 动态表情（GIF）与本地图片解码/播放（`ui/build.gradle.kts` 依赖，未随仓库分发源码） |
 | Wear Compose Navigation（`androidx.wear.compose:compose-navigation` 1.8.0-beta01） | Google | Apache License 2.0 | 预拉取依赖（`ui/build.gradle.kts`；当前代码未引用，未随仓库分发源码） |
