@@ -40,6 +40,18 @@ object DemoBackend : WqBackend {
         WqSticker("s-star", "stickers/wq_star.gif", "旋转星"),
     )
 
+    /** 消息发送者与联系人/用户空间共用的同一套头像（不要再用 senderName.hashCode() 另造）。 */
+    private val demoAvatars = mapOf(
+        "林可" to WqAvatar("林", 1, "avatars/lin.png"),
+        "陈屿" to WqAvatar("陈", 3, "avatars/chen.png"),
+        "周小满" to WqAvatar("周", 0),
+        "妈妈" to WqAvatar("妈", 2, "avatars/mom.png"),
+        "我" to WqAvatar("青", 2, "avatars/me.png"),
+    )
+
+    private fun demoAvatar(name: String): WqAvatar =
+        demoAvatars[name] ?: WqAvatar(name.take(1).ifEmpty { "?" }, name.hashCode())
+
     private val _main = MutableStateFlow(seed())
     override val main: StateFlow<WqMainData> = _main
 
@@ -121,7 +133,10 @@ object DemoBackend : WqBackend {
         val t = text.trim()
         if (t.isEmpty()) return
         _main.update { d ->
-            val msg = WqChatMessage("local-${++seq}", true, d.me.nickname, t, "刚刚")
+            val msg = WqChatMessage(
+                "local-${++seq}", true, d.me.nickname, t, "刚刚",
+                senderUin = d.me.uin, senderAvatar = d.me.avatar,
+            )
             d.copy(
                 messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
                 chats = d.chats.map { c ->
@@ -133,7 +148,10 @@ object DemoBackend : WqBackend {
 
     override fun sendChatSticker(chatId: String, sticker: WqSticker) {
         _main.update { d ->
-            val msg = WqChatMessage("local-${++seq}", true, d.me.nickname, "", "刚刚", sticker = sticker)
+            val msg = WqChatMessage(
+                "local-${++seq}", true, d.me.nickname, "", "刚刚", sticker = sticker,
+                senderUin = d.me.uin, senderAvatar = d.me.avatar,
+            )
             d.copy(
                 messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
                 chats = d.chats.map { c ->
@@ -153,7 +171,12 @@ object DemoBackend : WqBackend {
             val out = ArrayList<WqChatMessage>()
             val textBuf = StringBuilder()
             fun addTextMsg(text: String, preview: String) {
-                out.add(WqChatMessage("local-${++seq}", true, d.me.nickname, text, "刚刚"))
+                out.add(
+                    WqChatMessage(
+                        "local-${++seq}", true, d.me.nickname, text, "刚刚",
+                        senderUin = d.me.uin, senderAvatar = d.me.avatar,
+                    ),
+                )
             }
             fun flushText() {
                 val t = textBuf.toString().trim()
@@ -168,6 +191,7 @@ object DemoBackend : WqBackend {
                         out.add(
                             WqChatMessage(
                                 "local-${++seq}", true, d.me.nickname, "", "刚刚", image = p.asset,
+                                senderUin = d.me.uin, senderAvatar = d.me.avatar,
                             ),
                         )
                     }
@@ -176,6 +200,7 @@ object DemoBackend : WqBackend {
                         out.add(
                             WqChatMessage(
                                 "local-${++seq}", true, d.me.nickname, "", "刚刚", sticker = p.sticker,
+                                senderUin = d.me.uin, senderAvatar = d.me.avatar,
                             ),
                         )
                     }
@@ -205,6 +230,7 @@ object DemoBackend : WqBackend {
         _main.update { d ->
             val msg = WqChatMessage(
                 "local-${++seq}", true, d.me.nickname, "", "刚刚", voice = voice, reply = reply,
+                senderUin = d.me.uin, senderAvatar = d.me.avatar,
             )
             d.copy(
                 messages = d.messages + (chatId to (d.messages[chatId].orEmpty() + msg)),
@@ -241,7 +267,7 @@ object DemoBackend : WqBackend {
         }
     }
 
-    override fun clearChatMessages(chatIds: Set<String>) {
+    override fun clearChatLocalData(chatIds: Set<String>) {
         if (chatIds.isEmpty()) return
         _main.update { d ->
             d.copy(
@@ -370,25 +396,25 @@ object DemoBackend : WqBackend {
         ),
         messages = mapOf(
             "c0" to listOf(
-                WqChatMessage("m-c0-0", false, "林可", "新的主界面稿子已经贴到仓库了", "10:20"),
-                WqChatMessage("m-c0-1", false, "陈屿", "收到，我下面把接口再对一遍", "10:21"),
-                WqChatMessage("m-c0-2", true, "我", "好，我这边先把四页的骨架搭起来", "10:24"),
-                WqChatMessage("m-c0-s0", false, "林可", "", "10:25", sticker = demoStickers[0]),
+                WqChatMessage("m-c0-0", false, "林可", "新的主界面稿子已经贴到仓库了", "10:20", senderAvatar = demoAvatar("林可")),
+                WqChatMessage("m-c0-1", false, "陈屿", "收到，我下面把接口再对一遍", "10:21", senderAvatar = demoAvatar("陈屿")),
+                WqChatMessage("m-c0-2", true, "我", "好，我这边先把四页的骨架搭起来", "10:24", senderAvatar = demoAvatar("我")),
+                WqChatMessage("m-c0-s0", false, "林可", "", "10:25", sticker = demoStickers[0], senderAvatar = demoAvatar("林可")),
             ),
             "c1" to listOf(
-                WqChatMessage("m-c1-0", false, "林可", "周末一起去看展吗？", "09:05"),
-                WqChatMessage("m-c1-1", true, "我", "好呀，几点？", "09:12"),
+                WqChatMessage("m-c1-0", false, "林可", "周末一起去看展吗？", "09:05", senderAvatar = demoAvatar("林可")),
+                WqChatMessage("m-c1-1", true, "我", "好呀，几点？", "09:12", senderAvatar = demoAvatar("我")),
             ),
             "c2" to listOf(
-                WqChatMessage("m-c2-0", false, "周小满", "周报记得在周五前提交~", "昨天 18:20"),
-                WqChatMessage("m-c2-1", true, "我", "收到，我今晚写好", "昨天 18:32"),
+                WqChatMessage("m-c2-0", false, "周小满", "周报记得在周五前提交~", "昨天 18:20", senderAvatar = demoAvatar("周小满")),
+                WqChatMessage("m-c2-1", true, "我", "收到，我今晚写好", "昨天 18:32", senderAvatar = demoAvatar("我")),
             ),
             "c3" to listOf(
-                WqChatMessage("m-c3-0", false, "陈屿", "新一期的封面做好了", "周三 21:10", image = "photos/cover.jpg"),
+                WqChatMessage("m-c3-0", false, "陈屿", "新一期的封面做好了", "周三 21:10", image = "photos/cover.jpg", senderAvatar = demoAvatar("陈屿")),
             ),
             "c5" to listOf(
-                WqChatMessage("m-c5-0", false, "妈妈", "天冷了记得加衣服", "周一 08:00"),
-                WqChatMessage("m-c5-1", true, "我", "知道啦，您也是", "周一 08:15"),
+                WqChatMessage("m-c5-0", false, "妈妈", "天冷了记得加衣服", "周一 08:00", senderAvatar = demoAvatar("妈妈")),
+                WqChatMessage("m-c5-1", true, "我", "知道啦，您也是", "周一 08:15", senderAvatar = demoAvatar("我")),
             ),
         ),
         notifications = listOf(

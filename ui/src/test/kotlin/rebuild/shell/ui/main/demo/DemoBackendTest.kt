@@ -212,11 +212,11 @@ class DemoBackendTest {
     }
 
     @Test
-    fun clearChatMessagesRemovesOnlySelectedChats() {
+    fun clearChatLocalDataRemovesOnlySelectedChats() {
         val before = DemoBackend.main.value
         assertTrue(before.messages.containsKey("c1"))
         assertTrue(before.messages.containsKey("c3"))
-        DemoBackend.clearChatMessages(setOf("c1", "c3"))
+        DemoBackend.clearChatLocalData(setOf("c1", "c3"))
         val d = DemoBackend.main.value
         assertFalse(d.messages.containsKey("c1"))
         assertFalse(d.messages.containsKey("c3"))
@@ -226,8 +226,19 @@ class DemoBackendTest {
         assertEquals(before.chats.first { it.id == "c0" }.preview, d.chats.first { it.id == "c0" }.preview)
         // 空集合不应改动任何数据
         val snap = DemoBackend.main.value
-        DemoBackend.clearChatMessages(emptySet())
+        DemoBackend.clearChatLocalData(emptySet())
         assertEquals(snap, DemoBackend.main.value)
+    }
+
+    @Test
+    fun groupMessagesUseTheSameAvatarAsContactsAndQzone() {
+        val d = DemoBackend.main.value
+        val contactAvatar = d.contacts.first { it.name == "林可" }.avatar
+        val postAvatar = d.posts.first { it.author == "林可" }.avatar
+        val messageAvatar = d.messages["c0"]!!.first { it.senderName == "林可" }.senderAvatar
+        assertEquals(contactAvatar, postAvatar)
+        assertEquals(contactAvatar, messageAvatar)
+        assertNotNull(messageAvatar?.image)
     }
 
     @Test

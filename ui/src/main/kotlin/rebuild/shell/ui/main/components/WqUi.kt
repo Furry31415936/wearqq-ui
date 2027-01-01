@@ -57,9 +57,9 @@ fun WqAvatar(avatar: WqAvatar, size: Dp = 40.dp) {
         modifier = Modifier.size(size).clip(CircleShape).background(bg),
         contentAlignment = Alignment.Center,
     ) {
-        if (avatar.image != null) {
+        if (avatar.image != null || avatar.uri != null) {
             AsyncImage(
-                model = "file:///android_asset/${avatar.image}",
+                model = avatar.image?.let { "file:///android_asset/$it" } ?: avatar.uri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

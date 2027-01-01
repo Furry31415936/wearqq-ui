@@ -32,6 +32,10 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
+import rebuild.shell.ui.main.components.WqRoundBottomPadding
+import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
+import rebuild.shell.ui.main.components.WqRoundTopHeaderFirst
+import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqMe
@@ -56,12 +60,17 @@ fun MePage(
     // 「动态」只统计本人的动态（示例数据里只有青柠的 1 条，其余为好友的）。
     val postCount = data.posts.count { it.authorUin == me.uin }
     var showLogoutConfirm by remember { mutableStateOf(false) }
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberWqRoundScalingListState()
     WqListScaffold(listState) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 58.dp, bottom = 22.dp), // 顶部留出圆屏安全区（同原版顶部内容区）
+            contentPadding = PaddingValues(
+                start = WqRoundHorizontalPadding,
+                end = WqRoundHorizontalPadding,
+                top = WqRoundTopHeaderFirst,
+                bottom = WqRoundBottomPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(5.dp),
             autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
         ) {

@@ -1,7 +1,5 @@
 package rebuild.shell.ui.main
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -36,8 +34,12 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.ConfirmationDialogDefaults
+import androidx.wear.compose.material3.FailureConfirmationDialog
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SuccessConfirmationDialog
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.confirmationDialogCurvedText
 import rebuild.shell.ui.StatementKind
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.about.ABOUT_CHANGELOG
@@ -56,7 +58,7 @@ import rebuild.shell.ui.main.about.ABOUT_STOP_NOTICE_TITLE
 import rebuild.shell.ui.main.about.AboutChangelog
 import rebuild.shell.ui.main.about.AboutPerson
 import rebuild.shell.ui.main.about.MIT_LICENSE_TEXT
-import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.components.LocalWqLinkOpener
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqEdgeScaffold
@@ -72,11 +74,13 @@ import rebuild.shell.ui.screens.StatementScreen
 fun AboutScreen(onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val toast = LocalWqToast.current
+    val linkOpener = LocalWqLinkOpener.current
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     var historyExpanded by rememberSaveable { mutableStateOf(false) }
     var readerName by rememberSaveable { mutableStateOf("") }
+    var linkResult by remember { mutableStateOf<Boolean?>(null) }
+    var linkBusy by remember { mutableStateOf(false) }
     val reader = StatementKind.entries.firstOrNull { it.name == readerName }
 
     BackHandler(enabled = !blockBack && reader != null) { readerName = "" }
@@ -91,26 +95,24 @@ fun AboutScreen(onBack: () -> Unit) {
     }
 
     val openRepo: () -> Unit = {
-        try {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(ABOUT_REPO_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        } catch (_: Throwable) {
-            toast.show("无法打开链接")
+        if (!linkBusy) {
+            linkBusy = true
+            linkOpener.openOnPhone(ABOUT_REPO_URL) { ok ->
+                linkBusy = false
+                linkResult = ok
+            }
         }
     }
 
     if (reader != null) {
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WqBackEscapeChip(onBack = { readerName = "" })
-                Spacer(Modifier.width(8.dp))
-                Text(reader.title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+        Box(Modifier.fillMaxSize()) {
+            StatementScreen(reader)
+            // 仅「屏蔽返回键」开启时才需要可见退路，居中放在圆屏安全区，不挤占声明标题。
+            if (blockBack) {
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp)) {
+                    WqBackEscapeChip(onBack = { readerName = "" })
+                }
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) { StatementScreen(reader) }
         }
         return
     }
@@ -230,6 +232,22 @@ fun AboutScreen(onBack: () -> Unit) {
         Box(Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp)) {
             WqBackEscapeChip(onBack)
         }
+    }
+
+    // 官方 Wear M3 全屏确认动画：发送到手机成功 / 失败（不再自动回退本机浏览器）。
+    val curvedStyle = ConfirmationDialogDefaults.curvedTextStyle
+    when (linkResult) {
+        true -> SuccessConfirmationDialog(
+            visible = true,
+            onDismissRequest = { linkResult = null },
+            curvedText = { confirmationDialogCurvedText("已发送到手机", curvedStyle) },
+        )
+        false -> FailureConfirmationDialog(
+            visible = true,
+            onDismissRequest = { linkResult = null },
+            curvedText = { confirmationDialogCurvedText("发送失败", curvedStyle) },
+        )
+        null -> Unit
     }
 }
 

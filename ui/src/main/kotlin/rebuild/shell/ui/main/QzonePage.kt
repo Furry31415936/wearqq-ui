@@ -40,6 +40,10 @@ import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqQzonePost
 import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.WqRoundBottomPadding
+import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
+import rebuild.shell.ui.main.components.WqRoundTopHeaderFirst
+import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 
 /**
  * ③ QQ空间：页头「空间动态」+ 三选项（发布动态 / 我的动态 / 动态消息）+ 动态 feed。
@@ -53,13 +57,18 @@ fun QzonePage(
     onOpen: (MainDetail) -> Unit,
     onToggleLike: (String) -> Unit,
 ) {
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberWqRoundScalingListState()
     val qzoneUnread = data.qzoneNotices.count { it.unread }
     WqListScaffold(listState) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 58.dp, bottom = 22.dp), // 顶部留出圆屏安全区（同原版顶部内容区）
+            contentPadding = PaddingValues(
+                start = WqRoundHorizontalPadding,
+                end = WqRoundHorizontalPadding,
+                top = WqRoundTopHeaderFirst,
+                bottom = WqRoundBottomPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
         ) {

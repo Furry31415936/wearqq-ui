@@ -35,6 +35,9 @@ import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.login.LoginFlowScreen
 import rebuild.shell.ui.main.MainScreen
 import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.components.LocalWqLinkOpener
+import rebuild.shell.ui.main.components.NoopLinkOpener
+import rebuild.shell.ui.main.components.WqLinkOpener
 import rebuild.shell.ui.main.components.WqRoundToastHost
 import rebuild.shell.ui.main.components.rememberWqToastState
 import rebuild.shell.ui.main.settings.LocalWqSettings
@@ -72,7 +75,11 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  * startInMain：独立 UI dev 包启动直接进主界面（无内核登录）；整合包从 Login 开始。
  */
 @Composable
-fun WearQQApp(backend: WqBackend = NoopBackend, startInMain: Boolean = false) {
+fun WearQQApp(
+    backend: WqBackend = NoopBackend,
+    startInMain: Boolean = false,
+    linkOpener: WqLinkOpener = NoopLinkOpener,
+) {
     val toast = rememberWqToastState()
     val settingsState = rememberWqSettingsState()
     val settings = settingsState.settings
@@ -140,6 +147,7 @@ fun WearQQApp(backend: WqBackend = NoopBackend, startInMain: Boolean = false) {
 
     CompositionLocalProvider(
         LocalWqBackend provides backend,
+        LocalWqLinkOpener provides linkOpener,
         LocalWqToast provides toast,
         LocalWqSettings provides settingsState,
         LocalHapticFeedback provides gatedHaptics,

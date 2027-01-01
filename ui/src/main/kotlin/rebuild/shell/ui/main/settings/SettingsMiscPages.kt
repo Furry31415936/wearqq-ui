@@ -40,6 +40,7 @@ import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.storage.WqStorageCategory
 import rebuild.shell.ui.main.storage.WqStorageUsage
 import rebuild.shell.ui.main.storage.wqChatLocalBytes
+import rebuild.shell.ui.main.storage.wqClearChatMediaCache
 import rebuild.shell.ui.main.storage.wqClearCache
 import rebuild.shell.ui.main.storage.wqFormatBytes
 import rebuild.shell.ui.main.storage.wqScanStorage
@@ -81,13 +82,14 @@ fun DeveloperSettingsPage(
 /**
  * 存储空间（原版 enb.c）：真实统计应用 cacheDir / filesDir 的占用；
  * 分类行可多选，「清理所选内容」清理缓存目录中对应类型的文件（保留聊天文字）；
- * 会话行可多选，「全部清除，包含聊天文字」经 WqBackend.clearChatMessages 清理所选会话的本地聊天记录。
+ * 会话行可多选，「全部清除，包含聊天文字」经 WqBackend.clearChatLocalData 清聊天记录，
+ * 并删除每个会话独立的 chat_media 媒体缓存；共享缓存仍由上方按类型清理。
  */
 @Composable
 fun StorageSettingsPage(
     chats: List<WqChatSummary>,
     messages: Map<String, List<WqChatMessage>> = emptyMap(),
-    onClearChatMessages: (Set<String>) -> Unit = {},
+    onClearChatLocalData: (Set<String>) -> Unit = {},
     onBack: () -> Unit,
 ) {
     val overlay = LocalWqSettingsOverlay.current
@@ -103,7 +105,7 @@ fun StorageSettingsPage(
     LaunchedEffect(refreshTick) { usage = wqScanStorage(context) }
     SettingsScaffold("存储空间", onBack) {
         item(key = "page_note") {
-            SettingPageNote("真实统计应用内部缓存与本地文件；清理会真实删除所选缓存文件 / 所选会话的示例聊天记录")
+            SettingPageNote("真实统计应用内部缓存与本地文件；按类型清理真实删除缓存文件，「全部清除」删除所选会话的聊天记录与该会话的媒体缓存")
         }
         item(key = "usage") {
             Column(
@@ -229,13 +231,19 @@ fun StorageSettingsPage(
                     onClick = {
                         overlay.showConfirm(
                             title = "确认清理聊天记录",
-                            text = "将清理 ${selected.size} 个会话的全部内容，包含聊天文字。请等待 3 秒后再次确认。\n清理后本地聊天记录与媒体缓存无法恢复，确定继续吗？",
+                            text = "将清理 ${selected.size} 个会话的聊天文字及该会话的本地媒体缓存。请等待 3 秒后再次确认。\n清理后所选会话的本地聊天记录与该会话的媒体缓存无法恢复；其他会话及共享缓存不受影响，确定继续吗？",
                             onConfirm = {
                                 val ids = selected
-                                onClearChatMessages(ids)
+                                onClearChatLocalData(ids)
                                 selected = emptySet()
-                                refreshTick++
-                                toast.show("已清理 ${ids.size} 个会话的聊天记录")
+                                scope.launch {
+                                    val freed = wqClearChatMediaCache(context, ids)
+                                    refreshTick++
+                                    toast.show(
+                                        if (freed > 0) "已清理 ${ids.size} 个会话的聊天记录与 ${wqFormatBytes(freed)} 媒体缓存"
+                                        else "已清理 ${ids.size} 个会话的聊天记录与媒体缓存",
+                                    )
+                                }
                             },
                         )
                     },

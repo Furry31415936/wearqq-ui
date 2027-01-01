@@ -52,6 +52,9 @@ import coil3.compose.AsyncImage
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAnimatedSticker
 import rebuild.shell.ui.main.components.WqBackEscapeChip
+import rebuild.shell.ui.main.components.WqRoundBottomPadding
+import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
+import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.composer.WqComposerDraft
 import rebuild.shell.ui.main.composer.WqComposerTokenKind
@@ -96,7 +99,7 @@ fun ChatDetailScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberWqRoundScalingListState()
     val voiceController = remember { WqVoiceRecorderController(context) }
     DisposableEffect(Unit) {
         onDispose { voiceController.release() }
@@ -224,28 +227,39 @@ fun ChatDetailScreen(
                 ScalingLazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 24.dp, bottom = listBottomPadding),
+                    // 圆屏：居中页头放在 56dp 以下，消息侧边留 20dp，不再把左对齐页头压进左上圆弧。
+                    contentPadding = PaddingValues(
+                        start = WqRoundHorizontalPadding,
+                        end = WqRoundHorizontalPadding,
+                        top = 56.dp,
+                        bottom = listBottomPadding,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     autoCentering = null, // 同主界面：顶部对齐（页头/空态在上，底栏固定贴底）
                 ) {
                     item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            WqBackEscapeChip(onBack)
-                            Spacer(Modifier.width(8.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    chat.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = cs.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    if (chat.kind == ChatKind.Group) "群聊" else "好友",
-                                    color = cs.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyExtraSmall,
-                                )
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (wqSettings.blockBackButton) {
+                                WqBackEscapeChip(onBack)
+                                Spacer(Modifier.height(4.dp))
                             }
+                            Text(
+                                chat.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = cs.onSurface,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                if (chat.kind == ChatKind.Group) "群聊" else "好友",
+                                color = cs.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyExtraSmall,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
                     if (messages.isEmpty()) {
@@ -465,7 +479,11 @@ private fun MessageBubble(
 ) {
     val cs = MaterialTheme.colorScheme
     val repeatHidden = isGroup && !m.fromMe && hideRepeated && prevSender == m.senderName
-    val avatar = WqAvatar(m.senderName.take(1).ifEmpty { "?" }, m.senderName.hashCode())
+    // 与联系人/用户空间共用同一个头像对象；只有后端没提供时才回退到发送者首字。
+    val avatar = m.senderAvatar ?: WqAvatar(
+        m.senderName.take(1).ifEmpty { "?" },
+        m.senderUin?.hashCode() ?: m.senderName.hashCode(),
+    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (m.fromMe) Arrangement.End else Arrangement.Start,

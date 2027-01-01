@@ -1,6 +1,8 @@
 package rebuild.shell.ui.main.storage
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import rebuild.shell.ui.main.model.WqChatMessage
@@ -62,6 +64,34 @@ class StorageTest {
             assertEquals(WqStorageCategory.Other, wqStorageCategoryOfFile(txt))
         } finally {
             dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun chatMediaDirNameRejectsPathSeparators() {
+        assertEquals("c1", wqChatMediaDirName("c1"))
+        assertEquals("group_-_1", wqChatMediaDirName("group_-_1"))
+        val safe = wqChatMediaDirName("../c1/../../evil")
+        assertFalse(safe.contains('/'))
+        assertFalse(safe.contains('.'))
+        assertTrue(safe.isNotBlank())
+    }
+
+    @Test
+    fun deletingChatMediaDirRemovesOnlyThatChatsFiles() {
+        val root = File(System.getProperty("java.io.tmpdir"), "wq-chat-media-test-" + System.nanoTime())
+        val c1 = File(root, "c1").apply { mkdirs() }
+        val c3 = File(root, "c3").apply { mkdirs() }
+        val f1 = File(c1, "a.jpg").apply { writeBytes(ByteArray(10) { 1 }) }
+        val f2 = File(c3, "b.jpg").apply { writeBytes(ByteArray(20) { 2 }) }
+        try {
+            assertTrue(wqDeleteChatMediaDir(c1) >= 10L)
+            assertFalse(c1.exists())
+            assertTrue(f2.exists())
+            assertEquals(20L, f2.length())
+            assertTrue(c3.exists())
+        } finally {
+            root.deleteRecursively()
         }
     }
 }

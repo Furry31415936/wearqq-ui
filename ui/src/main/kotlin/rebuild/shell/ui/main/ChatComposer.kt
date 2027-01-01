@@ -793,7 +793,8 @@ private fun ComposerActionPill(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    var base = modifier.height(58.dp).clip(MaterialTheme.shapes.medium).background(container)
+    // 原版 ky1.g 是“最小高度”而不是固定高度；内容变高时按钮必须跟着长，不能裁掉标签。
+    var base = modifier.heightIn(min = 58.dp).clip(MaterialTheme.shapes.medium).background(container)
     if (onClick != null) base = base.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     Box(
         modifier = base.padding(horizontal = 4.dp, vertical = 7.dp)
@@ -918,11 +919,13 @@ private fun ComposerWidePill(
 ) {
     val cs = MaterialTheme.colorScheme
     Box(
-        modifier = modifier.height(48.dp).clip(MaterialTheme.shapes.medium)
+        // 原版紧凑形态（粘贴/换行/插入语音文件/@全体成员）只保底 48dp 高；
+        // 20dp 图标 + 5dp 间距 + labelMedium + 上下 8dp 内边距会超过 48dp，固定高度会裁字。
+        modifier = modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
             .background(cs.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
-            .padding(horizontal = 4.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

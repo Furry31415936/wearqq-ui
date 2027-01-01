@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.ScreenScaffold
 
 /**
@@ -53,4 +55,32 @@ fun WqScrollScaffold(
         contentPadding = contentPadding,
         content = content,
     )
+}
+
+/** 456 圆屏顶部对齐列表的统一安全边距。 */
+val WqRoundHorizontalPadding = 20.dp
+val WqRoundBottomPadding = 24.dp
+
+/** 首项是顶部小胶囊、标题在第二项时使用的顶部留白。 */
+val WqRoundTopWithCapsule = 54.dp
+
+/** 标题是第一项（左对齐页头）时使用的顶部留白。 */
+val WqRoundTopHeaderFirst = 70.dp
+
+/**
+ * 主列表/聊天页使用的可保存状态，但会把恢复出来的非零滚动位置归零。
+ *
+ * Wear 的 ScalingLazyColumn 只保存 `centerItemIndex/centerItemScrollOffset`；进程重建或
+ * 页面切换后若恢复一个非零 offset，顶部页头会被压进圆屏左上弧并被裁掉（此前约 39px 的
+ * 一次性偏移即由此产生）。首帧仍在顶部时重置一次；运行中正常滚动不受影响。
+ */
+@Composable
+fun rememberWqRoundScalingListState(): ScalingLazyListState {
+    val state = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    LaunchedEffect(state) {
+        if (state.centerItemIndex != 0 || state.centerItemScrollOffset != 0) {
+            state.scrollToItem(0, 0)
+        }
+    }
+    return state
 }

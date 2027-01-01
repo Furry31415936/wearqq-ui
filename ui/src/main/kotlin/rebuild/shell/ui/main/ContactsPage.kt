@@ -54,7 +54,11 @@ import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.components.WqPillTabs
+import rebuild.shell.ui.main.components.WqRoundBottomPadding
+import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
+import rebuild.shell.ui.main.components.WqRoundTopWithCapsule
 import rebuild.shell.ui.main.components.WqTopCapsule
+import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqContact
 import rebuild.shell.ui.main.model.WqMainData
@@ -128,13 +132,13 @@ fun ContactsPage(
         }
     }
 
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberWqRoundScalingListState()
     Box(Modifier.fillMaxSize()) {
         WqEdgeScaffold(
             listState = listState,
-            horizontalPadding = 10.dp,
-            topPadding = 30.dp,
-            bottomPadding = 22.dp,
+            horizontalPadding = WqRoundHorizontalPadding,
+            topPadding = WqRoundTopWithCapsule,
+            bottomPadding = WqRoundBottomPadding,
             verticalArrangement = Arrangement.spacedBy(4.dp),
             edgeButtonSpacing = 8.dp,
             edge = if (selectionMode) {
@@ -401,7 +405,7 @@ private fun ContactRow(
         modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
             .background(container)
             .then(rowModifier)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WqAvatar(c.avatar, 36.dp)

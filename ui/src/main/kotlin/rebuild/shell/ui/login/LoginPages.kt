@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
@@ -42,6 +44,8 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.components.WqEdgeButton
 import rebuild.shell.ui.main.components.WqEdgeScaffold
+import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 
 /**
  * 登录前引导流程的 7 个页面（自研 Compose 复刻原版 LoginPage 的前 7 态）。
@@ -113,40 +117,51 @@ fun WelcomePage(onNext: () -> Unit) {
     }
 }
 
-/** 长文页（原版 zu7.a）：标题 + 段落列表 + 底部 EdgeButton（可带倒计时，等待时禁用并显示「等待 N 秒」）。 */
+/**
+ * 长文页（原版 zu7.a）：标题 + 段落列表 + 底部 EdgeButton（可带倒计时，等待时禁用并显示「等待 N 秒」）。
+ *
+ * 2027-01-02：不再放进 ScreenScaffold 的 edgeButton 槽。官方会在列表未滚到底时把 edgeButton
+ * 内容做成低 alpha 的揭示动画，长文（尤其隐私页「已了解」）看不懂。这里把确认按钮作为
+ * 列表最后一项：先读完再滚到底，按钮始终完整、不透明，也不会浮在正文上遮挡文字。
+ */
 @Composable
 fun LongTextPage(title: String, body: String, actionLabel: String, countdown: Int, onNext: () -> Unit) {
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberWqRoundScalingListState()
     val cs = MaterialTheme.colorScheme
     val ready = countdown <= 0
     val paragraphs = remember(body) { statementParagraphs(body) }
-    WqEdgeScaffold(
-        listState = listState,
-        horizontalPadding = 22.dp,
-        topPadding = 38.dp,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        edgeButtonSpacing = 0.dp,
-        edge = {
-            WqEdgeButton(
-                icon = WqIcons.ArrowForward,
-                contentDescription = if (ready) actionLabel else LoginFlowTexts.waitButton(countdown),
-                label = if (ready) actionLabel else LoginFlowTexts.waitSub(countdown),
-                onClick = onNext,
-                enabled = ready,
-                size = EdgeButtonSize.Medium,
-            )
-        },
-    ) {
-        item(key = "title") {
-            Text(
-                title, color = cs.onSurfaceVariant,
-                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-            )
-        }
-        paragraphs.forEachIndexed { index, paragraph ->
-            item(key = "p$index") {
-                Text(paragraph, color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+    WqListScaffold(listState) { _ ->
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 38.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            autoCentering = null,
+        ) {
+            item(key = "title") {
+                Text(
+                    title, color = cs.onSurfaceVariant,
+                    fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                )
+            }
+            paragraphs.forEachIndexed { index, paragraph ->
+                item(key = "p$index") {
+                    Text(paragraph, color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+            }
+            item(key = "action") {
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                WqEdgeButton(
+                    icon = WqIcons.ArrowForward,
+                    contentDescription = if (ready) actionLabel else LoginFlowTexts.waitButton(countdown),
+                    label = if (ready) actionLabel else LoginFlowTexts.waitSub(countdown),
+                    onClick = onNext,
+                    enabled = ready,
+                    size = EdgeButtonSize.Medium,
+                    disabledContentColor = cs.onSurfaceVariant,
+                )
+                }
             }
         }
     }

@@ -16,7 +16,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             WearQQTheme {
-                WearQQApp(backend = DemoBackend, startInMain = true)
+                WearQQApp(
+                    backend = DemoBackend,
+                    startInMain = true,
+                    linkOpener = WearRemoteLinkOpener(applicationContext),
+                )
             }
         }
     }

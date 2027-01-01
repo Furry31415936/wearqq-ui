@@ -144,3 +144,54 @@ fun wqChatLocalBytes(messages: List<rebuild.shell.ui.main.model.WqChatMessage>):
             (m.sticker?.asset?.length ?: 0).toLong() +
             (m.image?.length ?: 0).toLong() + 24L
     }
+
+/** 会话 id 只允许安全字符进入 cacheDir 路径，防止路径穿越/非法文件名。 */
+internal fun wqChatMediaDirName(chatId: String): String =
+    chatId.map { c -> if (c.isLetterOrDigit() || c == '_' || c == '-') c else '_' }
+        .joinToString("").ifBlank { "_" }
+
+/** 每个会话独立的媒体缓存目录：cacheDir/chat_media/<safe chatId>/。 */
+fun wqChatMediaDir(context: Context, chatId: String): File =
+    File(File(context.cacheDir, "chat_media"), wqChatMediaDirName(chatId))
+
+/**
+ * 把刚发送的图片/表情等本地资源复制一份到该会话的媒体缓存目录。
+ * 复制失败不阻断消息发送；清理时按会话删除这一目录，共享缓存不受影响。
+ */
+suspend fun wqCacheChatAsset(context: Context, chatId: String, asset: String): Boolean =
+    withContext(Dispatchers.IO) {
+        if (asset.isBlank()) return@withContext false
+        runCatching {
+            val dir = wqChatMediaDir(context, chatId)
+            if (!dir.exists() && !dir.mkdirs()) return@runCatching false
+            val name = asset.substringAfterLast('/').ifBlank { "media" }
+            val dest = File(dir, name)
+            context.assets.open(asset).use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+/** 删除所选会话的 chat_media 缓存目录，返回释放字节数（IO 线程）。 */
+suspend fun wqClearChatMediaCache(context: Context, chatIds: Set<String>): Long =
+    withContext(Dispatchers.IO) {
+        var freed = 0L
+        for (id in chatIds) {
+            val dir = wqChatMediaDir(context, id)
+            freed += wqDeleteChatMediaDir(dir)
+        }
+        freed
+    }
+
+/** 删除一个会话的媒体缓存目录并返回释放字节数（供 IO 清理与单测复用）。 */
+internal fun wqDeleteChatMediaDir(dir: File): Long {
+    if (!dir.exists()) return 0L
+    var freed = 0L
+    wqWalkFiles(dir).forEach { f ->
+        val len = runCatching { f.length() }.getOrDefault(0L)
+        if (runCatching { f.delete() }.getOrDefault(false)) freed += len
+    }
+    runCatching { dir.delete() }
+    return freed
+}

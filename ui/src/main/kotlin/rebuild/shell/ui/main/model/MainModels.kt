@@ -10,7 +10,14 @@ enum class ChatKind { Friend, Group }
  * 否则回退自研首字占位（seed 在 theme 的 tonal 容器色里轮换底色，text 是首字）。
  */
 @Immutable
-data class WqAvatar(val text: String, val seed: Int, val image: String? = null)
+data class WqAvatar(
+    val text: String,
+    val seed: Int,
+    /** APK assets 相对路径（如 avatars/lin.png）。 */
+    val image: String? = null,
+    /** 非 assets 的本地/内容 URI（内核返回的头像）；优先级低于 image。 */
+    val uri: String? = null,
+)
 
 @Immutable
 data class WqChatSummary(
@@ -138,6 +145,10 @@ data class WqChatMessage(
     val voice: WqVoiceMessage? = null,
     /** 回复引用（原版发消息页的回复卡片）：被回复消息的发送者与摘要。 */
     val reply: WqReplyRef? = null,
+    /** 发送者 uin（内核映射用；demo 可为空）。 */
+    val senderUin: String? = null,
+    /** 与联系人/用户空间资料卡同源的头像对象；空时 UI 才按发送者名回退。 */
+    val senderAvatar: WqAvatar? = null,
 )
 
 /**

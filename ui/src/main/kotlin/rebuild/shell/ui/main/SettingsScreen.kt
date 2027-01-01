@@ -115,7 +115,7 @@ fun SettingsScreen(
     contacts: List<WqContact> = emptyList(),
     chats: List<WqChatSummary> = emptyList(),
     messages: Map<String, List<WqChatMessage>> = emptyMap(),
-    onClearChatMessages: (Set<String>) -> Unit = {},
+    onClearChatLocalData: (Set<String>) -> Unit = {},
     onBack: () -> Unit,
 ) {
     val overlay = remember { WqSettingsOverlayController() }
@@ -159,7 +159,7 @@ fun SettingsScreen(
                 WqSettingsPage.Storage -> StorageSettingsPage(
                     chats = chats,
                     messages = messages,
-                    onClearChatMessages = onClearChatMessages,
+                    onClearChatLocalData = onClearChatLocalData,
                     onBack = back,
                 )
                 WqSettingsPage.Developer -> DeveloperSettingsPage(

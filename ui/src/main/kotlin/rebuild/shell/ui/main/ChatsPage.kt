@@ -44,8 +44,12 @@ import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
+import rebuild.shell.ui.main.components.WqRoundBottomPadding
+import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
+import rebuild.shell.ui.main.components.WqRoundTopWithCapsule
 import rebuild.shell.ui.main.components.WqTopCapsule
 import rebuild.shell.ui.main.components.WqUnreadBadge
+import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.settings.LocalWqSettings
@@ -65,7 +69,7 @@ fun ChatsPage(
     val unreadTotal = chats.sumOf { it.unread }
     val hasUnreadNotice = data.notifications.any { it.unread }
     var actionChat by remember { mutableStateOf<WqChatSummary?>(null) }
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberWqRoundScalingListState()
 
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     BackHandler(enabled = actionChat != null && !blockBack) { actionChat = null }
@@ -74,8 +78,13 @@ fun ChatsPage(
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            // 顶部留圆屏安全区（胶囊是列表首项，随列表滚动）；左右 16dp 让靠近圆屏下缘的会话行时间/头像不被圆边切掉。
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 30.dp, bottom = 22.dp),
+            // 圆屏安全区：胶囊在首项时标题需再往下（54dp）且左右留 20dp，避免会话标题/时间进入左上窄区。
+            contentPadding = PaddingValues(
+                start = WqRoundHorizontalPadding,
+                end = WqRoundHorizontalPadding,
+                top = WqRoundTopWithCapsule,
+                bottom = WqRoundBottomPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
         ) {
@@ -134,7 +143,7 @@ private fun ConversationRow(c: WqChatSummary, onClick: () -> Unit, onLongClick: 
         modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
             .background(cs.surfaceContainerLow)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WqAvatar(c.avatar, 38.dp)

@@ -52,8 +52,11 @@ interface WqBackend {
     fun handleNotice(id: String, accept: Boolean) {}
     /** 添加好友（M2-4）：向候选账号发送好友申请（Demo 本地模拟）。 */
     fun sendFriendRequest(candidateId: String) {}
-    /** 存储空间：清理所选会话的本地聊天记录（包含聊天文字）。 */
-    fun clearChatMessages(chatIds: Set<String>) {}
+    /**
+     * 存储空间：清理所选会话的本地聊天记录，以及能归属到这些会话的媒体缓存。
+     * 共享缓存（Coil 等被所有会话复用的文件）不在这里按会话删除，仍走「清理所选内容」。
+     */
+    fun clearChatLocalData(chatIds: Set<String>) {}
 
     /** 好友群聊多选：批量设置免打扰（同步联系人与关联会话）。 */
     fun setContactsMuted(ids: Set<String>, muted: Boolean) {}

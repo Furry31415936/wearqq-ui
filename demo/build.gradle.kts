@@ -42,4 +42,6 @@ kotlin {
 
 dependencies {
   implementation(project(":ui"))
+  // 关于页仓库栏：把链接发到已配对手机（官方 RemoteActivityHelper）。
+  implementation("androidx.wear:wear-remote-interactions:1.2.0")
 }

@@ -55,6 +55,20 @@ class AboutDataTest {
     }
 
     @Test
+    fun demoHostDependenciesAreListedInAboutLicenses() {
+        val demoBuild = File(uiBuildFile().parentFile?.parentFile, "demo/build.gradle.kts")
+        if (!demoBuild.isFile) return
+        val direct = Regex("""(?:api|implementation|testImplementation)\("([^":\s]+:[^":\s]+):[^"]+"\)""")
+            .findAll(demoBuild.readText()).map { it.groupValues[1] }.toSet()
+        val licenseNames = ABOUT_LICENSES.map { it.name }.toSet()
+        for (coord in direct) {
+            val entry = ABOUT_DEPENDENCY_COVERAGE[coord]
+            assertNotNull("demo/build.gradle.kts 依赖 $coord 未登记到 ABOUT_DEPENDENCY_COVERAGE", entry)
+            assertTrue("ABOUT_LICENSES 缺少条目：$entry", entry in licenseNames)
+        }
+    }
+
+    @Test
     fun productDescriptionAndStopNoticeFollowUserRevisions() {
         assertTrue(ABOUT_DESCRIPTION.contains("WearQQ Nova"))
         assertFalse(ABOUT_DESCRIPTION.contains("WearQQ Next"))

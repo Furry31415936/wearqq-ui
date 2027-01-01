@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.PagerState
@@ -43,7 +44,10 @@ import rebuild.shell.ui.main.composer.decodeComposerDraft
 import rebuild.shell.ui.main.composer.encodeComposerDraft
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqMainData
+import rebuild.shell.ui.main.model.WqOutgoingPart
 import rebuild.shell.ui.main.settings.LocalWqSettings
+import rebuild.shell.ui.main.storage.wqCacheChatAsset
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** 主界面 4 个顶层页（横向 Pager，Wear 官方 PagerScaffold + 页指示）。 */
@@ -198,6 +202,7 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
     var contactFilter by rememberSaveable { mutableStateOf(ContactFilter.All) }
     val wqSettings = LocalWqSettings.current.settings
     val toast = LocalWqToast.current
+    val context = LocalContext.current
     BackHandler(enabled = detail != null && !wqSettings.blockBackButton) { go(detail?.backTarget()) }
     // 「通用设置 → 返回时先回消息」：在其它顶层页（无详情）按系统返回时先切回聊天页。
     val scope = rememberCoroutineScope()
@@ -249,7 +254,10 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                         onSend = { backend.sendChatMessage(chat.id, it) },
                         onBack = { go(d.backTarget()) },
                         stickers = data.stickers,
-                        onSendSticker = { backend.sendChatSticker(chat.id, it) },
+                        onSendSticker = { sticker ->
+                            backend.sendChatSticker(chat.id, sticker)
+                            scope.launch(Dispatchers.IO) { wqCacheChatAsset(context, chat.id, sticker.asset) }
+                        },
                         draft = chatDrafts[chat.id] ?: WqComposerDraft(),
                         onDraftChange = { v ->
                             chatDrafts = if (v.isEmpty) chatDrafts - chat.id else chatDrafts + (chat.id to v)
@@ -257,7 +265,21 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                         onMarkRead = { backend.markChatRead(chat.id) },
                         galleryImages = data.galleryImages,
                         audioSamples = data.audioSamples,
-                        onSendContent = { parts, reply -> backend.sendChatContent(chat.id, parts, reply) },
+                        onSendContent = { parts, reply ->
+                            backend.sendChatContent(chat.id, parts, reply)
+                            val media = parts.mapNotNull { p ->
+                                when (p) {
+                                    is WqOutgoingPart.Image -> p.asset
+                                    is WqOutgoingPart.Sticker -> p.sticker.asset
+                                    is WqOutgoingPart.Text -> null
+                                }
+                            }
+                            if (media.isNotEmpty()) {
+                                scope.launch(Dispatchers.IO) {
+                                    media.forEach { wqCacheChatAsset(context, chat.id, it) }
+                                }
+                            }
+                        },
                         onSendVoice = { voice, reply -> backend.sendChatVoice(chat.id, voice, reply) },
                     )
                 }
@@ -355,7 +377,7 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 contacts = data.contacts,
                 chats = data.chats,
                 messages = data.messages,
-                onClearChatMessages = { backend.clearChatMessages(it) },
+                onClearChatLocalData = { backend.clearChatLocalData(it) },
                 onBack = { go(null) },
             )
             MainDetail.Notifications -> NotificationsScreen(
