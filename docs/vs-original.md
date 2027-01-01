@@ -7,7 +7,7 @@
 
 ## 一、总体定位
 
-| | 原版 WearQQ Next | 本项目（WearQQ UI） |
+| | 原版 WearQQ Next | 本项目（WearQQ Nova） |
 |---|---|---|
 | 形态 | 完整客户端：72 条路由 + QQ 内核 / 登录 / 收发消息 / 保活 / 通知 | 纯 UI 库（`:ui`）+ 离线演示 App（`:demo`） |
 | 数据 | 真实 QQ 账号与业务数据 | `WqBackend` 唯一接口；演示用 `DemoBackend` 合成数据 |
@@ -36,7 +36,7 @@
    - 通用组件全部自研并 token 化（设置开关行除外：改用官方 `SwitchButton`，见第 13 条）：`WqPillButton`、`WqPillTabs`、`WqTopCapsule`、`WqAvatar`、`WqPageHeader`、`WqUnreadBadge`、`WqActionRow`、`WqOptionRow`、`WqEmptyState` 等。
    - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；页头与顶部胶囊作为列表首项，随滚动缩放；`autoCentering = null` 顶部锚定 + 圆屏安全区 padding；切页/从详情返回保留当前页与筛选。
    - 会话列表：长按动作页（全屏列表，置顶 / 免打扰 / 标为已读 / 取消；对齐原版 `jn6.a`）、全部已读、进入会话自动已读、未读角标与静音/置顶标记。
-   - 其它页面：通知中心（好友/群通知、已读、全部已读、同意/拒绝）、添加好友（碰一碰演示 / 搜索加好友 / 创建群聊演示）、联系人/群列表与详情、QQ 空间（「空间动态」页头 + 发布动态 / 我的动态 / 动态消息三选项、动态 feed、点赞、详情、用户空间、动态消息）、我的（资料、设置、声明与许可、退出登录）、登录前引导流程。以上均为本地状态演示。
+   - 其它页面：通知中心（好友/群通知、已读、全部已读、同意/拒绝）、添加好友（碰一碰演示 / 搜索加好友 / 创建群聊演示）、联系人/群列表与详情、QQ 空间（「空间动态」页头 + 发布动态 / 我的动态 / 动态消息三选项、动态 feed、点赞、详情、用户空间、动态消息）、我的（资料卡、我的收藏、账号管理、设置、关于、退出登录）、登录前引导流程。以上均为本地状态演示。
 
 6. **聊天页细节：对齐原版参数 + 少量补强**
    - 三胶囊底栏照原版 `pf1.f` 尺寸：键宽 `(W−8)/3`、间距 4dp、水平 36dp、距底 16dp、图标 24dp（实测 456px 屏下键底 416px ≈ 原版 415px）。
@@ -48,13 +48,13 @@
    - `:ui` 纯 UI 库 + `WqBackend` 单一缝（`StateFlow<WqMainData>` + 动作方法）：零内核依赖，可嵌入任意后端；`NoopBackend` / `DemoBackend` 可切换。
    - `:demo` 独立演示 App（`rebuild.shell.demo`），携带字体、声明文本与自绘素材（头像一个示例图片 / 动态表情 GIF）；应用 Launcher 图标（原版同款）放在 `:ui` 模块的 `src/main/res/mipmap-*`，由 `:demo` manifest 引用；仓库**不含原版 APK 或其它原版图片/闭源资源**。
    - 干净可读的 Kotlin / Compose 源码（无混淆）；MIT 许可；中英双语 README、截图与第三方声明。
-   - 纯 UI 运行开销小：开发包进程 PSS ≈ 34MB（整合内核版 ≈ 483MB，仅作对比参考）。
-   - 圆屏回归：内部脚本 `round_audit.py`（uiautomator dump 文本四角 vs R=228；未随本仓库分发）+ 真机手势走查（Pixel Watch 3 45mm / Wear OS 7.1 / 456×456）。
+   - 纯 UI 运行开销小：开发包进程 PSS ≈ 34MB。
+   - 圆屏回归：基于 uiautomator dump 文本四角 vs R=228 的检查 + 真机手势走查（Pixel Watch 3 45mm / Wear OS 7.1 / 456×456）。
 
 8. **新增动态表情（GIF 贴纸，原创素材）**
    - 聊天表情面板在 4×4 静态 emoji 下方新增「动态表情」分区：3 个原创循环 GIF（心跳 / 弹跳球 / 旋转星，96×96 透明、90ms/帧；`demo/src/main/assets/stickers/`）。
-- 点选即发送为聊天消息（`WqChatMessage.sticker`，96dp，直接画在聊天页背景上、无气泡，透明区域透出页面背景；对齐原版「大表情/收藏表情」不含气泡的样式）；`WearQQ 开发者群` 演示会话预置一条收到的贴纸消息；会话列表预览显示「[动态表情]」。
-   - 渲染使用 **Coil 3**（`coil-compose` + `coil-gif` 3.7.0）：`AsyncImage` / `AsyncImagePainter` + `AnimatedImageDecoder`（API 28+ → `ImageDecoder` / `AnimatedImageDrawable`；API 26–27 回退 `GifDecoder`）。该路径与 1.8.2 正常播放动图时的 `AsyncImage` 生命周期挂接一致（`onRemembered` → `DrawablePainter` 设置 callback / visible / start）；1.8.5 起聊天图片改为手搓 painter + `Modifier.painter`，跳过了该挂接（详见上游 `unpack/report/anim-182-vs-185.md`）。
+- 点选即发送为聊天消息（`WqChatMessage.sticker`，96dp，直接画在聊天页背景上、无气泡，透明区域透出页面背景；对齐原版「大表情/收藏表情」不含气泡的样式）；`WearQQ Nova 开发者群` 演示会话预置一条收到的贴纸消息；会话列表预览显示「[动态表情]」。
+   - 渲染使用 **Coil 3**（`coil-compose` + `coil-gif` 3.7.0）：`AsyncImage` / `AsyncImagePainter` + `AnimatedImageDecoder`（API 28+ → `ImageDecoder` / `AnimatedImageDrawable`；API 26–27 回退 `GifDecoder`）。该路径与 1.8.2 正常播放动图时的 `AsyncImage` 生命周期挂接一致（`onRemembered` → `DrawablePainter` 设置 callback / visible / start）；1.8.5 起聊天图片改为手搓 painter + `Modifier.painter`，跳过了该挂接。
 
 9. **交互、可读性与状态保持的修正（改进阶段 2–4）**
    - **导航**：系统返回逐级回退（详情路由改为可保存 token，含嵌套返回链；设置页栈、好友筛选、聊天草稿均可保存，界面重建后保持）；默认删除所有常显返回按钮，仅当「屏蔽返回键」开启时显示小胶囊「返回」作为退路。
@@ -78,7 +78,7 @@
     - **API Key 安全**：AI 服务配置里的 API Key 用 `OutputTransformation` 等长替换为「•」遮罩显示（真实值仍只在 TextFieldState 中）；已有 Key 时输入框清空不会抹掉已保存的 Key（留空不覆盖）；保存过的自定义服务会出现在「服务商与模型」并可「点击设为当前服务」（`aiServiceProvider = "custom"`），AI 菜单副标题同步显示当前服务名。
     - **无障碍**：筛选胶囊 `selectable(role = RadioButton)`（读屏可播报选中态）；录音按钮提供语义 click（开始/结束录音）；RoundToast 放进 polite live region 并带 `contentDescription`，触发时读屏会播报文案。
     - **可点区域**：添加好友搜索按钮 34→44dp（图标 18→22dp）；QQ 空间点赞行最小 48dp。
-    - **清理与文档**：删除未用的 Home/Welcome/DevCheck/StatementList 屏幕、7 个未用图标（Refresh/BrightnessMedium/Checklist/Colorize/Delete/Movie/Wallpaper）与未用 `VoicePhase` 枚举；`ui/build.gradle.kts` 注释不再提不存在的 `:shell`；隐私声明的 ANDROID_ID 段落改为「原版说明 + 本项目不读取 ANDROID_ID、不发起网络请求」；修正「组件内不写死字号」「round_audit.py 在仓库」「Launcher 图标在 demo」等文档表述，README 后端清单补 `publishQzonePost` / `markQzoneNoticesRead` / `clearChatMessages` 并说明字体/声明文本/自绘素材由宿主 App 打包提供。
+    - **清理与文档**：删除未用的 Home/Welcome/DevCheck/StatementList 屏幕、7 个未用图标（Refresh/BrightnessMedium/Checklist/Colorize/Delete/Movie/Wallpaper）与未用 `VoicePhase` 枚举；隐私声明的 ANDROID_ID 段落改为「原版说明 + 本项目不读取 ANDROID_ID、不发起网络请求」；修正若干文档表述（字号、Launcher 图标归属等），README 后端清单补 `publishQzonePost` / `markQzoneNoticesRead` / `clearChatMessages` 并说明字体/声明文本/自绘素材由宿主 App 打包提供。
 
 12. **统一的左对齐页头（QQ空间不再复刻原版页头）**
     - QQ空间的「空间动态」页头改为与聊天 / 好友群聊 / 我的页一致的 `WqPageHeader`：左对齐、`titleLarge` 字号、`onSurface` 颜色；不再复刻原版的居中 `titleSmall` + 动态主色 `primary`（不随 Material You 取色）。三选项胶囊（发布动态 / 我的动态 / 动态消息）与动态 feed 保持原版样式。
@@ -103,7 +103,7 @@
     - 依据 Google 官方 Wear Material 3 API：`ScreenScaffold` 的默认 `scrollIndicator` 参数为 `{ ScrollIndicator(scrollState) }`（传 `null` 才隐藏），由官方 `AnimatedIndicator` 在 `Alignment.CenterEnd` 托管；`ScrollIndicator` 按官方设计在滚动时显示当前列表位置与可见比例、停止滚动进入 `Idle` 后淡出，圆屏画贴合边缘的弧线、方屏画直线，颜色走 `ScrollIndicatorDefaults.colors()`（随浅色 / 深色 / 动态色主题），不可触摸；列表不可滚动时不显示。
     - `WqEdgeScaffold` 删除 `scrollIndicator = null`（登录前 7 页、发消息页、语音输入页、图片选择页、插入语音文件页自动获得官方指示器）；删除自绘 `WqScrollThumb`（原「按可见项比例绘制的装饰滚动条」）及其 `scrollThumb` 开关与调用。
     - 新增 `WqListScaffold`（`ScreenScaffold` 无 `edgeButton` 重载，`contentPadding = PaddingValues(0.dp)`，列表沿用各自既有 `contentPadding`，不引入 `ScreenScaffoldDefaults` 边距）并包裹：主界面四页（聊天 / 好友群聊 / QQ空间 / 我的）、会话长按动作页、聊天详情（仅 `pane == null` 的聊天列表分支；进入输入 / 表情 / 语音 / 媒体 / 音频子面板时由子面板自己的脚手架提供指示器）、通知中心、动态消息、用户空间、添加好友 4 个子页（菜单 / 搜索 / 碰一碰 / 创建群聊）、设置各页（`SettingsScaffold` 全部页面）与选项页（`SettingChoiceSheet`）、表情 / 动态表情页。
-    - 新增 `WqScrollScaffold`（`ScreenScaffold` 的 `ScrollState` 重载，默认 `ScrollIndicator(ScrollState)`）并包裹 `verticalScroll` 文本页：动态详情、发动态、声明正文（`StatementScreen`，供「我的 → 声明与许可」复用）。
+    - 新增 `WqScrollScaffold`（`ScreenScaffold` 的 `ScrollState` 重载，默认 `ScrollIndicator(ScrollState)`）并包裹 `verticalScroll` 文本页：动态详情、发动态、声明正文（`StatementScreen`，供「我的 → 关于」的三条声明正文复用）。
     - 无其它布局改动：各列表 `contentPadding` / 滚动逻辑 / 底部按钮保持不变；未新增依赖。
 
 17. **发消息页 / 聊天底栏按键配色与发消息页布局对齐原版（本次更新）**
@@ -128,17 +128,19 @@
 
     - 关于页「本项目仓库」行使用 GitHub 图标（来自 Simple Icons，CC0-1.0），仅作指向仓库的标识使用，与 GitHub 无关联；详见 `THIRD_PARTY_NOTICES.md`。
 
+## 三、与原版保持一致的部分（有意复刻）
+
 - 登录前流程的结构与文案：欢迎 → 卡顿声明（5s）→ 选屏 → 隐私声明 → 非商业化声明 → 免责声明（10s）→ 二维码；全部使用官方 `ScreenScaffold` 列表 + `EdgeButton` 底部按钮（原版 `r7a` / `mm3`），表冠可滚动；三份声明页按钮带文案「下一步 / 已了解」与「等待 N 秒」倒计时禁用态，欢迎 / 选屏 / 二维码为图标键「下一步 / 刷新二维码」；二维码用 ZXing 本地生成演示码（UI 演示，不可登录）。
 - 聊天空态文案「暂无消息」「发条消息，和大家打个招呼吧」。
 - 聊天底栏三键的含义与布局（表情 / 按住录音 / 打开输入页）、录音展开与滚动收起动效参数、波形参数。
 - **发消息页**（原版 `chatActions/{chatId}` → `ky1`、`ib2` 标题「发消息」）：居中标题「发消息」；回复卡（「回复 名字」+ 摘要 + 关闭；无摘要回退「[消息]」）；输入卡（「消息」+「N 字」+ 多行输入 / 占位「输入消息」）；表情 / 按住录音 / 图片三键（图标在上、文案在下）；宽胶囊「插入语音文件」；并排「粘贴」/「换行」；「@全体成员」（群聊且尚未插入时显示）；内容 token 化显示为 `[图片]` / `[动态表情]` / `@全体成员 `；底部官方 `EdgeButton` 发送键（空内容禁用，滚到列表末尾展开）；快速发送 / 隐藏输入语音入口按设置生效。
 - **语音输入页**（原版 `voiceInput/{chatId}` → `h7d`、`qj2` 标题「语音输入」）：七态（对齐原版 `r8d`），底部 `EdgeButton` 的图标 / 文案 / 色调按原版（按住录音 / 松开完成 / 处理中 / 发送语音 / 取消转换 / 发送文字 / 按住重录）；录音中卡（`m:ss` + 17 根实时波形 + 「最长 2 分钟」）、录音完成卡（播放 / 暂停 + 「录音完成 / 正在播放」 + 17 根波形 + `m:ss`）、转写中、识别结果（可编辑）、出错；操作行「转文字 / 重录」（识别结果且 `autoInsert=false` 时为「重新转写 / 重录」）；真实录音与播放，转写为演示文本；入口对齐原版（聊天底栏 / 发消息页按住 ≥800ms 松手）；`autoTranscribe` / `autoInsert` / `autoSendText` 参数沿用原版默认值；发送语音 / 发送文字后回聊天页。时长 `(ms+500)/1000` → `m:ss`、波形不足 17 前置 0.08 / 超出取末 17 均按原版 `h7d.n/o`。
 - **回复与语音气泡**：长按聊天消息 → 原版样式 `AlertDialog`「回复消息」（「回复 青柠：摘要」，空回退「[消息]」），确认后进入发消息页并带回复卡；发送后引用行显示在气泡顶部（「回复 青柠：…」）；语音消息气泡显示波形与 `m:ss` 时长，会话预览为「[语音消息]」。
-- 四页信息架构：聊天 / 好友群聊 / QQ空间 / 我的；以及通知、联系人、动态、设置、声明与许可等入口。
+- 四页信息架构：聊天 / 好友群聊 / QQ空间 / 我的；以及通知、联系人、动态、设置、关于等入口。
 - QQ空间页头三选项（原版 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`）：左对齐页头「空间动态」（与其他主页面共享 `WqPageHeader`，`titleLarge`/`onSurface`，不取动态主色；有意差异，见第二节第 12 条）+ 整行胶囊「发布动态」（`primary`/`onPrimary` 高亮、铅笔图标）、「我的动态」（`surfaceContainer`/`onSurface`、人像）、「动态消息」（同底色、铃铛；未读 >0 时尾部 `error`/`onError` 胶囊角标、上限 99+）；发布页「发动态」「说点什么」「发表动态」与字数「N 字」、成功吐司「发表成功」、用户空间标题=昵称（空则「QQ空间」）与空态「该用户还没有发布动态」、动态消息空态「暂无动态消息 / 空间互动会显示在这里」及「该消息暂不支持回复」吐司均取自原版字符串。
 - 456px 圆屏的尺寸与安全区体系、底栏 16dp 底距、图标 24dp 等。
 - 列表滚动指示：所有列表页与 `verticalScroll` 文本页使用官方 Wear M3 `ScrollIndicator`（`ScreenScaffold` 默认 / `ScrollIndicator(ScrollState)`），与原版官方行为一致（滚动时显示、停滚淡出、圆屏弧形、随主题取色）。
-- **应用 Launcher 图标**与原版一致：从原版 APK 逐字节复制的 QQ 企鹅自适应图标（`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` 的 `ic_launcher` / background / foreground / monochrome PNG），dev 包 `rebuild.shell` 与开源 demo 包 `rebuild.shell.demo` 均生效（`:shell` 的 stable-ids 中 `mipmap/ic_launcher*` 与原版 0x7f0e0000–0003 一致）。
+- **应用 Launcher 图标**与原版一致：从原版 APK 逐字节复制的 QQ 企鹅自适应图标（`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` 的 `ic_launcher` / background / foreground / monochrome PNG），开源 demo 包 `rebuild.shell.demo` 已生效。
 
 - 选项行度量对齐原版 1.8.7 `p11.b`：设置动作/选择行（开关行例外：改用系统 `SwitchButton`，见第二节第 13 条）、QQ空间三选项、存储分类/会话选择、AI 生效范围统一为最小高 52dp、26dp 全胶囊、水平 14dp / 垂直 6dp 内边距、24dp 图标 + 6dp 间距、16sp 标题（`titleMedium`）；会话长按动作页按原版 `jn6.a` 为全屏列表。
 - 外观主题页按原版 1.8.7 `o50.a` 复刻：「强调色」「聊天背景」分组标题（`j66.b`：TitleSmall、OnSurface、最小高 48dp、内边距 14/16/14/8）；「跟随系统强调色」单选行（26dp 胶囊、最小高 52dp、14/8dp 内边距、24dp Filled Palette 图标、15sp/500 标题 + 12sp/500 副标题、右侧 20dp 单选圈（环 2dp + 内点 10dp）；选中 `primaryContainer/onPrimaryContainer`，未选中 `surfaceContainer/onSurface`，点击清空自定义色）；12 色预设色块（`qbc.f8237a`：3 列 × 4 行、52dp 高、4dp 间距；未选中 50% 胶囊；选中 18dp 圆角 + 2dp OnSurface 描边 + 24dp 黑白对比对勾；语义 `contentDescription = 主题色 #RRGGBB`）；「输入自定义颜色」常显（无图标/占位、最多 7 字符、不实时生效）；「应用自定义颜色」行（Filled Palette 图标、输入合法时选中高亮、副标题在「例如 #4FC3F7」/「请输入 6 位十六进制颜色」间切换、点击才应用并规范化为 `#RRGGBB`）；聊天背景区（选择背景 Filled Image、清除背景 Filled Delete **仅已设置背景时显示**、背景变暗滑块 Filled Image 22dp / 18dp 圆角卡片 / 12dp 内边距 / TitleSmall 标题 / LabelSmall primary 数值）；页面尾部 20dp 留白；`SettingsSectionHeader` 与 `SettingSliderRow` 共享组件同步对齐原版。外观主题页图标使用 Material Symbols Filled 以对齐原版 Filled Palette/Image/Delete。
@@ -147,12 +149,12 @@
 
 演示包按真实使用场景呈现界面，包括存储占用、功能支持和操作体验。演示包只提供界面演示，联网功能保持停用，不发起网络请求。以下条目记录当前实现与原版的差距。
 
-- **多选 / 账号管理 / 我的收藏**：「多选」与批量动作只在演示数据上生效；账号管理为 3 个示例账号（切换 / 删除只更新 `me`，共用同一示例会话数据；添加账号仅吐司）；我的收藏为本地 5 条示例数据（图片来自 `assets/photos/`），无网络加载 / 分页 / 失败重试；未实现原版应用图标 7 连点解锁开发者模式。不登录、不收发真实消息、不接 QQ 协议；全部数据为 `DemoBackend` 合成示例（青柠、林可、陈屿、周小满、苏木……）。
+- **多选 / 账号管理 / 我的收藏**：「多选」与批量动作只在演示数据上生效；账号管理为 3 个示例账号（切换 / 删除只更新 `me`，共用同一示例会话数据；添加账号仅吐司）；我的收藏为本地 5 条示例数据（图片来自 `assets/photos/`），无网络加载 / 分页 / 失败重试；未实现原版应用图标 7 连点解锁开发者模式。演示不登录、不收发真实消息、不接 QQ 协议；全部数据为 `DemoBackend` 合成示例（青柠、林可、陈屿、周小满、苏木……）。
 - **语音**：录音与播放是真实的（`MediaRecorder` AAC 16 kHz 单声道 / `MediaPlayer`），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；「插入语音文件」使用内置 3 段 WAV 示例（`assets/audio/`），不读取系统音频库、不申请存储 / 相册权限（原版有授权流程）；聊天内语音气泡仅显示波形与时长，点击不播放（原版聊天内嵌播放 / 长按菜单未复刻）；语音页发送语音 / 发送文字不带回复引用（与原版一致）。
 - **发消息页的简化**：图片选择器使用内置 4 张示例图片（`assets/photos/`），不读取系统相册、不申请存储权限（原版 `pe1` 有相册授权流程）；「@全体成员」在群聊且未含 token 时即可用（原版限群主/管理员）；未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；滚动指示已统一为官方 `ScrollIndicator`（原版同款官方行为；自绘装饰滚动条已移除）；`WqEdgeScaffold` 已改用官方 `ScreenScaffold` 托管 `EdgeButton`（原版 `r7a` 同款），不再手写高度显隐。
 - **登录为演示**：当前二维码由 ZXing 在本地生成固定演示载荷（`WearQQ-UI-DEMO-QR`），不是可登录的真实二维码，也不联网；无 wlogin / 多态登录。登录界面按真实使用场景呈现。联网登录保持停用。登录前 7 页的「进入主界面（演示）」胶囊仅为离线演示入口。
 - **页面覆盖**：原版 72 条路由中的大部分子页面尚未实现——收藏表情管理、群管理、视频消息与播放器、文件/语音收藏、红包、评论编辑等。QQ空间的**动态发布为纯文本简化版**（原版图片/视频/表情/@好友/位置/拍照/录像/语音输入未实现），**动态消息回复为外壳**（仅弹「该消息暂不支持回复」），**我的动态/对方空间**为精简用户空间（标题=昵称，资料卡只含头像/昵称/QQ/签名）。
-- **设置**：已按原版 1.8.7 的 18 条设置路由重建 17 个页面（首页 10 行顺序/文案对齐；通用、外观主题、保活、通知、聊天、显示与缩放、AI 功能设置（菜单 + Astra / AI 服务 / 服务编辑 / AI 总结 / AI 回复）、群聊、存储空间、开发者、猫娘助手及生效范围）。当前 UI 能承载的设置真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、应用自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、隐藏输入工具语音入口、启用快速发送按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头；其余为可操作并持久化的外壳（`wq_ui_settings`），AI 功能设置仅框架、不联网；各设置页顶部已标注本页哪些项真实生效、哪些仅为演示（仅保存）。存储空间已按真实使用实现：扫描应用 cacheDir / filesDir 显示真实占用与分类，支持真实清理所选类型的缓存文件与所选会话的示例聊天记录。聊天背景三项仅保存选择。
+- **设置**：已按原版 1.8.7 的 18 条设置路由重建 17 个页面（首页 10 行顺序/文案对齐；通用、外观主题、保活、通知、聊天、显示与缩放、AI 功能设置（菜单 + Astra / AI 服务 / 服务编辑 / AI 总结 / AI 回复）、群聊、存储空间、开发者、猫娘助手及生效范围）。当前 UI 能承载的设置真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、深色模式三态、应用自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、隐藏输入工具语音入口、启用快速发送按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头；其余为可操作并持久化的外壳（`wq_ui_settings`），AI 功能设置仅框架、不联网；各设置页顶部已标注本页哪些项真实生效、哪些仅为演示（仅保存）。存储空间已按真实使用实现：扫描应用 cacheDir / filesDir 显示真实占用与分类，支持真实清理所选类型的缓存文件与所选会话的示例聊天记录。聊天背景三项仅保存选择。
 - **真实体验**：头像、聊天静态图片与 QQ 空间图片现在是本项目自绘的本地示例素材（Coil 从 assets 加载），不是原版/真实 QQ 图片；少量头像仍用首字占位展示回退。**动态表情（GIF 贴纸）已作为新增功能演示**（见上）；收藏表情管理、消息撤回、重发、已读回执等未复刻。这些界面按真实使用场景呈现。需要联网取得的内容保持停用。
 - **有意的视觉差异**：图标大多 Outlined（原版 Filled；外观主题页已按原版改用 Material Symbols Filled 的 Palette/Image/Delete，其余页面保留 Outlined）、Roboto Flex（原版自带字族）、颜色跟随 Material You 动态色（可能随表盘变化）。
 - **素材说明**：声明/许可文本沿用原版界面文案（版权归原作者）；QQ logo 为自绘近似矢量；详见 `THIRD_PARTY_NOTICES.md`。

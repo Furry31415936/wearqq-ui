@@ -25,10 +25,10 @@
   <img src="docs/screenshots/about-licenses.png" width="150" alt="open-source components and libraries" />
   <img src="docs/screenshots/accounts.png" width="150" alt="account management" />
   <img src="docs/screenshots/favorites.png" width="150" alt="my favorites" />
-  <img src="docs/screenshots/voice-input.png" width="150" alt="voice input" />
-  <img src="docs/screenshots/voice-ready.png" width="150" alt="voice recording ready" />
+  <img src="docs/screenshots/voice-input.png" width="150" alt="voice input with the official EdgeButton" />
+  <img src="docs/screenshots/voice-ready.png" width="150" alt="voice recording ready with the official EdgeButton" />
   <img src="docs/screenshots/voice-playing.png" width="150" alt="voice recording playing" />
-  <img src="docs/screenshots/media-picker.png" width="150" alt="image picker" />
+  <img src="docs/screenshots/media-picker.png" width="150" alt="image picker with the official EdgeButton" />
   <img src="docs/screenshots/audio-picker.png" width="150" alt="audio picker" />
   <img src="docs/screenshots/chat-voice.png" width="150" alt="voice message in chat" />
   <img src="docs/screenshots/chat-reply.png" width="150" alt="reply message in chat" />
@@ -39,7 +39,7 @@
   <img src="docs/screenshots/appearance.png" width="150" alt="appearance" />
   <img src="docs/screenshots/appearance-dark.png" width="150" alt="appearance dark" />
   <br/>
-  <img src="docs/screenshots/login-welcome.png" width="150" alt="welcome" />
+  <img src="docs/screenshots/login-welcome.png" width="150" alt="welcome (WearQQ Nova)" />
   <img src="docs/screenshots/login-statement.png" width="150" alt="statement page with the official EdgeButton" />
   <img src="docs/screenshots/login-privacy.png" width="150" alt="privacy statement with the official EdgeButton" />
   <img src="docs/screenshots/login-qr.png" width="150" alt="local demo QR code" />
@@ -54,7 +54,7 @@
 - **纯 UI 演示**：不含任何 QQ 内核、协议或账号能力；也不包含原版 APK 的代码与资源（唯一例外：为与 Launcher 图标一致而引入的原版应用图标）。仓库内所有界面代码均为自研 Compose 代码。演示数据为合成示例数据（`DemoBackend`）。界面按真实使用场景呈现。联网功能保持停用。
 - **一个接口接世界**：UI 只依赖 `WqBackend`（`StateFlow<WqMainData>` + 动作方法）。本仓库自带 `demo` 模块，用 `DemoBackend` 即可离线跑起来；换成自己的实现即可接任意数据源。
 - **为小圆屏而作**：Wear OS 手表（456×456 圆屏、Material You 动态取色、Wear M3 Expressive 动效）。
-- **与原版 UI 的不同与改进**：详见 [docs/vs-original.md](docs/vs-original.md)（Material You 动态色、Roboto Flex、Material Symbols Outlined、空态小奖杯、**新增的「深色模式」开关**、原版同款 Launcher 图标、自研组件，以及尚未实现/演示边界等）。
+- **与原版 UI 的不同与改进**：详见 [docs/vs-original.md](docs/vs-original.md)（Material You 动态色、Roboto Flex、Material Symbols Outlined、空态小奖杯、**新增的「深色模式」三态选择**、原版同款 Launcher 图标、自研组件，以及尚未实现/演示边界等）。
 
 ## 下载
 
@@ -64,7 +64,7 @@
 
 - **主界面四页**：聊天 / 好友群聊 / QQ 空间 / 我的（`HorizontalPager` + 顶部页头随列表滚动缩放；按钮胶囊/未读角标/分页圆点）。
 - **导航**：系统返回逐级回退（设置子页页栈、详情路由与嵌套返回链、好友筛选、草稿均可保存，界面重建后保持）；默认不显示左上返回按钮，仅当设置打开「屏蔽返回键」时出现小胶囊「返回」作为退路。
-- **列表滚动指示**：所有列表页统一使用官方 Wear M3 `ScreenScaffold` 默认的 `ScrollIndicator`（右侧贴合圆边的弧形轨道 + 滑块；滚动时显示当前列表位置与可见比例，停止滚动后由官方 `AnimatedIndicator` 自动淡出；颜色随浅色 / 深色 / 动态色主题；不可触摸）。覆盖登录前 7 页、发消息 / 语音输入 / 图片选择 / 插入语音文件页（带底部 `EdgeButton`），以及主界面四页、聊天详情、会话长按动作页、通知中心、动态消息、用户空间、添加好友子页、设置各页与选项页、表情页；动态详情、发动态、声明正文等 `verticalScroll` 页面使用官方 `ScrollIndicator(ScrollState)`。自绘 `WqScrollThumb` 已移除。
+- **列表滚动指示**：所有列表页统一使用官方 Wear M3 `ScreenScaffold` 默认的 `ScrollIndicator`（右侧贴合圆边的弧形轨道 + 滑块；滚动时显示当前列表位置与可见比例，停止滚动后由官方 `AnimatedIndicator` 自动淡出；颜色随浅色 / 深色 / 动态色主题；不可触摸）。覆盖登录前 7 页、发消息 / 语音输入 / 图片选择页（带底部 `EdgeButton`）与插入语音文件页，以及主界面四页、聊天详情、会话长按动作页、通知中心、动态消息、用户空间、添加好友子页、设置各页与选项页、表情页；动态详情、发动态、声明正文等 `verticalScroll` 页面使用官方 `ScrollIndicator(ScrollState)`。自绘 `WqScrollThumb` 已移除。
 - **会话列表**：置顶、免打扰、全部已读、长按全屏动作页（置顶 / 免打扰 / 标为已读 / 取消）；通知胶囊入口；未读角标与「全部已读」。
 - **聊天页**：
   - 左右消息气泡（自己 / 对方）与长列表滚动；新消息到达时，自己发送或当前停在最新消息处才自动滚到底部，回看历史时不强制跳转。
@@ -105,13 +105,17 @@
 │     │  ├─ MainScreen / ChatsPage / ContactsPage / QzonePage / MePage
 │     │  ├─ ChatDetailScreen / ChatComposer（底栏+表情面板+发消息页+实时波形）
 │     │  ├─ VoiceInputPane / MediaPickerPane / AudioPickerPane
+│     │  ├─ AboutScreen / AccountManagementScreen / FavoritesScreen / ContactsSelection
+│     │  ├─ about/AboutData.kt   关于页数据（开源组件清单 / 更新历史）
 │     │  ├─ composer/        输入稿与 token（WqComposerDraft / WqComposerTokens）
 │     │  ├─ voice/           录音控制器（MediaRecorder / MediaPlayer）与语音状态
+│     │  ├─ settings/        设置各页与持久化（WqSettings）
+│     │  ├─ storage/         WqStorage（真实缓存 / 文件统计与清理）
 │     │  ├─ AddFriendScreen / NotificationsScreen / SettingsScreen / …
 │     │  ├─ components/      WqUi 通用组件（WqPillButton、官方 ScreenScaffold 脚手架 WqEdgeScaffold / WqListScaffold / WqScrollScaffold、WqRoundToast 等）
 │     │  ├─ demo/DemoBackend.kt   合成示例数据（离线演示）
 │     │  └─ model/MainModels.kt   数据模型
-│     └─ screens/            M1-A 欢迎/声明/自检屏
+│     └─ screens/            StatementScreen（声明正文阅读页）
 ├─ demo/                   :demo —— 演示 App（仅依赖 :ui）
 │  └─ src/main/assets/       fonts/RobotoFlex.ttf、wq/*.txt（声明/许可文本）、stickers/*.gif、avatars/*.png、photos/*.jpg、audio/*.wav（语音演示素材）
 └─ docs/screenshots/
@@ -190,8 +194,9 @@ pwsh -File scripts/build-check.ps1   # Windows PowerShell
 
 - 演示包按真实使用场景呈现界面，包括存储占用、功能支持和操作体验。演示包只提供界面演示，联网功能保持停用，不发起网络请求。
 - 演示数据为合成数据，不代表任何真实账号。登录、表情、碰一碰和创建群聊按真实使用场景呈现界面和操作体验。依赖联网的功能保持停用。
-- **多选 / 账号 / 收藏**（本次新增）：「多选」与批量动作只作用于演示数据；「账号管理」只有 3 个示例账号，切换 / 删除只更新 `me`（共用同一示例会话数据），添加账号仅吐司；「我的收藏」为本地示例数据（图片来自 `assets/photos/`），无网络加载 / 分页 / 失败重试。（`MediaRecorder` / `MediaPlayer`，AAC 16 kHz 单声道），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；聊天内语音消息气泡只显示波形与时长，点击不播放；「插入语音文件」和「图片」选择器使用内置的 3 段示例音频（`assets/audio/`）与 4 张示例图片（`assets/photos/`），不读取系统相册 / 音频库、不申请存储权限（原版有相册权限授权流程）；「@全体成员」在群聊且输入未含该 token 时即可用（原版限群主 / 管理员）。
-- **发消息与语音输入页的简化**：未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；发送语音 / 发送文字时回复引用不随语音消息携带（原版两页的发送回调也不带 reply）；`EngineBackend` 的 `sendChatContent` / `sendChatVoice` 默认 no-op，接入真内核时需实现。
+- **多选 / 账号 / 收藏**（本次新增）：「多选」与批量动作只作用于演示数据；「账号管理」只有 3 个示例账号，切换 / 删除只更新 `me`（共用同一示例会话数据），添加账号仅吐司；「我的收藏」为本地示例数据（图片来自 `assets/photos/`），无网络加载 / 分页 / 失败重试。
+- **语音 / 发消息页**：录音与播放是真实的（`MediaRecorder` / `MediaPlayer`，AAC 16 kHz 单声道），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；聊天内语音消息气泡只显示波形与时长，点击不播放；「插入语音文件」和「图片」选择器使用内置的 3 段示例音频（`assets/audio/`）与 4 张示例图片（`assets/photos/`），不读取系统相册 / 音频库、不申请存储权限（原版有相册权限授权流程）；「@全体成员」在群聊且输入未含该 token 时即可用（原版限群主 / 管理员）。
+- **发消息与语音输入页的简化**：未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；发送语音 / 发送文字时回复引用不随语音消息携带（原版两页的发送回调也不带 reply）；后端实现（`WqBackend`）的 `sendChatContent` / `sendChatVoice` 默认空实现，接入真实数据源时需实现。
 - **登录前流程**：二维码是 ZXing 本地生成的演示码（固定载荷 `WearQQ-UI-DEMO-QR`），不可扫码登录；登录功能停用。登录前 7 页与发消息 / 语音输入页的底部主按钮使用官方 `EdgeButton`，列表脚手架使用官方 `ScreenScaffold`（对齐原版 `mm3` / `r7a`）。为后续功能预拉取了 `compose-navigation`、`horologist-compose-layout`、`media3-exoplayer`（当前代码未引用）；`media3-exoplayer` 的清单会给 APK 合并 `ACCESS_NETWORK_STATE` 与 `WAKE_LOCK` 权限，不含 `INTERNET`。
 - `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）；`demo/src/main/assets/stickers/*.gif` 为本项目自绘的原创动态表情 GIF；`demo/src/main/assets/avatars/*.png` 与 `photos/*.jpg` 为本项目自绘的演示头像与示例图片（`scripts/gen-demo-assets.py` 生成）；`demo/src/main/assets/audio/*.wav` 为本项目用纯音合成脚本生成的演示语音（`scripts/gen-voice-assets.py`）。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 本项目为个人学习/自用目的的 UI 复刻与重制，与腾讯 QQ 及原 WearQQ 作者无关；不提供 QQ 协议或账号能力，请勿用于商业用途或违反任何服务条款。
