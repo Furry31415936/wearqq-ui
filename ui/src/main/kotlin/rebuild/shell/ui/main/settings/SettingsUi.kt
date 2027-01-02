@@ -49,6 +49,7 @@ import rebuild.shell.ui.main.components.WqControlledTextField
 import rebuild.shell.ui.main.components.WqEdgeScaffold
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /** 选项选择请求（tpa.a 的等价物：标题 + 选项 + 当前选中）。 */
 data class WqChoiceRequest(
@@ -111,7 +112,6 @@ fun SettingsScaffold(
         WqEdgeScaffold(
             listState = listState,
             edge = edge,
-            horizontalPadding = 10.dp,
             topPadding = 30.dp,
             bottomPadding = 22.dp,
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -119,11 +119,12 @@ fun SettingsScaffold(
             content = header,
         )
     } else {
+        val horizontalPadding = wqScreenHorizontalPadding()
         WqListScaffold(listState) { _ ->
             ScalingLazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+                contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 30.dp, bottom = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 autoCentering = null,
             ) {
@@ -356,11 +357,12 @@ fun SettingChoiceSheet(
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     androidx.activity.compose.BackHandler(enabled = !blockBack) { onDismiss() }
+    val horizontalPadding = wqScreenHorizontalPadding()
     WqListScaffold(listState, modifier = Modifier.background(cs.background)) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 30.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null,
         ) {

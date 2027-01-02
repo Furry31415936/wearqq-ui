@@ -32,6 +32,7 @@ import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.model.WqNotice
 import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /**
  * 通知中心（M2-4，仿原版 notificationMenu）：好友通知 / 群通知 列表。
@@ -53,7 +54,12 @@ fun NotificationsScreen(
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(
+                start = wqScreenHorizontalPadding(),
+                end = wqScreenHorizontalPadding(),
+                top = 30.dp,
+                bottom = 22.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null,
         ) {

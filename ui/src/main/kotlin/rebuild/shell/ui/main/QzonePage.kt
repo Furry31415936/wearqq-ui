@@ -41,9 +41,9 @@ import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqQzonePost
 import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.WqRoundBottomPadding
-import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
 import rebuild.shell.ui.main.components.WqRoundTopHeaderFirst
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /**
  * ③ QQ空间：页头「空间动态」+ 三选项（发布动态 / 我的动态 / 动态消息）+ 动态 feed。
@@ -58,14 +58,15 @@ fun QzonePage(
     onToggleLike: (String) -> Unit,
 ) {
     val listState = rememberWqRoundScalingListState()
+    val horizontalPadding = wqScreenHorizontalPadding()
     val qzoneUnread = data.qzoneNotices.count { it.unread }
     WqListScaffold(listState) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = WqRoundHorizontalPadding,
-                end = WqRoundHorizontalPadding,
+                start = horizontalPadding,
+                end = horizontalPadding,
                 top = WqRoundTopHeaderFirst,
                 bottom = WqRoundBottomPadding,
             ),

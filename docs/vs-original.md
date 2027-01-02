@@ -34,7 +34,7 @@
 
 5. **自研的 Material 3 组件与交互**
    - 通用组件全部自研并 token 化（设置开关行除外：改用官方 `SwitchButton`，见第 13 条）：`WqPillButton`、`WqPillTabs`、`WqTopCapsule`、`WqAvatar`、`WqPageHeader`、`WqUnreadBadge`、`WqActionRow`、`WqOptionRow`、`WqEmptyState` 等。
-   - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；页头与顶部胶囊作为列表首项，随滚动缩放；`autoCentering = null` 顶部锚定 + 圆屏安全区 padding；切页/从详情返回保留当前页与筛选。
+   - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；页头与顶部胶囊作为列表首项，随滚动缩放；`autoCentering = null` 顶部锚定 + 圆屏安全区 padding；列表水平内容边距统一采用原版 `r7a` 默认：屏宽 5.2%（主界面四页、聊天页、设置/存储页等一致），顶部/底部仍保留圆屏安全留白；切页/从详情返回保留当前页与筛选。
    - 会话列表：长按动作页（全屏列表，置顶 / 免打扰 / 标为已读 / 取消；对齐原版 `jn6.a`）、全部已读、进入会话自动已读、未读角标与静音/置顶标记。
    - 其它页面：通知中心（好友/群通知、已读、全部已读、同意/拒绝）、添加好友（碰一碰演示 / 搜索加好友 / 创建群聊演示）、联系人/群列表与详情、QQ 空间（「空间动态」页头 + 发布动态 / 我的动态 / 动态消息三选项、动态 feed、点赞、详情、用户空间、动态消息）、我的（资料卡、我的收藏、账号管理、设置、关于、退出登录）、登录前引导流程。以上均为本地状态演示。
 

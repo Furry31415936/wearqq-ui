@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.main.components.WqAvatar
@@ -24,7 +25,7 @@ import rebuild.shell.ui.main.model.WqContact
 fun ContactDetailScreen(contact: WqContact, onBack: () -> Unit, onMessage: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = wqScreenHorizontalPadding()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 16.dp)) { WqBackEscapeChip(onBack) }

@@ -33,9 +33,9 @@ import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.components.WqRoundBottomPadding
-import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
 import rebuild.shell.ui.main.components.WqRoundTopHeaderFirst
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqMe
@@ -61,13 +61,14 @@ fun MePage(
     val postCount = data.posts.count { it.authorUin == me.uin }
     var showLogoutConfirm by remember { mutableStateOf(false) }
     val listState = rememberWqRoundScalingListState()
+    val horizontalPadding = wqScreenHorizontalPadding()
     WqListScaffold(listState) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = WqRoundHorizontalPadding,
-                end = WqRoundHorizontalPadding,
+                start = horizontalPadding,
+                end = horizontalPadding,
                 top = WqRoundTopHeaderFirst,
                 bottom = WqRoundBottomPadding,
             ),

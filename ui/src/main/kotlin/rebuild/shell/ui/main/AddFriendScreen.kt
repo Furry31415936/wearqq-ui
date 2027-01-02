@@ -50,6 +50,7 @@ import rebuild.shell.ui.main.components.WqPillButton
 import rebuild.shell.ui.main.model.WqFriendCandidate
 import rebuild.shell.ui.main.settings.LocalWqSettings
 import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /** 添加好友页的子页（M2-4，仿原版 addFriendMenu：碰一碰 / 搜索加好友 / 创建群聊）。 */
 private enum class AddFriendSub { Search, Bump, CreateGroup }
@@ -84,7 +85,7 @@ private fun AddFriendMenu(onBack: () -> Unit, onOpen: (AddFriendSub) -> Unit) {
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(start = wqScreenHorizontalPadding(), end = wqScreenHorizontalPadding(), top = 30.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null,
         ) {
@@ -137,7 +138,7 @@ private fun AddFriendSearch(
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().imePadding(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(start = wqScreenHorizontalPadding(), end = wqScreenHorizontalPadding(), top = 30.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null,
         ) {
@@ -261,7 +262,7 @@ private fun AddFriendBumpDemo(onBack: () -> Unit) {
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(start = wqScreenHorizontalPadding(), end = wqScreenHorizontalPadding(), top = 30.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             autoCentering = null,
         ) {
@@ -316,7 +317,7 @@ private fun AddFriendCreateGroupDemo(candidates: List<WqFriendCandidate>, onBack
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(start = wqScreenHorizontalPadding(), end = wqScreenHorizontalPadding(), top = 30.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null,
         ) {

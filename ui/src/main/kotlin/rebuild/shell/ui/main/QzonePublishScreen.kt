@@ -35,6 +35,7 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqBasicTextField
 import rebuild.shell.ui.main.components.WqScrollScaffold
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /**
  * 发布动态（原版 qzonePublish / ag9.a 的精简文本版）：
@@ -62,7 +63,7 @@ fun QzonePublishScreen(
     val cs = MaterialTheme.colorScheme
     val scrollState = rememberScrollState()
     WqScrollScaffold(scrollState) { _ ->
-        Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 10.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = wqScreenHorizontalPadding())) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(top = 30.dp),
                 contentAlignment = Alignment.Center,

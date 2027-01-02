@@ -32,6 +32,7 @@ import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.model.WqQzoneNotice
 import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /**
  * 动态消息（原版 qzoneNotifications / fa9）：
@@ -51,7 +52,12 @@ fun QzoneNotificationsScreen(
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(
+                start = wqScreenHorizontalPadding(),
+                end = wqScreenHorizontalPadding(),
+                top = 30.dp,
+                bottom = 22.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             autoCentering = null,
         ) {

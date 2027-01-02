@@ -53,8 +53,8 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAnimatedSticker
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqRoundBottomPadding
-import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.composer.WqComposerDraft
 import rebuild.shell.ui.main.composer.WqComposerTokenKind
@@ -100,6 +100,7 @@ fun ChatDetailScreen(
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
     val listState = rememberWqRoundScalingListState()
+    val horizontalPadding = wqScreenHorizontalPadding()
     val voiceController = remember { WqVoiceRecorderController(context) }
     DisposableEffect(Unit) {
         onDispose { voiceController.release() }
@@ -229,8 +230,8 @@ fun ChatDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     // 圆屏：居中页头放在 56dp 以下，消息侧边留 20dp，不再把左对齐页头压进左上圆弧。
                     contentPadding = PaddingValues(
-                        start = WqRoundHorizontalPadding,
-                        end = WqRoundHorizontalPadding,
+                        start = horizontalPadding,
+                        end = horizontalPadding,
                         top = 56.dp,
                         bottom = listBottomPadding,
                     ),

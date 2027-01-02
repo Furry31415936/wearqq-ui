@@ -55,10 +55,10 @@ import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.components.WqPillTabs
 import rebuild.shell.ui.main.components.WqRoundBottomPadding
-import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
 import rebuild.shell.ui.main.components.WqRoundTopWithCapsule
 import rebuild.shell.ui.main.components.WqTopCapsule
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqContact
 import rebuild.shell.ui.main.model.WqMainData
@@ -136,7 +136,6 @@ fun ContactsPage(
     Box(Modifier.fillMaxSize()) {
         WqEdgeScaffold(
             listState = listState,
-            horizontalPadding = WqRoundHorizontalPadding,
             topPadding = WqRoundTopWithCapsule,
             bottomPadding = WqRoundBottomPadding,
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -297,10 +296,11 @@ private fun SelectionActionMenu(
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     WqListScaffold(listState, modifier = Modifier.background(cs.background)) { _ ->
+        val horizontalPadding = wqScreenHorizontalPadding()
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 30.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null,
         ) {

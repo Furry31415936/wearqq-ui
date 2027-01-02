@@ -7,6 +7,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -57,8 +59,18 @@ fun WqScrollScaffold(
     )
 }
 
-/** 456 圆屏顶部对齐列表的统一安全边距。 */
-val WqRoundHorizontalPadding = 20.dp
+/**
+ * 原版 `r7a`（`ScreenScaffold` 封装）默认水平内容边距：屏宽 5.2%。
+ * 原版主界面四页、聊天页、设置/存储页等全部使用该值（没有 20dp/10dp 的自定义水平边距）。
+ */
+fun wqScreenHorizontalPaddingDp(screenWidthDp: Int): Float = screenWidthDp * 5.2f / 100f
+
+/** 原版 5.2% 屏宽水平内容边距（本机 228dp 屏 ≈ 11.86dp/侧）。 */
+@Composable
+fun wqScreenHorizontalPadding(): Dp =
+    wqScreenHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp
+
+/** 456 圆屏顶部对齐列表的垂直安全边距。 */
 val WqRoundBottomPadding = 24.dp
 
 /** 首项是顶部小胶囊、标题在第二项时使用的顶部留白。 */

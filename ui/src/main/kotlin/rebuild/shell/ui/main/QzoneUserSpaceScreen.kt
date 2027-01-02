@@ -30,9 +30,9 @@ import rebuild.shell.ui.main.model.WqAvatar as WqAvatarModel
 import rebuild.shell.ui.main.model.WqQzonePost
 import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.WqRoundBottomPadding
-import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
 import rebuild.shell.ui.main.components.WqRoundTopHeaderFirst
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /**
  * 用户空间（原版 qzoneUserSpace / h49）：标题=昵称（空则「QQ空间」）+ 资料卡 + TA 的动态。
@@ -51,14 +51,15 @@ fun QzoneUserSpaceScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberWqRoundScalingListState()
+    val horizontalPadding = wqScreenHorizontalPadding()
     val title = name.ifBlank { "QQ空间" }
     WqListScaffold(listState) { _ ->
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = WqRoundHorizontalPadding,
-                end = WqRoundHorizontalPadding,
+                start = horizontalPadding,
+                end = horizontalPadding,
                 top = WqRoundTopHeaderFirst,
                 bottom = WqRoundBottomPadding,
             ),

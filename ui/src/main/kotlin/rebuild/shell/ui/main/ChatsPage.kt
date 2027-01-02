@@ -45,11 +45,11 @@ import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqPageHeader
 import rebuild.shell.ui.main.components.WqRoundBottomPadding
-import rebuild.shell.ui.main.components.WqRoundHorizontalPadding
 import rebuild.shell.ui.main.components.WqRoundTopWithCapsule
 import rebuild.shell.ui.main.components.WqTopCapsule
 import rebuild.shell.ui.main.components.WqUnreadBadge
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.settings.LocalWqSettings
@@ -70,6 +70,7 @@ fun ChatsPage(
     val hasUnreadNotice = data.notifications.any { it.unread }
     var actionChat by remember { mutableStateOf<WqChatSummary?>(null) }
     val listState = rememberWqRoundScalingListState()
+    val horizontalPadding = wqScreenHorizontalPadding()
 
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     BackHandler(enabled = actionChat != null && !blockBack) { actionChat = null }
@@ -78,10 +79,10 @@ fun ChatsPage(
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            // 圆屏安全区：胶囊在首项时标题需再往下（54dp）且左右留 20dp，避免会话标题/时间进入左上窄区。
+            // 水平边距 = 原版 r7a 默认（屏宽 5.2%）；顶部仍是圆屏安全留白（胶囊在首项时标题需再往下）。
             contentPadding = PaddingValues(
-                start = WqRoundHorizontalPadding,
-                end = WqRoundHorizontalPadding,
+                start = horizontalPadding,
+                end = horizontalPadding,
                 top = WqRoundTopWithCapsule,
                 bottom = WqRoundBottomPadding,
             ),
@@ -204,10 +205,11 @@ private fun ChatActionMenu(
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     WqListScaffold(listState, modifier = Modifier.background(cs.background)) { _ ->
+        val horizontalPadding = wqScreenHorizontalPadding()
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 30.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = null,
         ) {

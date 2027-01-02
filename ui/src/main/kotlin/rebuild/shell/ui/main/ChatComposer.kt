@@ -89,6 +89,7 @@ import rebuild.shell.ui.main.voice.WqVoiceState
 import rebuild.shell.ui.main.voice.WqVoiceWave
 import rebuild.shell.ui.main.voice.rememberWqVoiceHold
 import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /** 聊天页的二级面板。 */
 enum class ChatPane { Emoji, Input, Voice, Media, Audio, InsertEmoji }
@@ -349,7 +350,12 @@ fun ChatEmojiPane(
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+            contentPadding = PaddingValues(
+                start = wqScreenHorizontalPadding(),
+                end = wqScreenHorizontalPadding(),
+                top = 30.dp,
+                bottom = 22.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             autoCentering = null,
         ) {
