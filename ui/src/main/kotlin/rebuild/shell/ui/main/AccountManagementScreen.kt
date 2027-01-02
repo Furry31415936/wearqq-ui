@@ -43,7 +43,9 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqBackEscapeChip
+import rebuild.shell.ui.main.components.WqEdgeButton
 import rebuild.shell.ui.main.components.WqEdgeScaffold
+import rebuild.shell.ui.main.components.WqEdgeTone
 import rebuild.shell.ui.main.model.WqAccount
 import rebuild.shell.ui.main.settings.LocalWqSettings
 
@@ -78,21 +80,17 @@ fun AccountManagementScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             edgeButtonSpacing = 8.dp,
             edge = {
-                EdgeButton(
+                WqEdgeButton(
+                    icon = WqIcons.PersonAdd,
+                    contentDescription = "添加账号",
+                    label = "添加账号",
                     onClick = onAdd,
                     modifier = Modifier.fillMaxWidth(),
-                    buttonSize = EdgeButtonSize.Medium,
-                    enabled = true,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = cs.primaryContainer,
-                        contentColor = cs.onPrimaryContainer,
-                    ),
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(WqIcons.PersonAdd, contentDescription = null, modifier = Modifier.size(32.dp))
-                        Text("添加账号", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                    }
-                }
+                    tone = WqEdgeTone.PrimaryContainer,
+                    size = EdgeButtonSize.Medium,
+                    oneHandedPrimary = true,
+                    oneHandedGestureId = "wq_account_add",
+                )
             },
         ) {
             item(key = "accounts_title") {

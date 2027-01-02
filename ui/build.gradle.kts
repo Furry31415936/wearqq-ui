@@ -38,6 +38,10 @@ dependencies {
   api("androidx.compose.material3:material3:1.6.0-alpha03")
   api("androidx.wear.compose:compose-material3:1.8.0-beta01")
   api("androidx.wear.compose:compose-foundation:1.8.0-beta01")
+  // 官方 Material Icons（Compose）：WqIcons 中除 QQ/GitHub 品牌图标外全部改为官方图标别名。
+  // material-icons 1.7.8 已被 Google 标记 deprecated，但仍是官方完整图标集（Apache-2.0）。
+  implementation("androidx.compose.material:material-icons-core:1.7.8")
+  implementation("androidx.compose.material:material-icons-extended:1.7.8")
   api("androidx.activity:activity-compose:1.14.0-alpha03")
   api("androidx.core:core:1.20.0")
   api("androidx.lifecycle:lifecycle-runtime:2.12.0-rc01")

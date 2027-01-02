@@ -33,6 +33,7 @@ import rebuild.shell.ui.main.components.WqRoundBottomPadding
 import rebuild.shell.ui.main.components.WqRoundTopHeaderFirst
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
+import rebuild.shell.ui.main.components.WqEdgeScaffold
 
 /**
  * 用户空间（原版 qzoneUserSpace / h49）：标题=昵称（空则「QQ空间」）+ 资料卡 + TA 的动态。
@@ -53,19 +54,11 @@ fun QzoneUserSpaceScreen(
     val listState = rememberWqRoundScalingListState()
     val horizontalPadding = wqScreenHorizontalPadding()
     val title = name.ifBlank { "QQ空间" }
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = horizontalPadding,
-                end = horizontalPadding,
-                top = WqRoundTopHeaderFirst,
-                bottom = WqRoundBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = WqRoundTopHeaderFirst,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
             item(key = "space_header") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onBack)
@@ -121,6 +114,5 @@ fun QzoneUserSpaceScreen(
                     onToggleLike = { onToggleLike(p.id) },
                 )
             }
-        }
     }
 }

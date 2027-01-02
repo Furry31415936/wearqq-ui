@@ -44,6 +44,7 @@ import rebuild.shell.ui.main.components.WqRoundBottomPadding
 import rebuild.shell.ui.main.components.WqRoundTopHeaderFirst
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
+import rebuild.shell.ui.main.components.WqEdgeScaffold
 
 /**
  * ③ QQ空间：页头「空间动态」+ 三选项（发布动态 / 我的动态 / 动态消息）+ 动态 feed。
@@ -56,23 +57,17 @@ fun QzonePage(
     data: WqMainData,
     onOpen: (MainDetail) -> Unit,
     onToggleLike: (String) -> Unit,
+    onBottomEdgeVisible: (Boolean) -> Unit = {},
 ) {
     val listState = rememberWqRoundScalingListState()
     val horizontalPadding = wqScreenHorizontalPadding()
     val qzoneUnread = data.qzoneNotices.count { it.unread }
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = horizontalPadding,
-                end = horizontalPadding,
-                top = WqRoundTopHeaderFirst,
-                bottom = WqRoundBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = WqRoundTopHeaderFirst,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        onEdgeVisibilityChanged = onBottomEdgeVisible,
+    ) {
             item(key = "qzone_header") {
                 WqPageHeader("空间动态")
             }
@@ -110,7 +105,6 @@ fun QzonePage(
                     onToggleLike = { onToggleLike(p.id) },
                 )
             }
-        }
     }
 }
 

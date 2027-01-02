@@ -83,15 +83,19 @@ val ABOUT_DEV_SELF: List<AboutPerson> = listOf(
     AboutPerson("Furry31415936", "WearQQ UI 项目维护 / 界面重建", WqAvatar("F", 3)),
 )
 
-/** 原开发者（原版 j1.f6314a 的名单与职责）。 */
+/**
+ * 原开发者（原版 j1.f6314a 的名单与职责）。
+ * 头像路径来自原版 1.8.7 的 `res/drawable/moye.jpg` / `qinxian.webp`；按“公开仓库不含原版资源”的
+ * 约定，这两个文件只由本地宿主 assets 可选提供（`avatars/original/`），缺省时 WqAvatar 回退文字。
+ */
 val ABOUT_DEV_ORIGINAL: List<AboutPerson> = listOf(
-    AboutPerson("爅峫", "项目发起者/内核通信实现/大部分核心功能", WqAvatar("爅", 2)),
-    AboutPerson("琴弦上的小医生", "联合开发者/前端开发/部分功能实现", WqAvatar("琴", 1)),
+    AboutPerson("爅峫", "项目发起者/内核通信实现/大部分核心功能", WqAvatar("爅", 2, image = "avatars/original/moye.jpg")),
+    AboutPerson("琴弦上的小医生", "联合开发者/前端开发/部分功能实现", WqAvatar("琴", 1, image = "avatars/original/qinxian.webp")),
 )
 
-/** 特别鸣谢（原版 zrb Supporter）。 */
+/** 特别鸣谢（原版 zrb Supporter）：原版为文字头像（取前 2 字符 "Ry"，primaryContainer/onPrimaryContainer）。 */
 val ABOUT_SPONSORS: List<AboutPerson> = listOf(
-    AboutPerson("Ryokuryuneko", "QQ 2411273874", WqAvatar("R", 0)),
+    AboutPerson("Ryokuryuneko", "QQ 2411273874", WqAvatar("Ryokuryuneko", 0)),
 )
 
 /** 我们自己的更新历史（第一个为当前版本，其余通过「查看历史更新」展开）。 */
@@ -106,6 +110,10 @@ val ABOUT_CHANGELOG: List<AboutChangelog> = listOf(
             "好友群聊支持多选：批量静音、退出群聊、删除好友",
             "发消息页与聊天底栏按键对齐原版（含「按住录音」按钮）",
             "所有列表页改用官方 Wear M3 滚动指示器",
+            "所有列表底部新增回顶 EdgeButton（上箭头，回到顶部）",
+            "适配 Wear OS 7 单手手势：列表滚动与主要按钮点击",
+            "通用组件改用官方 Wear M3 组件，图标改用官方 Compose Material Icons",
+            "关于页原开发者头像支持原版图片（宿主提供）与鸣谢文字头像「Ry」",
         ),
     ),
     AboutChangelog(
@@ -173,7 +181,7 @@ val ABOUT_LICENSES: List<AboutLicense> = listOf(
     AboutLicense("ZXing Core", "3.6.0 · Apache-2.0"),
     AboutLicense("AndroidX 基础传递库", "Apache-2.0 · annotation / collection / tracing / savedstate 等"),
     AboutLicense("Roboto Flex", "SIL OFL 1.1 · 界面字体（RobotoFlex.ttf）"),
-    AboutLicense("Material Symbols", "Apache-2.0 · 界面图标（outlined 24px）"),
+    AboutLicense("Material Icons (Compose)", "1.7.8 · Apache-2.0 · material-icons-core / material-icons-extended（官方图标）"),
     AboutLicense("GitHub 图标", "Simple Icons（CC0-1.0）· GitHub 标志为 GitHub, Inc. 商标"),
     AboutLicense("Android Gradle Plugin", "9.5.3 · Apache-2.0 · 构建工具"),
     AboutLicense("Gradle", "9.9.4 · Apache-2.0 · 构建工具"),
@@ -188,6 +196,8 @@ val ABOUT_DEPENDENCY_COVERAGE: Map<String, String> = mapOf(
     "androidx.compose.foundation:foundation" to "Jetpack Compose",
     "androidx.compose.animation:animation" to "Jetpack Compose",
     "androidx.compose.material3:material3" to "Compose Material3",
+    "androidx.compose.material:material-icons-core" to "Material Icons (Compose)",
+    "androidx.compose.material:material-icons-extended" to "Material Icons (Compose)",
     "androidx.wear.compose:compose-material3" to "Wear Compose",
     "androidx.wear.compose:compose-foundation" to "Wear Compose",
     "androidx.wear.compose:compose-navigation" to "Wear Compose Navigation",

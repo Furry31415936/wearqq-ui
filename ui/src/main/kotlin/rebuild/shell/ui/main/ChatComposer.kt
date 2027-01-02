@@ -346,19 +346,11 @@ fun ChatEmojiPane(
     val rows = remember(emojis) { emojis.chunked(4) }
     val stickerRows = remember(stickers) { stickers.chunked(3) }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = wqScreenHorizontalPadding(),
-                end = wqScreenHorizontalPadding(),
-                top = 30.dp,
-                bottom = 22.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onBack)
@@ -418,7 +410,6 @@ fun ChatEmojiPane(
                     }
                 }
             }
-        }
     }
 }
 
@@ -567,6 +558,8 @@ fun ChatInputPane(
                 // 原版 ky1.f：禁用容器 surfaceContainerHigh、禁用前景 onSurfaceVariant。
                 disabledContentColor = cs.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
+                oneHandedPrimary = true,
+                oneHandedGestureId = "wq_send",
             )
         },
     ) {

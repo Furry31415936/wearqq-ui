@@ -53,6 +53,7 @@ import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.settings.LocalWqSettings
+import rebuild.shell.ui.main.components.WqEdgeScaffold
 
 /** ① 聊天：会话列表（置顶在前；未读/静音/时间；长按→置顶/免打扰/标为已读）。 */
 @Composable
@@ -64,6 +65,7 @@ fun ChatsPage(
     onMarkRead: (String) -> Unit = {},
     onMarkAllRead: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
+    onBottomEdgeVisible: (Boolean) -> Unit = {},
 ) {
     val chats = data.chats
     val unreadTotal = chats.sumOf { it.unread }
@@ -75,19 +77,13 @@ fun ChatsPage(
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     BackHandler(enabled = actionChat != null && !blockBack) { actionChat = null }
 
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
+    Box(Modifier.fillMaxSize()) {
+        WqEdgeScaffold(
+            listState = listState,
             // 水平边距 = 原版 r7a 默认（屏宽 5.2%）；顶部仍是圆屏安全留白（胶囊在首项时标题需再往下）。
-            contentPadding = PaddingValues(
-                start = horizontalPadding,
-                end = horizontalPadding,
-                top = WqRoundTopWithCapsule,
-                bottom = WqRoundBottomPadding,
-            ),
+            topPadding = WqRoundTopWithCapsule,
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
+            onEdgeVisibilityChanged = onBottomEdgeVisible,
         ) {
             // 顶部小胶囊（M2-4，仿原版 home_header）：通知铃铛；作为列表首项，随列表滚动/缩放。
             item {
@@ -204,15 +200,12 @@ private fun ChatActionMenu(
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    WqListScaffold(listState, modifier = Modifier.background(cs.background)) { _ ->
-        val horizontalPadding = wqScreenHorizontalPadding()
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 30.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        modifier = Modifier.background(cs.background),
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
             item(key = "chat_action_header") {
                 Box(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -259,6 +252,5 @@ private fun ChatActionMenu(
                     modifier = Modifier.clickable(onClick = onDismiss),
                 )
             }
-        }
     }
 }

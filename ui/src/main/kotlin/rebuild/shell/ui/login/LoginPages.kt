@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -86,6 +88,8 @@ fun WelcomePage(onNext: () -> Unit) {
                 contentDescription = LoginFlowTexts.ACTION_NEXT,
                 onClick = onNext,
                 size = EdgeButtonSize.Small,
+                oneHandedPrimary = true,
+                oneHandedGestureId = "wq_login_next",
             )
         },
     ) {
@@ -160,6 +164,8 @@ fun LongTextPage(title: String, body: String, actionLabel: String, countdown: In
                     enabled = ready,
                     size = EdgeButtonSize.Medium,
                     disabledContentColor = cs.onSurfaceVariant,
+                    oneHandedPrimary = true,
+                    oneHandedGestureId = "wq_login_next",
                 )
                 }
             }
@@ -197,6 +203,8 @@ fun ScreenFitPage(selected: ScreenShape, onSelect: (ScreenShape) -> Unit, onNext
                 contentDescription = LoginFlowTexts.ACTION_NEXT,
                 onClick = onNext,
                 size = EdgeButtonSize.Small,
+                oneHandedPrimary = true,
+                oneHandedGestureId = "wq_login_next",
             )
         },
     ) {
@@ -249,16 +257,15 @@ private fun ShapeGlyph(shape: ScreenShape, tint: Color) {
 /** 单选圈：未选=空心环（outline 色）；选中=浅蓝环 + 实心点。 */
 @Composable
 private fun RadioMark(selected: Boolean) {
-    val accent = MaterialTheme.colorScheme.primary
-    val line = MaterialTheme.colorScheme.outline
-    Canvas(Modifier.size(22.dp)) {
-        if (selected) {
-            drawCircle(accent, radius = size.minDimension * 0.42f, style = Stroke(width = 2.dp.toPx()))
-            drawCircle(accent, radius = size.minDimension * 0.22f)
-        } else {
-            drawCircle(line, radius = size.minDimension * 0.42f, style = Stroke(width = 2.dp.toPx()))
-        }
-    }
+    RadioButton(
+        selected = selected,
+        onClick = null,
+        modifier = Modifier.size(22.dp),
+        colors = RadioButtonDefaults.colors(
+            selectedColor = MaterialTheme.colorScheme.primary,
+            unselectedColor = MaterialTheme.colorScheme.outline,
+        ),
+    )
 }
 
 private const val QR_DEMO_PAYLOAD = "WearQQ-UI-DEMO-QR"
@@ -288,6 +295,8 @@ fun QrPlaceholderPage(onEnterMain: () -> Unit = {}) {
                 contentDescription = "刷新二维码",
                 onClick = { toast.show("二维码已刷新（演示）") },
                 size = EdgeButtonSize.Small,
+                oneHandedPrimary = true,
+                oneHandedGestureId = "wq_qr_refresh",
             )
         },
     ) {

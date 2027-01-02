@@ -127,13 +127,6 @@ fun StorageSettingsPage(
         title = "存储空间",
         onBack = onBack,
         listState = listState,
-        edge = {
-            WqEdgeButton(
-                icon = WqIcons.KeyboardArrowUp,
-                contentDescription = "回到顶部",
-                onClick = { scope.launch { listState.scrollToItem(0) } },
-            )
-        },
     ) {
         item(key = "page_note") {
             SettingPageNote("真实统计应用内部缓存与本地文件；四类缓存全选并选会话时为「全部清除，包含聊天文字」（清所选会话的聊天记录与该会话的媒体缓存），只清所选类型缓存时保留聊天文字")

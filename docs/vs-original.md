@@ -3,7 +3,7 @@
 # 与原应用 UI 的不同之处与改进
 
 > 对照对象：WearQQ Next 1.8.7（Wear OS 第三方 QQ 客户端）的界面。本仓库是其**独立的 UI 部分**的重构（不含内核、协议与账号）。  
-> 原则：参考原版的能力面、尺寸与动效参数，但**界面布局、组件、视觉与示例数据均为自研原创**，不复制原版代码与资源。
+> 原则：参考原版的能力面、尺寸与动效参数；**界面布局与示例数据为自研原创**，视觉组件与图标在存在官方等价物时改用 Wear Material 3 / Compose Material Icons 官方实现；不复制原版代码与资源（公开仓库仅保留原版 Launcher 图标这一例外，关于页原开发者头像由宿主可选提供）。
 
 ## 一、总体定位
 
@@ -21,7 +21,7 @@
    - 结果：浅色/深色/表盘动态色统一，观感更贴近现代 Wear OS 与 Material You（原版使用固定配色）。
 
 2. **图标与字体换成 Google 公开资源**
-   - 图标：原版为 Material Icons（Filled 风格，如 `EmojiEmotions` / `Mic` / `KeyboardTab`）；本应用使用 **Material Symbols Outlined**（24px 路径内联为 `ImageVector`，不依赖 material-icons 库或资源 ID；外观主题页按原版使用 Filled 变体）；QQ logo 为自绘近似矢量；**应用 Launcher 图标改为原版同款**（从原版 APK 复制的 QQ 企鹅自适应图标，见第三节）。
+   - 图标：原版为 Material Icons（Filled 风格，如 `EmojiEmotions` / `Mic` / `KeyboardTab`）；本应用改用**官方 Compose Material Icons**（`material-icons-core` + `material-icons-extended` 1.7.8，Apache-2.0）：`WqIcons.X` 保留原名称并映射到 `Icons.Outlined` / `Icons.AutoMirrored.Outlined`，外观主题页按原版使用 `Icons.Filled`（Palette / Image / Delete），奖杯使用 `Icons.Outlined.EmojiEvents`；仅 QQ logo（自绘近似矢量）与 GitHub（Simple Icons CC0）保留品牌矢量。**应用 Launcher 图标改为原版同款**（从原版 APK 复制的 QQ 企鹅自适应图标，见第三节）。
    - 字体：原版自带字阶；本应用 **Roboto Flex**（OFL-1.1）+ Wear typography 字号槽位；中文回退系统 Noto。
 
 3. **外观主题新增「深色模式」三态选择**（原创，原版没有）
@@ -30,10 +30,12 @@
 
 4. **聊天空态新增「小奖杯」**（原创，原版没有）
    - 原版空态只有「暂无消息」+「发条消息，和大家打个招呼吧」。
-   - 本应用在副标题下增加 Material Symbols `trophy`（28dp，primary 着色）——致敬 Pixel Watch 清空通知 *You're all caught up!* 的小奖杯。
+   - 本应用在副标题下增加官方 Material Icons `EmojiEvents`（28dp，primary 着色）——致敬 Pixel Watch 清空通知 *You're all caught up!* 的小奖杯。
 
-5. **自研的 Material 3 组件与交互**
-   - 通用组件全部自研并 token 化（设置开关行除外：改用官方 `SwitchButton`，见第 13 条）：`WqPillButton`、`WqPillTabs`、`WqTopCapsule`、`WqAvatar`、`WqPageHeader`、`WqUnreadBadge`、`WqActionRow`、`WqOptionRow`、`WqEmptyState` 等。
+5. **官方组件与交互（自研封装仅保留 API 兼容）**
+   - 通用视觉组件改用官方 Wear M3 / Material 3 组件，`Wq*` 仅作薄封装保留调用点：`WqPillButton` → 官方 `Button`；`WqMiniButton` / `WqTopCapsule` / `WqLabelCapsule` / `WqBackEscapeChip` → 官方 `CompactButton`；`WqPillTabs` → 官方 `TextToggleButton` 单选组；`WqActionRow` / `WqOptionRow` → 官方 `Card`（`WqOptionRow` 仍由调用方传 `Modifier.clickable/toggleable`）；登录页与外观页自绘单选圈 → 官方 Material 3 `RadioButton`；`WqAvatar`、`WqUnreadBadge`、外观色块使用官方 `Surface` 作底；外观页直接使用原版 Filled 图标。无官方等价物或此前明确要求保留的组件：`WqRoundToast`（原版底边弧形吐司；Wear M3 无 Snackbar/Toast，此前明确否决官方 ConfirmationDialog 方案）、语音波形、登录页二维码矩阵（ZXing 数据渲染）、`WqTextField`（官方 Compose Foundation `BasicTextField`，Wear M3 1.8 无 TextField）、`WqAnimatedSticker`（Coil）、`WqPageHeader` / `WqEmptyState`（仅布局，内部官方 Text/Icon）。
+   - **列表回顶**：所有 `ScalingLazyColumn` 列表页使用官方 `EdgeButton`（`EdgeButtonSize.Small`，上箭头 `KeyboardArrowUp`）作为默认 `WqEdgeScaffold` 的 `edge`，列表滚到末尾展开，点击 `scrollToItem(0, 0)`。底部 EdgeButton 已被主操作占用（登录前、账号管理、联系人多选、发消息 / 语音 / 选图发送）的页面保留主操作；聊天详情底部是固定输入栏，不显示回顶；`verticalScroll` 文本/表单页没有官方 EdgeButton 槽。主界面 Pager 在回顶按钮展开时隐藏底部页点，避免叠压。
+   - **Wear OS 7 单手手势**：列表注册官方 `Primary + Scrollable`（`OneHandedGestureDefaults.scrollDown`，50% 视口 / 到头回卷），滚动指示器改用官方 `OneHandedGestureScrollIndicator`；主要点击型 `EdgeButton` 注册 `Primary + Clickable` 并包 `OneHandedGestureClickIndicator`，与父列表 Scrollable 按官方优先级组合（先滚到可见再点击）。`Dismiss` 不接管，交给系统返回 / 现有 BackHandler。通过 `LocalOneHandedGestureEnabled` 只让当前可见页注册（Pager 邻页、AnimatedContent 退出页、overlay 背景页禁用）；不支持的手势设备由官方库 no-op。README 记录了模拟器 `IWearGestureService` 的 ADB 测试方法。
    - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；页头与顶部胶囊作为列表首项，随滚动缩放；`autoCentering = null` 顶部锚定 + 圆屏安全区 padding；列表水平内容边距统一采用原版 `r7a` 默认：屏宽 5.2%（主界面四页、聊天页、设置/存储页等一致），顶部/底部仍保留圆屏安全留白；切页/从详情返回保留当前页与筛选。
    - 会话列表：长按动作页（全屏列表，置顶 / 免打扰 / 标为已读 / 取消；对齐原版 `jn6.a`）、全部已读、进入会话自动已读、未读角标与静音/置顶标记。
    - 其它页面：通知中心（好友/群通知、已读、全部已读、同意/拒绝）、添加好友（碰一碰演示 / 搜索加好友 / 创建群聊演示）、联系人/群列表与详情、QQ 空间（「空间动态」页头 + 发布动态 / 我的动态 / 动态消息三选项、动态 feed、点赞、详情、用户空间、动态消息）、我的（资料卡、我的收藏、账号管理、设置、关于、退出登录）、登录前引导流程。以上均为本地状态演示。
@@ -46,7 +48,7 @@
 
 7. **工程与开源改进**
    - `:ui` 纯 UI 库 + `WqBackend` 单一缝（`StateFlow<WqMainData>` + 动作方法）：零内核依赖，可嵌入任意后端；`NoopBackend` / `DemoBackend` 可切换。
-   - `:demo` 独立演示 App（`rebuild.shell.demo`），携带字体、声明文本与自绘素材（头像一个示例图片 / 动态表情 GIF）；应用 Launcher 图标（原版同款）放在 `:ui` 模块的 `src/main/res/mipmap-*`，由 `:demo` manifest 引用；仓库**不含原版 APK 或其它原版图片/闭源资源**。
+   - `:demo` 独立演示 App（`rebuild.shell.demo`），携带字体、声明文本与自绘素材（头像示例图片 / 动态表情 GIF）；应用 Launcher 图标（原版同款）放在 `:ui` 模块的 `src/main/res/mipmap-*`，由 `:demo` manifest 引用；仓库**不含原版 APK 或其它原版图片/闭源资源**。关于页原开发者头像（`avatars/original/moye.jpg` / `qinxian.webp`）为宿主可选素材，公开 demo 不内置，缺省回退文字头像（与原版一致取前 2 字符，空白为 `Q`；特别鸣谢 Ryokuryuneko 为 "Ry" 文字头像）。
    - 干净可读的 Kotlin / Compose 源码（无混淆）；MIT 许可；中英双语 README、截图与第三方声明。
    - 纯 UI 运行开销小：开发包进程 PSS ≈ 34MB。
    - 圆屏回归：基于 uiautomator dump 文本四角 vs R=228 的检查 + 真机手势走查（Pixel Watch 3 45mm / Wear OS 7.1 / 456×456）。
@@ -143,7 +145,7 @@
 - **应用 Launcher 图标**与原版一致：从原版 APK 逐字节复制的 QQ 企鹅自适应图标（`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` 的 `ic_launcher` / background / foreground / monochrome PNG），开源 demo 包 `rebuild.shell.demo` 已生效。
 
 - 选项行度量对齐原版 1.8.7 `p11.b`：设置动作/选择行（开关行例外：改用系统 `SwitchButton`，见第二节第 13 条）、QQ空间三选项、存储分类/会话选择、AI 生效范围统一为最小高 52dp、26dp 全胶囊、水平 14dp / 垂直 6dp 内边距、24dp 图标 + 6dp 间距、16sp 标题（`titleMedium`）；会话长按动作页按原版 `jn6.a` 为全屏列表。
-- 外观主题页按原版 1.8.7 `o50.a` 复刻：「强调色」「聊天背景」分组标题（`j66.b`：TitleSmall、OnSurface、最小高 48dp、内边距 14/16/14/8）；「跟随系统强调色」单选行（26dp 胶囊、最小高 52dp、14/8dp 内边距、24dp Filled Palette 图标、15sp/500 标题 + 12sp/500 副标题、右侧 20dp 单选圈（环 2dp + 内点 10dp）；选中 `primaryContainer/onPrimaryContainer`，未选中 `surfaceContainer/onSurface`，点击清空自定义色）；12 色预设色块（`qbc.f8237a`：3 列 × 4 行、52dp 高、4dp 间距；未选中 50% 胶囊；选中 18dp 圆角 + 2dp OnSurface 描边 + 24dp 黑白对比对勾；语义 `contentDescription = 主题色 #RRGGBB`）；「输入自定义颜色」常显（无图标/占位、最多 7 字符、不实时生效）；「应用自定义颜色」行（Filled Palette 图标、输入合法时选中高亮、副标题在「例如 #4FC3F7」/「请输入 6 位十六进制颜色」间切换、点击才应用并规范化为 `#RRGGBB`）；聊天背景区（选择背景 Filled Image、清除背景 Filled Delete **仅已设置背景时显示**、背景变暗滑块 Filled Image 22dp / 18dp 圆角卡片 / 12dp 内边距 / TitleSmall 标题 / LabelSmall primary 数值）；页面尾部 20dp 留白；`SettingsSectionHeader` 与 `SettingSliderRow` 共享组件同步对齐原版。外观主题页图标使用 Material Symbols Filled 以对齐原版 Filled Palette/Image/Delete。
+- 外观主题页按原版 1.8.7 `o50.a` 复刻：「强调色」「聊天背景」分组标题（`j66.b`：TitleSmall、OnSurface、最小高 48dp、内边距 14/16/14/8）；「跟随系统强调色」单选行（最小高 52dp、14/8dp 内边距、24dp Filled Palette 图标、15sp/500 标题 + 12sp/500 副标题、右侧官方 Material 3 `RadioButton`（选中 `primaryContainer/onPrimaryContainer`，未选中 `surfaceContainer/onSurface`，点击清空自定义色））；12 色预设色块（`qbc.f8237a`：3 列 × 4 行、52dp 高、4dp 间距；未选中 50% 胶囊；选中 18dp 圆角 + 2dp OnSurface 描边 + 24dp 黑白对比对勾；语义 `contentDescription = 主题色 #RRGGBB`；使用官方 `Surface` 承载底色/描边）；「输入自定义颜色」常显（无图标/占位、最多 7 字符、不实时生效）；「应用自定义颜色」行（Filled Palette 图标、输入合法时选中高亮、副标题在「例如 #4FC3F7」/「请输入 6 位十六进制颜色」间切换、点击才应用并规范化为 `#RRGGBB`）；聊天背景区（选择背景 Filled Image、清除背景 Filled Delete **仅已设置背景时显示**、背景变暗滑块 Filled Image 22dp / 18dp 圆角卡片 / 12dp 内边距 / TitleSmall 标题 / LabelSmall primary 数值）；页面尾部 20dp 留白；`SettingsSectionHeader` 与 `SettingSliderRow` 共享组件同步对齐原版。外观主题页使用官方 `Icons.Filled`（Palette / Image / Delete）以对齐原版 Filled 风格；单选/色块/行组件已改用官方组件，度量随官方默认值有轻微变化。
 
 ## 四、尚未实现 / 演示边界（与原版的差距）
 
@@ -155,6 +157,6 @@
 - **登录为演示**：当前二维码由 ZXing 在本地生成固定演示载荷（`WearQQ-UI-DEMO-QR`），不是可登录的真实二维码，也不联网；无 wlogin / 多态登录。登录界面按真实使用场景呈现。联网登录保持停用。登录前 7 页的「进入主界面（演示）」胶囊仅为离线演示入口。
 - **页面覆盖**：原版 72 条路由中的大部分子页面尚未实现——收藏表情管理、群管理、视频消息与播放器、文件/语音收藏、红包、评论编辑等。QQ空间的**动态发布为纯文本简化版**（原版图片/视频/表情/@好友/位置/拍照/录像/语音输入未实现），**动态消息回复为外壳**（仅弹「该消息暂不支持回复」），**我的动态/对方空间**为精简用户空间（标题=昵称，资料卡只含头像/昵称/QQ/签名）。
 - **设置**：已按原版 1.8.7 的 18 条设置路由重建 17 个页面（首页 10 行顺序/文案对齐；通用、外观主题、保活、通知、聊天、显示与缩放、AI 功能设置（菜单 + Astra / AI 服务 / 服务编辑 / AI 总结 / AI 回复）、群聊、存储空间、开发者、猫娘助手及生效范围）。当前 UI 能承载的设置真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、深色模式三态、应用自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、隐藏输入工具语音入口、启用快速发送按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头；其余为可操作并持久化的外壳（`wq_ui_settings`），AI 功能设置仅框架、不联网；各设置页顶部已标注本页哪些项真实生效、哪些仅为演示（仅保存）。存储空间已按真实使用实现：扫描应用 cacheDir / filesDir 显示真实占用与分类，支持真实清理所选类型的缓存文件与所选会话的示例聊天记录。聊天背景三项仅保存选择。
-- **真实体验**：头像、聊天静态图片与 QQ 空间图片现在是本项目自绘的本地示例素材（Coil 从 assets 加载），不是原版/真实 QQ 图片；少量头像仍用首字占位展示回退。**动态表情（GIF 贴纸）已作为新增功能演示**（见上）；收藏表情管理、消息撤回、重发、已读回执等未复刻。这些界面按真实使用场景呈现。需要联网取得的内容保持停用。
-- **有意的视觉差异**：图标大多 Outlined（原版 Filled；外观主题页已按原版改用 Material Symbols Filled 的 Palette/Image/Delete，其余页面保留 Outlined）、Roboto Flex（原版自带字族）、颜色跟随 Material You 动态色（可能随表盘变化）。
-- **素材说明**：声明/许可文本沿用原版界面文案（版权归原作者）；QQ logo 为自绘近似矢量；详见 `THIRD_PARTY_NOTICES.md`。
+- **真实体验**：头像、聊天静态图片与 QQ 空间图片现在是本项目自绘的本地示例素材（Coil 从 assets 加载），不是原版/真实 QQ 图片；少量头像仍用文字占位展示回退（取前 2 字符，空白为 `Q`）。**关于页原开发者头像**可由宿主按权利归属提供原版 `moye.jpg` / `qinxian.webp`，公开 demo 不内置；特别鸣谢按原版为文字头像「Ry」。**动态表情（GIF 贴纸）已作为新增功能演示**（见上）；收藏表情管理、消息撤回、重发、已读回执等未复刻。这些界面按真实使用场景呈现。需要联网取得的内容保持停用。
+- **有意的视觉差异**：图标使用官方 Compose Material Icons，除外观主题页用 Filled（Palette/Image/Delete）外大多为 Outlined（原版也以 Filled 为主）、Roboto Flex（原版自带字族）、颜色跟随 Material You 动态色（可能随表盘变化）；通用组件改用官方 Wear M3 组件后，触摸目标/高度略大于原版自绘小胶囊（如 `CompactButton` 的 48dp 触摸区、`TextToggleButton` 的 52dp 高度），部分页面可见条目数略少。
+- **素材说明**：声明/许可文本沿用原版界面文案（版权归原作者）；QQ logo 为自绘近似矢量；关于页原开发者头像由宿主可选提供、版权归原作者且不随公开仓库分发；详见 `THIRD_PARTY_NOTICES.md`。

@@ -66,6 +66,8 @@ fun MediaPickerPane(
                 onClick = { if (selected.isNotEmpty()) onSend(selected) },
                 enabled = selected.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
+                oneHandedPrimary = true,
+                oneHandedGestureId = "wq_media_send",
             )
         },
     ) {

@@ -90,6 +90,7 @@ fun ContactsPage(
     onOpenAddFriend: () -> Unit = {},
     onMuteContacts: (Set<String>, Boolean) -> Unit = { _, _ -> },
     onRemoveContacts: (Set<String>) -> Unit = {},
+    onBottomEdgeVisible: (Boolean) -> Unit = {},
 ) {
     val all = data.contacts
     val visible = contactsForFilter(all, filter)
@@ -140,6 +141,7 @@ fun ContactsPage(
             bottomPadding = WqRoundBottomPadding,
             verticalArrangement = Arrangement.spacedBy(4.dp),
             edgeButtonSpacing = 8.dp,
+            onEdgeVisibilityChanged = onBottomEdgeVisible,
             edge = if (selectionMode) {
                 {
                     WqEdgeButton(
@@ -149,6 +151,8 @@ fun ContactsPage(
                         enabled = selectedIds.isNotEmpty(),
                         onClick = { actionMenuOpen = true },
                         modifier = Modifier.fillMaxWidth(),
+                        oneHandedPrimary = true,
+                        oneHandedGestureId = "wq_contacts_action",
                     )
                 }
             } else {
@@ -295,15 +299,12 @@ private fun SelectionActionMenu(
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    WqListScaffold(listState, modifier = Modifier.background(cs.background)) { _ ->
-        val horizontalPadding = wqScreenHorizontalPadding()
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 30.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        modifier = Modifier.background(cs.background),
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
             item(key = "batch_action_header") {
                 Box(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -361,7 +362,6 @@ private fun SelectionActionMenu(
                     modifier = Modifier.clickable(onClick = onDismiss),
                 )
             }
-        }
     }
 }
 

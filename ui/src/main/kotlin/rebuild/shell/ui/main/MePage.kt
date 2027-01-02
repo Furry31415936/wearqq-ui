@@ -40,6 +40,7 @@ import rebuild.shell.ui.main.model.ContactKind
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqMe
 import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.WqEdgeScaffold
 
 /**
  * ④ 我的：个人资料 + 统计 + 底部动作行（对齐原版 zb5.m 行样式：纯图标胶囊行、无箭头）：
@@ -53,6 +54,7 @@ fun MePage(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onLogout: () -> Unit,
+    onBottomEdgeVisible: (Boolean) -> Unit = {},
 ) {
     val me = data.me
     val friendCount = data.contacts.count { it.kind == ContactKind.Friend }
@@ -62,19 +64,12 @@ fun MePage(
     var showLogoutConfirm by remember { mutableStateOf(false) }
     val listState = rememberWqRoundScalingListState()
     val horizontalPadding = wqScreenHorizontalPadding()
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = horizontalPadding,
-                end = horizontalPadding,
-                top = WqRoundTopHeaderFirst,
-                bottom = WqRoundBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-            autoCentering = null, // 同原版：顶部对齐滚动，不把页头滚到中心
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = WqRoundTopHeaderFirst,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        onEdgeVisibilityChanged = onBottomEdgeVisible,
+    ) {
             item { WqPageHeader("我的") }
             item { ProfileCard(me) }
             item {
@@ -128,7 +123,6 @@ fun MePage(
                     modifier = Modifier.clickable { showLogoutConfirm = true },
                 )
             }
-        }
     }
     // 退出登录二次确认（防误触；退出后回到登录前引导流程）。
     if (showLogoutConfirm) {

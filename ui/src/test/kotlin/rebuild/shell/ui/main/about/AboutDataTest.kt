@@ -7,6 +7,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import rebuild.shell.ui.StatementKind
+import rebuild.shell.ui.main.components.wqAvatarLabel
 import rebuild.shell.ui.main.model.WqFavoriteType
 
 /** 关于页数据与「开源组件全部写上」校验（解析 ui/build.gradle.kts 直接依赖）。 */
@@ -108,6 +109,19 @@ class AboutDataTest {
         assertEquals(1, ABOUT_SPONSORS.size)
         assertEquals("Ryokuryuneko", ABOUT_SPONSORS[0].name)
         assertEquals("QQ 2411273874", ABOUT_SPONSORS[0].role)
+    }
+
+    @Test
+    fun originalDeveloperAvatarsAndSponsorTextMatchOriginal() {
+        assertEquals("avatars/original/moye.jpg", ABOUT_DEV_ORIGINAL[0].avatar.image)
+        assertEquals("avatars/original/qinxian.webp", ABOUT_DEV_ORIGINAL[1].avatar.image)
+        assertTrue(ABOUT_DEV_ORIGINAL.all { it.avatar.text.isNotBlank() })
+        // 原版 jp0.a：取前 2 字符，空白时 "Q"；鸣谢给文字头像 "Ry"。
+        assertEquals("Ry", wqAvatarLabel(ABOUT_SPONSORS[0].avatar.text))
+        assertEquals("爅", wqAvatarLabel("爅"))
+        assertEquals("Q", wqAvatarLabel(""))
+        assertEquals("Ry", wqAvatarLabel("Ryokuryuneko"))
+        assertTrue(ABOUT_SPONSORS[0].avatar.image == null)
     }
 
     @Test

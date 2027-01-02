@@ -49,6 +49,7 @@ import rebuild.shell.ui.main.components.WqControlledTextField
 import rebuild.shell.ui.main.components.WqEdgeScaffold
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqListScaffold
+import rebuild.shell.ui.main.components.WqScrollToTopEdgeButton
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /** 选项选择请求（tpa.a 的等价物：标题 + 选项 + 当前选中）。 */
@@ -89,7 +90,7 @@ fun SettingsScaffold(
     title: String,
     onBack: () -> Unit,
     listState: ScalingLazyListState = rememberScalingLazyListState(initialCenterItemIndex = 0),
-    edge: (@Composable () -> Unit)? = null,
+    edge: (@Composable () -> Unit)? = { WqScrollToTopEdgeButton(listState) },
     content: ScalingLazyListScope.() -> Unit,
 ) {
     val header: ScalingLazyListScope.() -> Unit = {
@@ -108,30 +109,15 @@ fun SettingsScaffold(
         }
         content()
     }
-    if (edge != null) {
-        WqEdgeScaffold(
-            listState = listState,
-            edge = edge,
-            topPadding = 30.dp,
-            bottomPadding = 22.dp,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            edgeButtonSpacing = 8.dp,
-            content = header,
-        )
-    } else {
-        val horizontalPadding = wqScreenHorizontalPadding()
-        WqListScaffold(listState) { _ ->
-            ScalingLazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 30.dp, bottom = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                autoCentering = null,
-            ) {
-                header()
-            }
-        }
-    }
+    WqEdgeScaffold(
+        listState = listState,
+        edge = edge,
+        topPadding = 30.dp,
+        bottomPadding = 22.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        edgeButtonSpacing = 8.dp,
+        content = header,
+    )
 }
 
 /**
@@ -358,14 +344,12 @@ fun SettingChoiceSheet(
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     androidx.activity.compose.BackHandler(enabled = !blockBack) { onDismiss() }
     val horizontalPadding = wqScreenHorizontalPadding()
-    WqListScaffold(listState, modifier = Modifier.background(cs.background)) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, top = 30.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        modifier = Modifier.background(cs.background),
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
             item(key = "choice_header") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onDismiss)
@@ -391,7 +375,6 @@ fun SettingChoiceSheet(
                     )
                 }
             }
-        }
     }
 }
 

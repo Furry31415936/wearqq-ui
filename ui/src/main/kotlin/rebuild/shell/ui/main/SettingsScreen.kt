@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import rebuild.shell.ui.icons.WqIcons
+import rebuild.shell.ui.main.components.WqOneHandedEnabled
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqContact
@@ -133,6 +134,7 @@ fun SettingsScreen(
 
     CompositionLocalProvider(LocalWqSettingsOverlay provides overlay) {
         Box(Modifier.fillMaxSize()) {
+            WqOneHandedEnabled(enabled = overlay.choice == null && overlay.confirm == null) {
             when (val p = page) {
                 WqSettingsPage.Main -> SettingsMainPage(onOpen = { push(it) }, onBack = onBack)
                 WqSettingsPage.General -> GeneralSettingsPage(onBack = back)
@@ -167,8 +169,10 @@ fun SettingsScreen(
                     onOpenMiao = { push(WqSettingsPage.MiaoAssistant) },
                 )
             }
+            }
 
             overlay.choice?.let { req ->
+                WqOneHandedEnabled(enabled = true) {
                 SettingChoiceSheet(
                     title = req.title,
                     options = req.options,
@@ -179,6 +183,7 @@ fun SettingsScreen(
                     },
                     onDismiss = { overlay.choice = null },
                 )
+                }
             }
             overlay.confirm?.let { req ->
                 SettingConfirmDialog(

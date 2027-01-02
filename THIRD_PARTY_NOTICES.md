@@ -6,8 +6,9 @@
 
 | 组件 | 作者 | 许可 | 用途 |
 |---|---|---|---|
-| Material Symbols（outlined，24px） | Google | Apache License 2.0 | `ui/.../icons/WqIcons.kt` 中的矢量图标路径（`mood`、`mic`、`keyboard_tab`、`trophy`、`dark_mode` 等 Material Symbols；源自 `google/material-design-icons`，Apache-2.0） |
-| GitHub 图标（`WqIcons.GitHub`） | Simple Icons | CC0 1.0 | 关于页「本项目仓库」行的 GitHub 标识（path 来自 `simple-icons/simple-icons` 的 `github.svg`，CC0-1.0）；GitHub 是 GitHub, Inc. 的商标，仅作指向仓库的标识使用，与 GitHub 无关联 | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
+| Material Icons for Compose（`androidx.compose.material:material-icons-core` / `material-icons-extended` 1.7.8） | Google | Apache License 2.0 | `WqIcons.X` 的官方图标（Outlined / AutoMirrored.Outlined / Filled）；Gradle 依赖，未随仓库分发源码。`material-icons-extended` 已被 Google 标记 deprecated，但仍是官方完整图标集 |
+| GitHub 图标（`WqIcons.GitHub`） | Simple Icons | CC0 1.0 | 关于页「本项目仓库」行的 GitHub 标识（path 来自 `simple-icons/simple-icons` 的 `github.svg`，CC0-1.0）；GitHub 是 GitHub, Inc. 的商标，仅作指向仓库的标识使用，与 GitHub 无关联 |
+| Roboto Flex | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
 | Jetpack Compose / Compose for Wear OS / Wear Material 3 / AndroidX | Google / JetBrains | Apache License 2.0 | Gradle 依赖（见 `ui/build.gradle.kts`），未随仓库分发源码 |
 | Coil 3（`coil-compose` / `coil-gif` 3.7.0） | coil-kt | Apache License 2.0 | 动态表情（GIF）与本地图片解码/播放（`ui/build.gradle.kts` 依赖，未随仓库分发源码） |
 | Wear Compose Navigation（`androidx.wear.compose:compose-navigation` 1.8.0-beta01） | Google | Apache License 2.0 | 预拉取依赖（`ui/build.gradle.kts`；当前代码未引用，未随仓库分发源码） |
@@ -21,9 +22,10 @@
 | QQ logo（`WqIcons.QqLogo`） | 腾讯 QQ（商标/形象） | 仅为 UI 演示重绘 | 自绘近似矢量，非官方素材；相关权利归腾讯所有 |
 | 应用图标（`ui/src/main/res/mipmap-*/ic_launcher*`，QQ 企鹅自适应图标） | 上游 WearQQ / 腾讯 QQ（商标/形象） | 仅作界面复刻展示 | 取自原版应用资源（`mipmap-anydpi/ic_launcher.xml` + background/foreground/monochrome PNG），用于 Launcher 图标与原版一致；相关权利归原权利人/腾讯所有 |
 | 声明/许可文本 `demo/src/main/assets/wq/*.txt`（非商业化声明、免责声明、CN Wear Overlay 许可） | 上游 WearQQ 项目界面文案 | 仅作界面展示复刻 | 文本版权归原作者；如涉权利问题请提出，将替换为示意文本 |
+| 关于页原开发者头像（可选，`avatars/original/moye.jpg` / `qinxian.webp`） | 上游 WearQQ 1.8.7 原作者 | 不随本仓库分发；版权归原作者 | 仅由宿主 App 自行决定是否放入本地 assets，用于「原开发者」署名展示；公开仓库/demo 不包含这两个文件，缺省时回退文字头像 |
 
 ## 备注
 
-- `ui` 模块是 Wear OS 聊天/社交 UI 的独立重实现（Jetpack Compose），不包含 QQ 协议或内核代码；除与原版一致的应用 Launcher 图标（`mipmap-*/ic_launcher*`）外，不包含原版 APK 资源。
+- `ui` 模块是 Wear OS 聊天/社交 UI 的独立重实现（Jetpack Compose），不包含 QQ 协议或内核代码；除与原版一致的应用 Launcher 图标（`mipmap-*/ic_launcher*`）外，不包含原版 APK 资源。关于页原开发者头像不由本仓库分发。
 - 该 UI 源自 WearQQ 重制项目的独立 UI 层；Kotlin 包名 / namespace（`rebuild.shell.ui`）为与上游同步而保留。
-- Material Symbols 图标以 path data 内嵌在 `WqIcons.kt`；Apache-2.0 要求保留本声明。再分发时请保留本文件。
+- 图标改用官方 Compose Material Icons 依赖（Apache-2.0）；仅 QQ logo 与 GitHub 图标仍为 `WqIcons.kt` 内联矢量，前者版权归腾讯、后者为 CC0。再分发时请保留本文件。

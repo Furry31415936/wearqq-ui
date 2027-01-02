@@ -51,6 +51,7 @@ import rebuild.shell.ui.main.model.WqFriendCandidate
 import rebuild.shell.ui.main.settings.LocalWqSettings
 import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
+import rebuild.shell.ui.main.components.WqEdgeScaffold
 
 /** 添加好友页的子页（M2-4，仿原版 addFriendMenu：碰一碰 / 搜索加好友 / 创建群聊）。 */
 private enum class AddFriendSub { Search, Bump, CreateGroup }
@@ -81,14 +82,11 @@ fun AddFriendScreen(
 private fun AddFriendMenu(onBack: () -> Unit, onOpen: (AddFriendSub) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = wqScreenHorizontalPadding(), end = wqScreenHorizontalPadding(), top = 30.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onBack)
@@ -99,7 +97,6 @@ private fun AddFriendMenu(onBack: () -> Unit, onOpen: (AddFriendSub) -> Unit) {
             item { WqActionRow(icon = WqIcons.Watch, title = "碰一碰", onClick = { onOpen(AddFriendSub.Bump) }, trailingText = "演示") }
             item { WqActionRow(icon = WqIcons.Search, title = "搜索加好友", onClick = { onOpen(AddFriendSub.Search) }, trailingText = "QQ号/手机号") }
             item { WqActionRow(icon = WqIcons.Group, title = "创建群聊", onClick = { onOpen(AddFriendSub.CreateGroup) }, trailingText = "演示") }
-        }
     }
 }
 
@@ -134,14 +131,12 @@ private fun AddFriendSearch(
         }
     }
 
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().imePadding(),
-            contentPadding = PaddingValues(start = wqScreenHorizontalPadding(), end = wqScreenHorizontalPadding(), top = 30.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        modifier = Modifier.imePadding(),
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onBack)
@@ -206,7 +201,6 @@ private fun AddFriendSearch(
                 }
             }
             items(shown, key = { it.id }) { c -> CandidateRow(c, onAdd = { onSendRequest(c.id) }) }
-        }
     }
 }
 
@@ -258,14 +252,11 @@ private fun AddFriendBumpDemo(onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     var searched by remember { mutableStateOf(false) }
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = wqScreenHorizontalPadding(), end = wqScreenHorizontalPadding(), top = 30.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onBack)
@@ -302,7 +293,6 @@ private fun AddFriendBumpDemo(onBack: () -> Unit) {
                     }
                 }
             }
-        }
     }
 }
 
@@ -313,14 +303,11 @@ private fun AddFriendCreateGroupDemo(candidates: List<WqFriendCandidate>, onBack
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     var selected by remember { mutableStateOf(setOf<String>()) }
     var created by remember { mutableStateOf(false) }
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = wqScreenHorizontalPadding(), end = wqScreenHorizontalPadding(), top = 30.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onBack)
@@ -384,6 +371,5 @@ private fun AddFriendCreateGroupDemo(candidates: List<WqFriendCandidate>, onBack
                     }
                 }
             }
-        }
     }
 }

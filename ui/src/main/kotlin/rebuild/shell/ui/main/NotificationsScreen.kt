@@ -33,6 +33,7 @@ import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.model.WqNotice
 import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
+import rebuild.shell.ui.main.components.WqEdgeScaffold
 
 /**
  * 通知中心（M2-4，仿原版 notificationMenu）：好友通知 / 群通知 列表。
@@ -50,19 +51,11 @@ fun NotificationsScreen(
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val hasUnread = notices.any { it.unread }
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = wqScreenHorizontalPadding(),
-                end = wqScreenHorizontalPadding(),
-                top = 30.dp,
-                bottom = 22.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onBack)
@@ -82,7 +75,6 @@ fun NotificationsScreen(
             items(notices, key = { it.id }) { n ->
                 NoticeRow(n, onMarkRead = onMarkRead, onHandle = onHandle)
             }
-        }
     }
 }
 

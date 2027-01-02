@@ -74,7 +74,9 @@ fun wqScreenHorizontalPadding(): Dp =
 val WqRoundBottomPadding = 24.dp
 
 /** 首项是顶部小胶囊、标题在第二项时使用的顶部留白。 */
-val WqRoundTopWithCapsule = 54.dp
+// 官方 CompactButton 的触摸目标比原自绘胶囊高（32dp 可见 + 8dp tap padding），
+// 这里相应减小顶部留白，避免把标题/首行挤出屏幕。
+val WqRoundTopWithCapsule = 24.dp
 
 /** 标题是第一项（左对齐页头）时使用的顶部留白。 */
 val WqRoundTopHeaderFirst = 70.dp

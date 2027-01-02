@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -285,14 +290,15 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
  */
 @Composable
 private fun WqRadioMark(selected: Boolean, color: Color) {
-    Canvas(Modifier.size(20.dp).clearAndSetSemantics {}) {
-        val stroke = 2.dp.toPx()
-        val outerRadius = size.minDimension / 2f - stroke / 2f
-        drawCircle(color = color, radius = outerRadius, style = Stroke(width = stroke))
-        if (selected) {
-            drawCircle(color = color, radius = 5.dp.toPx())
-        }
-    }
+    RadioButton(
+        selected = selected,
+        onClick = null,
+        modifier = Modifier.size(20.dp).clearAndSetSemantics {},
+        colors = RadioButtonDefaults.colors(
+            selectedColor = color,
+            unselectedColor = color,
+        ),
+    )
 }
 
 /**
@@ -310,20 +316,24 @@ private fun AccentSwatch(
     val argb = parseWqHexColor(color)
     val fill = argb?.let { Color(it) } ?: Color.Transparent
     val shape = if (selected) RoundedCornerShape(18.dp) else RoundedCornerShape(50)
-    Box(
-        modifier = modifier.height(52.dp).clip(shape).background(fill)
-            .then(if (selected) Modifier.border(2.dp, cs.onSurface, shape) else Modifier)
+    Surface(
+        modifier = modifier.height(52.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = "主题色 $color" },
-        contentAlignment = Alignment.Center,
+        shape = shape,
+        color = fill,
+        contentColor = cs.onSurface,
+        border = if (selected) BorderStroke(2.dp, cs.onSurface) else null,
     ) {
-        if (selected) {
-            val tint = when {
-                argb == null -> Color.White
-                accentLuminance(argb) > 0.5f -> Color.Black
-                else -> Color.White
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (selected) {
+                val tint = when {
+                    argb == null -> Color.White
+                    accentLuminance(argb) > 0.5f -> Color.Black
+                    else -> Color.White
+                }
+                Icon(WqIcons.Check, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
             }
-            Icon(WqIcons.Check, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
         }
     }
 }

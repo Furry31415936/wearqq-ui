@@ -218,6 +218,8 @@ fun VoiceInputPane(
                 enabled = edgeSpec.enabled,
                 tone = edgeSpec.tone,
                 holdGesture = edgeSpec.hold,
+                oneHandedPrimary = !edgeSpec.hold,
+                oneHandedGestureId = if (edgeSpec.hold) null else "wq_voice_action",
                 onHoldStart = { beginHold() },
                 onHoldEnd = { endHold() },
                 onClick = {

@@ -6,8 +6,9 @@ This repository's own code is licensed under the MIT License (see `LICENSE`). Th
 
 | Component | Author | License | Usage |
 |---|---|---|---|
-| Material Symbols (outlined, 24px) | Google | Apache License 2.0 | Icon paths in `ui/.../icons/WqIcons.kt` (`mood`, `mic`, `keyboard_tab`, `trophy`, `dark_mode` and more Material Symbols; from `google/material-design-icons`, Apache-2.0) |
-| GitHub icon (`WqIcons.GitHub`) | Simple Icons | CC0 1.0 | GitHub mark on the About page repository row (path from `simple-icons/simple-icons` `github.svg`, CC0-1.0); GitHub is a trademark of GitHub, Inc., used only as a link to the repository, no affiliation | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
+| Material Icons for Compose (`androidx.compose.material:material-icons-core` / `material-icons-extended` 1.7.8) | Google | Apache License 2.0 | Official icons behind `WqIcons.X` (Outlined / AutoMirrored.Outlined / Filled); Gradle dependencies, source not redistributed. `material-icons-extended` is marked deprecated by Google but remains the official full icon set |
+| GitHub icon (`WqIcons.GitHub`) | Simple Icons | CC0 1.0 | GitHub mark on the About page repository row (path from `simple-icons/simple-icons` `github.svg`, CC0-1.0); GitHub is a trademark of GitHub, Inc., used only as a link to the repository, no affiliation |
+| Roboto Flex | Google Fonts | SIL Open Font License 1.1 | `demo/src/main/assets/fonts/RobotoFlex.ttf` + `OFL.txt` |
 | Jetpack Compose / Compose for Wear OS / Wear Material 3 / AndroidX | Google / JetBrains | Apache License 2.0 | Gradle dependencies (see `ui/build.gradle.kts`); source not redistributed |
 | Coil 3 (`coil-compose` / `coil-gif` 3.7.0) | coil-kt | Apache License 2.0 | animated stickers (GIF) and local image decoding/playback (Gradle dependencies in `ui/build.gradle.kts`; source not redistributed) |
 | Wear Compose Navigation (`androidx.wear.compose:compose-navigation` 1.8.0-beta01) | Google | Apache License 2.0 | pre-fetched dependency (`ui/build.gradle.kts`; not referenced by the current code, source not redistributed) |
@@ -21,9 +22,10 @@ This repository's own code is licensed under the MIT License (see `LICENSE`). Th
 | QQ logo (`WqIcons.QqLogo`) | Tencent QQ (trademark/image) | redrawn for UI demo only | hand-drawn approximation, not an official asset; rights belong to Tencent |
 | App launcher icon (`ui/src/main/res/mipmap-*/ic_launcher*`, QQ penguin adaptive icon) | upstream WearQQ / Tencent QQ (trademark/image) | used only to reproduce the UI | taken from the original app's resources (`mipmap-anydpi/ic_launcher.xml` + background/foreground/monochrome PNGs) so the launcher icon matches the original; rights belong to the original author / Tencent |
 | Statement/licence texts `demo/src/main/assets/wq/*.txt` (non-commercial statement, disclaimer, CN Wear Overlay licence) | upstream WearQQ UI copy | used only to reproduce the UI | copyright belongs to the original author; replace with placeholder text if notified |
+| About-page original-developer avatars (optional, `avatars/original/moye.jpg` / `qinxian.webp`) | upstream WearQQ 1.8.7 authors | not distributed with this repository; rights belong to the original authors | a host app may choose to put them in its own local assets for the 「原开发者」 attribution; the public repository / demo does not include these two files and falls back to text avatars when absent |
 
 ## Notes
 
-- `ui` module is an independent reimplementation of a Wear OS chat/social UI in Jetpack Compose. It contains no QQ protocol or engine code; apart from the app launcher icon matching the original (`mipmap-*/ic_launcher*`), it contains no original APK resources.
+- `ui` module is an independent reimplementation of a Wear OS chat/social UI in Jetpack Compose. It contains no QQ protocol or engine code; apart from the app launcher icon matching the original (`mipmap-*/ic_launcher*`), it contains no original APK resources. The About-page original-developer avatars are not distributed by this repository.
 - The UI was originally built as the standalone UI layer of the WearQQ remake project; Kotlin package / namespace names (`rebuild.shell.ui`) are kept for upstream synchronization.
-- Material Symbols icons are embedded as path data in `WqIcons.kt`; Apache-2.0 requires keeping this notice. If you redistribute, keep this file.
+- Icons now come from the official Compose Material Icons dependencies (Apache-2.0); only the QQ logo and GitHub icon remain as inline vectors in `WqIcons.kt` (Tencent rights and CC0 respectively). If you redistribute, keep this file.

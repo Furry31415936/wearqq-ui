@@ -33,6 +33,7 @@ import rebuild.shell.ui.main.components.WqMiniButton
 import rebuild.shell.ui.main.model.WqQzoneNotice
 import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
+import rebuild.shell.ui.main.components.WqEdgeScaffold
 
 /**
  * 动态消息（原版 qzoneNotifications / fa9）：
@@ -48,19 +49,11 @@ fun QzoneNotificationsScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = wqScreenHorizontalPadding(),
-                end = wqScreenHorizontalPadding(),
-                top = 30.dp,
-                bottom = 22.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            autoCentering = null,
-        ) {
+    WqEdgeScaffold(
+        listState = listState,
+        topPadding = 30.dp,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
             item(key = "qzone_notif_header") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WqBackEscapeChip(onBack)
@@ -80,7 +73,6 @@ fun QzoneNotificationsScreen(
                     onReply = onReplyUnsupported,
                 )
             }
-        }
     }
 }
 

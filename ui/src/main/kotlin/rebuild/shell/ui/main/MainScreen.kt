@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.PagerState
 import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.HorizontalPageIndicator
 import androidx.wear.compose.material3.HorizontalPagerScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -39,6 +40,7 @@ import rebuild.shell.ui.backend.WqBackend
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.components.WqOneHandedEnabled
 import rebuild.shell.ui.main.composer.WqComposerDraft
 import rebuild.shell.ui.main.composer.decodeComposerDraft
 import rebuild.shell.ui.main.composer.encodeComposerDraft
@@ -224,6 +226,7 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
         transitionSpec = { fadeIn() togetherWith fadeOut() },
         label = "MainDetail",
     ) { d ->
+        WqOneHandedEnabled(enabled = d == detail) {
         when (d) {
             null -> MainTabs(
                 data = data,
@@ -393,6 +396,7 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 onBack = { go(null) },
             )
         }
+        }
     }
 }
 
@@ -414,8 +418,25 @@ private fun MainTabs(
     onOpenNotifications: () -> Unit,
     onOpenAddFriend: () -> Unit,
 ) {
-    HorizontalPagerScaffold(pagerState = pagerState, modifier = Modifier.fillMaxSize()) {
+    var bottomEdgeVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(pagerState.currentPage) { bottomEdgeVisible = false }
+    HorizontalPagerScaffold(
+        pagerState = pagerState,
+        modifier = Modifier.fillMaxSize(),
+        pageIndicator = {
+            // 列表滚到末尾时 EdgeButton 从底部展开，隐藏页点避免叠在按钮上。
+            if (!bottomEdgeVisible) HorizontalPageIndicator(pagerState)
+        },
+    ) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+            WqOneHandedEnabled(
+                enabled = pagerState.currentPage == page && !pagerState.isScrollInProgress,
+            ) {
+            val reportEdge: (Boolean) -> Unit = if (pagerState.currentPage == page) {
+                { visible -> bottomEdgeVisible = visible }
+            } else {
+                { _: Boolean -> }
+            }
             when (MainTab.entries[page]) {
                 MainTab.Chats -> ChatsPage(
                     data = data,
@@ -425,6 +446,7 @@ private fun MainTabs(
                     onMarkRead = onMarkRead,
                     onMarkAllRead = onMarkAllRead,
                     onOpenNotifications = onOpenNotifications,
+                    onBottomEdgeVisible = reportEdge,
                 )
                 MainTab.Contacts -> ContactsPage(
                     data = data,
@@ -434,11 +456,13 @@ private fun MainTabs(
                     onOpenAddFriend = onOpenAddFriend,
                     onMuteContacts = onMuteContacts,
                     onRemoveContacts = onRemoveContacts,
+                    onBottomEdgeVisible = reportEdge,
                 )
                 MainTab.Qzone -> QzonePage(
                     data = data,
                     onOpen = onOpen,
                     onToggleLike = onToggleLike,
+                    onBottomEdgeVisible = reportEdge,
                 )
                 MainTab.Me -> MePage(
                     data = data,
@@ -447,7 +471,9 @@ private fun MainTabs(
                     onOpenSettings = { onOpen(MainDetail.Settings) },
                     onOpenAbout = { onOpen(MainDetail.About) },
                     onLogout = onLogout,
+                    onBottomEdgeVisible = reportEdge,
                 )
+            }
             }
         }
     }
