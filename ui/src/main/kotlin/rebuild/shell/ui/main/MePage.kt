@@ -66,7 +66,6 @@ fun MePage(
     WqEdgeScaffold(
         listState = listState,
         verticalArrangement = Arrangement.spacedBy(5.dp),
-        edge = null,
     ) {
             item { WqSectionHeader("我的") }
             item { ProfileCard(me) }

@@ -1,9 +1,10 @@
 package rebuild.shell.ui.main.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -33,8 +35,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.Card
-import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
@@ -212,8 +212,12 @@ fun WqEmptyState(text: String, icon: ImageVector = WqIcons.Info, subtitle: Strin
 
 /**
  * 我的页 / 列表用的操作行：icon + 标题 + 可选右侧文字 + chevron。
- * 表面用官方可点击 `Card`；图标底用官方 `Surface`（36dp 圆、primaryContainer/onPrimaryContainer，
- * 规格对齐原版共享菜单行组件 yf5.a → 36dp Circle + x12.c/e）。
+ * 规格对齐原版共享菜单行组件 yf5.a：最小高 52dp（换行模式有副标题时 64dp）、
+ * 内边距 8dp、圆角 26dp、容器 surfaceContainer；图标底 36dp 圆 + 24dp 图标，
+ * 图标到文字 16dp（原版 `Spacer(Modifier.padding(horizontal = 8.dp))` 两侧相加）；
+ * 文本列垂直居中，标题 labelSmall、副标题 bodySmall。
+ * 不能使用可点击 Wear M3 `Card`：其 `cardSizeModifier` 强制 CardTokens.ContainerMinHeight = 64dp，
+ * 会把单行跑马灯行高也撑到 64dp，且内容靠上、文字与图标圆心错位。
  */
 @Composable
 fun WqActionRow(
@@ -229,17 +233,20 @@ fun WqActionRow(
     iconContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
     val cs = MaterialTheme.colorScheme
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = cs.surfaceContainerLow,
-            contentColor = cs.onSurface,
-        ),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+    val wrapSubtitle = subtitle != null &&
+        wqSubtitleMode(LocalWqSettings.current.settings.subtitleScroll) == WqSubtitleMode.Wrap
+    val minHeight = if (wrapSubtitle) 64.dp else 52.dp
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = minHeight)
+            .clip(RoundedCornerShape(26.dp))
+            .background(cs.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
@@ -252,9 +259,13 @@ fun WqActionRow(
                     Icon(icon, contentDescription = null, tint = iconContentColor, modifier = Modifier.size(24.dp))
                 }
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(16.dp))
             if (subtitle != null) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.Start,
+                ) {
                     Text(
                         title,
                         color = cs.onSurface,

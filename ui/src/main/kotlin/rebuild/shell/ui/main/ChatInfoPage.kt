@@ -59,6 +59,7 @@ private fun chatInfoActionIcon(action: ChatInfoAction): ImageVector = when (acti
  * 聊天信息页（原版 1.8.7 `us1.d`，作为聊天页左滑的第 2 页）：
  * - 顶部 60dp 头像 + 名称 + 「QQ号/群号 uin」；
  * - 下方每行一张深色圆角卡片（圆底图标 + 标题 + 副标题 + chevron）；
+ * - 行高随全局「副标题滚动」：跑马灯单行 52dp，换行（副标题最多 2 行）64dp；
  * - 按原版 `r7a.b` 无底部 EdgeButton（`edge = null`）；使用 [WqEdgeScaffold] 的内建
  *   Wear OS 7 单手滚动手势/滚动指示器（由外层按当前页门控 `WqOneHandedEnabled`）。
  */
