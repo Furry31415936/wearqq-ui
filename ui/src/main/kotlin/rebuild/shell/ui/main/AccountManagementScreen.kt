@@ -132,7 +132,7 @@ fun AccountManagementScreen(
                             }
                         }
                     } else {
-                        Box(Modifier.fillMaxWidth().height(84.dp), contentAlignment = Alignment.TopStart) {
+                        Box(Modifier.fillMaxWidth().height(84.dp), contentAlignment = Alignment.Center) {
                             AccountRow(
                                 account = account,
                                 current = account.uin == currentUin,

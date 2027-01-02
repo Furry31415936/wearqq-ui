@@ -30,13 +30,18 @@ import androidx.wear.compose.material3.Text
  * （被设置 `s5b.p`、QQ空间三选项 `zb5.r`、会话长按动作菜单 `jn6.a` 共用）：
  *
  * - 表面改用官方 Wear M3 非点击 `Card`（圆角/默认形状与颜色由官方组件绘制）；
- * - 行最小高 52dp、水平 14dp / 垂直 6dp 内边距（原版 `w01`/`z34.b` 度量）；
+ * - 最小高 52dp 必须同时放在两处：外层 Card 上（先于官方 `CardDefaults.height` 的
+ *   64dp defaultMinSize，使卡片按 52dp 起算）和行内容 Row 上（让 Row 撑满卡片高度，
+ *   再由 `CenterVertically` 把图标与文字整体居中）。原版 `p11.b` 的 52dp 是行最小高；
+ *   只给外层 Card 时 Row 保持自然高被默认的顶部排列顶在上半部；只给 Row 时 Card 的
+ *   64dp defaultMinSize 生效，Row 52dp 仍贴在 64dp 卡片顶部，整组偏上 6dp；
+ * - 水平 14dp / 垂直 6dp 内边距（原版 `w01`/`z34.b` 度量）；
  * - 图标 24dp，图标与标题间距 6dp（原版 `w01.e`）；
  * - 标题 16sp/550（原版 `p11.c` 不覆盖 LocalTextStyle，取 Wear M3 默认 16sp；
  *   本主题最接近的粗体 token 为 `titleMedium`）。
  *
- * 调用方通过 [modifier] 传入 `clickable`/`toggleable`，保持 38 处调用点的存在性/开关语义不变：
- * 它作用在官方 Card 上，位于 `heightIn`/`padding` 之外，因此整行可点。
+ * 调用方通过 [modifier] 传入 `clickable`/`toggleable`，保持调用点的存在性/开关语义不变：
+ * 它作用在官方 Card 上，位于内部 Row 的 `heightIn`/`padding` 之外，因此整行可点。
  */
 @Composable
 fun WqOptionRow(
@@ -64,7 +69,8 @@ fun WqOptionRow(
         contentPadding = PaddingValues(0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = verticalPadding),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .padding(horizontal = 14.dp, vertical = verticalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) {
