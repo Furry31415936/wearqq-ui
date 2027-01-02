@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
+import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
@@ -45,6 +46,7 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqControlledTextField
+import rebuild.shell.ui.main.components.WqEdgeScaffold
 import rebuild.shell.ui.main.components.WqOptionRow
 import rebuild.shell.ui.main.components.WqListScaffold
 
@@ -85,31 +87,48 @@ val LocalWqSettingsOverlay = staticCompositionLocalOf { WqSettingsOverlayControl
 fun SettingsScaffold(
     title: String,
     onBack: () -> Unit,
+    listState: ScalingLazyListState = rememberScalingLazyListState(initialCenterItemIndex = 0),
+    edge: (@Composable () -> Unit)? = null,
     content: ScalingLazyListScope.() -> Unit,
 ) {
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    WqListScaffold(listState) { _ ->
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            autoCentering = null,
-        ) {
-            item(key = "settings_header") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    WqBackEscapeChip(onBack)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+    val header: ScalingLazyListScope.() -> Unit = {
+        item(key = "settings_header") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WqBackEscapeChip(onBack)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            content()
+        }
+        content()
+    }
+    if (edge != null) {
+        WqEdgeScaffold(
+            listState = listState,
+            edge = edge,
+            horizontalPadding = 10.dp,
+            topPadding = 30.dp,
+            bottomPadding = 22.dp,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            edgeButtonSpacing = 8.dp,
+            content = header,
+        )
+    } else {
+        WqListScaffold(listState) { _ ->
+            ScalingLazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                autoCentering = null,
+            ) {
+                header()
+            }
         }
     }
 }

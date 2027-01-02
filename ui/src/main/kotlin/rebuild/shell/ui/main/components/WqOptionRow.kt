@@ -50,6 +50,7 @@ fun WqOptionRow(
     trailing: (@Composable () -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    iconTint: Color = contentColor,
     subtitleColor: Color = contentColor.copy(alpha = 0.8f),
     titleStyle: TextStyle = MaterialTheme.typography.titleMedium,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodyExtraSmall,
@@ -73,7 +74,7 @@ fun WqOptionRow(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = contentColor,
+                tint = iconTint,
                 modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(6.dp))

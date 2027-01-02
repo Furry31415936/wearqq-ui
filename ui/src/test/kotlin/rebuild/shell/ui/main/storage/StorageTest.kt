@@ -94,4 +94,49 @@ class StorageTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun storageCleanupModesMatchOriginal() {
+        val all = WqStorageCategory.entries.toSet()
+        assertTrue(wqStorageAllTypesSelected(all))
+        assertFalse(wqStorageAllTypesSelected(all - WqStorageCategory.Image))
+        assertFalse(wqStorageAllTypesSelected(emptySet()))
+        assertEquals("清理所选内容", wqStorageCleanTitle(false))
+        assertEquals("正在清理…", wqStorageCleanTitle(true))
+        assertEquals("全部清除，包含聊天文字", wqStorageCleanSubtitle(true))
+        assertEquals("仅清理全部会话中所选类型的缓存，保留聊天文字", wqStorageCleanSubtitle(false))
+        // 四类全选：必须先选会话才能清理；未全选类型：只看所选类型缓存，不需要会话。
+        assertFalse(wqStorageCleanEnabled(true, all, emptySet(), false))
+        assertTrue(wqStorageCleanEnabled(true, all, setOf("c1"), false))
+        assertTrue(wqStorageCleanEnabled(false, all - WqStorageCategory.Image, emptySet(), false))
+        assertFalse(wqStorageCleanEnabled(false, emptySet(), setOf("c1"), false))
+        assertFalse(wqStorageCleanEnabled(true, all, setOf("c1"), true))
+    }
+
+    @Test
+    fun storageSelectAllRowMatchesOriginal() {
+        assertEquals("选择全部会话", wqStorageSelectAllTitle(false))
+        assertEquals("取消全选", wqStorageSelectAllTitle(true))
+        assertEquals("0/28 个会话", wqStorageSelectAllSubtitle(true, 0, 28))
+        assertEquals("按类型清理时无需选择会话", wqStorageSelectAllSubtitle(false, 0, 28))
+        assertTrue(wqStorageSelectAllEnabled(true, 28, false))
+        assertFalse(wqStorageSelectAllEnabled(true, 0, false))
+        assertFalse(wqStorageSelectAllEnabled(false, 28, false))
+        assertFalse(wqStorageSelectAllEnabled(true, 28, true))
+        assertTrue(wqStorageChatsSelectable(true, false))
+        assertFalse(wqStorageChatsSelectable(false, false))
+        assertFalse(wqStorageChatsSelectable(true, true))
+    }
+
+    @Test
+    fun storageConfirmCopyMatchesMode() {
+        assertEquals("确认清理聊天记录", wqStorageConfirmTitle(true))
+        assertEquals("确认清理缓存", wqStorageConfirmTitle(false))
+        val chats = wqStorageConfirmText(true, 2)
+        assertTrue(chats.contains("将清理 2 个会话的全部内容，包含聊天文字"))
+        assertTrue(chats.contains("请等待 3 秒后再次确认"))
+        val types = wqStorageConfirmText(false, 0)
+        assertTrue(types.contains("将清理全部会话中所选类型的缓存文件，聊天文字会保留"))
+        assertFalse(types.contains("全部内容"))
+    }
 }
