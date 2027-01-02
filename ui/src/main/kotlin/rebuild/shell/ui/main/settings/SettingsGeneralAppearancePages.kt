@@ -32,9 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -55,6 +57,24 @@ internal val AccentPresetColors = listOf(
 )
 
 private fun micGainLabel(level: Int): String = MicGainOptions.getOrElse(level) { MicGainOptions[0] }
+
+/** 深色模式三项（跟随系统开关 / 深色模式 / 浅色模式）的纯状态推导，便于单测。 */
+internal data class WqDarkModeUiState(
+    val followSystem: Boolean,
+    val selectedDark: Boolean,
+    val selectedLight: Boolean,
+    val canChooseMode: Boolean,
+)
+
+internal fun wqDarkModeUiState(override: Boolean?): WqDarkModeUiState = WqDarkModeUiState(
+    followSystem = override == null,
+    selectedDark = override == true,
+    selectedLight = override == false,
+    canChooseMode = override != null,
+)
+
+/** 关闭「跟随系统」时要写入的显式模式：沿用当前系统深浅，避免界面跳变。 */
+internal fun wqDarkModeInitialOverride(systemDark: Boolean): Boolean = systemDark
 
 /** 通用设置（原版 s5b.k）。 */
 @Composable
@@ -139,11 +159,7 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val overlay = LocalWqSettingsOverlay.current
     val systemDark = isSystemInDarkTheme()
-    val darkSubtitle = when (s.darkModeOverride) {
-        null -> "跟随系统（当前${if (systemDark) "深色" else "浅色"}）"
-        true -> "始终使用深色"
-        false -> "始终使用浅色"
-    }
+    val darkUi = wqDarkModeUiState(s.darkModeOverride)
     val isSystemAccent = s.themeColorHex.isNullOrBlank()
     // 原版：输入框状态以当前强调色为 key（选择系统/预设/应用后重置为当前色）；输入本身不实时生效。
     var colorInput by remember(s.themeColorHex) { mutableStateOf(s.themeColorHex ?: "") }
@@ -155,30 +171,39 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
         item(key = "page_note") {
             SettingPageNote("生效：深色模式、强调色（预设/自定义）；演示（仅保存）：聊天背景选择与变暗")
         }
-        // 新增（原版没有）：深色模式三态（跟随系统 / 始终使用深色 / 始终使用浅色），可随时恢复跟随系统。
+        // 新增（原版没有）：深色模式三项——跟随系统用 M3 开关；深色/浅色用与「跟随系统强调色」相同的虚/实小圆圈。
+        item(key = "follow_system") {
+            SettingSwitchRow(
+                icon = WqIcons.Autorenew,
+                title = "跟随系统",
+                subtitle = "自动跟随系统当前深色/浅色",
+                checked = darkUi.followSystem,
+            ) { checked ->
+                state.update {
+                    it.copy(
+                        darkModeOverride = if (checked) null else wqDarkModeInitialOverride(systemDark),
+                    )
+                }
+            }
+        }
         item(key = "dark_mode") {
-            SettingActionRow(
+            DarkModeOptionRow(
                 icon = WqIcons.DarkMode,
                 title = "深色模式",
-                subtitle = darkSubtitle,
+                selected = darkUi.selectedDark,
+                enabled = darkUi.canChooseMode,
             ) {
-                val options = listOf("跟随系统", "始终使用深色", "始终使用浅色")
-                val selectedIdx = when (s.darkModeOverride) {
-                    null -> 0
-                    true -> 1
-                    false -> 2
-                }
-                overlay.showChoice("深色模式", options, selectedIdx) { idx ->
-                    state.update {
-                        it.copy(
-                            darkModeOverride = when (idx) {
-                                0 -> null
-                                1 -> true
-                                else -> false
-                            },
-                        )
-                    }
-                }
+                state.update { it.copy(darkModeOverride = true) }
+            }
+        }
+        item(key = "light_mode") {
+            DarkModeOptionRow(
+                icon = WqIcons.LightMode,
+                title = "浅色模式",
+                selected = darkUi.selectedLight,
+                enabled = darkUi.canChooseMode,
+            ) {
+                state.update { it.copy(darkModeOverride = false) }
             }
         }
         item(key = "accent_header") { SettingsSectionHeader("强调色") }
@@ -282,6 +307,54 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
         }
         item(key = "bottom_spacing") { Spacer(Modifier.height(20.dp)) }
     }
+}
+
+/**
+ * 深色/浅色模式选项行：行样式与「跟随系统强调色」一致，尾部是官方 RadioButton 的
+ * 空心环（未选）/实心点（已选）。跟随系统开启时整行灰显（enabled=false）且不挂
+ * selectable、带 disabled 语义，不可点击且不显示选中。
+ */
+@Composable
+private fun DarkModeOptionRow(
+    icon: ImageVector,
+    title: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val container = if (selected) cs.primaryContainer else cs.surfaceContainer
+    val content = if (selected) cs.onPrimaryContainer else cs.onSurface
+    WqOptionRow(
+        title = title,
+        modifier = if (enabled) {
+            Modifier.selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+        } else {
+            Modifier.semantics { disabled() }
+        },
+        icon = icon,
+        trailing = {
+            Box(
+                modifier = Modifier.size(width = 32.dp, height = 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                WqRadioMark(
+                    selected = selected,
+                    color = if (selected) content else if (enabled) cs.outline else cs.onSurface.copy(alpha = 0.38f),
+                )
+            }
+        },
+        containerColor = container,
+        contentColor = content,
+        subtitleColor = content,
+        titleStyle = MaterialTheme.typography.labelMedium.copy(lineHeight = 22.sp),
+        verticalPadding = 8.dp,
+        enabled = enabled,
+    )
 }
 
 /**

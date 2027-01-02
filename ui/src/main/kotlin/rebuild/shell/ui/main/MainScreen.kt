@@ -5,6 +5,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -229,7 +233,33 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
 
     AnimatedContent(
         targetState = detail,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        // 原版 1.8.7 主路由用 Wear Compose Navigation（rt8/CX）：进入二级页为
+        // 右滑半宽 + 0.8 缩放入场 + 淡入（spring 0.8/300、1/500、1/1500），
+        // 旧页 0.85 缩小 + 左滑半宽 + 淡出到 0.6（spring 1/150、0.8/200、1/1400）；
+        // 返回时按同一组参数反向播放（旧页从左滑入，当前页向右滑出）。
+        transitionSpec = {
+            if (targetState != null) {
+                (
+                    slideInHorizontally(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) { it / 2 } +
+                        scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 1f, stiffness = 500f)) +
+                        fadeIn(animationSpec = spring(dampingRatio = 1f, stiffness = 1500f))
+                    ) togetherWith (
+                    scaleOut(targetScale = 0.85f, animationSpec = spring(dampingRatio = 1f, stiffness = 150f)) +
+                        slideOutHorizontally(animationSpec = spring(dampingRatio = 0.8f, stiffness = 200f)) { -it / 2 } +
+                        fadeOut(targetAlpha = 0.6f, animationSpec = spring(dampingRatio = 1f, stiffness = 1400f))
+                    )
+            } else {
+                (
+                    slideInHorizontally(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) { -it / 2 } +
+                        scaleIn(initialScale = 0.85f, animationSpec = spring(dampingRatio = 1f, stiffness = 150f)) +
+                        fadeIn(initialAlpha = 0.6f, animationSpec = spring(dampingRatio = 1f, stiffness = 1400f))
+                    ) togetherWith (
+                    scaleOut(targetScale = 0.8f, animationSpec = spring(dampingRatio = 1f, stiffness = 500f)) +
+                        slideOutHorizontally(animationSpec = spring(dampingRatio = 0.8f, stiffness = 200f)) { it / 2 } +
+                        fadeOut(animationSpec = spring(dampingRatio = 1f, stiffness = 1500f))
+                    )
+            }
+        },
         label = "MainDetail",
     ) { d ->
         WqOneHandedEnabled(enabled = d == detail) {

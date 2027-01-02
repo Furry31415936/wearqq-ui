@@ -45,7 +45,7 @@ class DemoBackendTest {
         assertTrue(d.stickers.all { it.asset.startsWith("stickers/") && it.asset.endsWith(".gif") })
         assertEquals(listOf("s-heart", "s-ball", "s-star"), d.stickers.map { it.id })
         val c0 = d.messages["c0"].orEmpty()
-        assertEquals(4, c0.size)
+        assertEquals(6, c0.size)
         val stickerMsg = c0.last()
         assertEquals("m-c0-s0", stickerMsg.id)
         assertFalse(stickerMsg.fromMe)

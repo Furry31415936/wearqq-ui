@@ -56,6 +56,8 @@ import coil3.compose.AsyncImage
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAnimatedSticker
 import rebuild.shell.ui.main.components.WqBackEscapeChip
+import rebuild.shell.ui.main.components.WqBubbleCorners
+import rebuild.shell.ui.main.components.WqChatBubbleStyle
 import rebuild.shell.ui.main.components.WqRoundBottomPadding
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
@@ -306,6 +308,17 @@ fun ChatDetailScreen(
                         item { ChatEmptyState() }
                     }
                     messages.forEachIndexed { index, m ->
+                        val prev = messages.getOrNull(index - 1)
+                        val next = messages.getOrNull(index + 1)
+                        val samePrev = prev != null &&
+                            WqChatBubbleStyle.isBubbleMessage(m) &&
+                            WqChatBubbleStyle.isBubbleMessage(prev) &&
+                            WqChatBubbleStyle.sameSender(m, prev)
+                        val sameNext = next != null &&
+                            WqChatBubbleStyle.isBubbleMessage(m) &&
+                            WqChatBubbleStyle.isBubbleMessage(next) &&
+                            WqChatBubbleStyle.sameSender(m, next)
+                        val hideRepeated = chat.kind == ChatKind.Group && wqSettings.hideRepeatedSender
                         item(key = m.id) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().pointerInput(m.id) {
@@ -318,8 +331,19 @@ fun ChatDetailScreen(
                                     prevSender = messages.getOrNull(index - 1)?.takeIf { !it.fromMe }?.senderName,
                                     // 群聊显示头像 / 合并连续消息头 只作用于群聊；单聊不显示对方昵称与头像。
                                     showAvatar = chat.kind == ChatKind.Group && wqSettings.showGroupAvatar,
-                                    hideRepeated = chat.kind == ChatKind.Group && wqSettings.hideRepeatedSender,
+                                    hideRepeated = hideRepeated,
                                     textSizeSp = wqSettings.chatTextSizeSp,
+                                    useOriginalBubble = WqChatBubbleStyle.useOriginalBubble(
+                                        hideRepeated = hideRepeated,
+                                        samePrev = samePrev,
+                                        sameNext = sameNext,
+                                    ),
+                                    bubbleCorners = WqChatBubbleStyle.corners(
+                                        fromMe = m.fromMe,
+                                        samePrev = samePrev,
+                                        sameNext = sameNext,
+                                        hideRepeated = hideRepeated,
+                                    ),
                                 )
                             }
                         }
@@ -535,6 +559,8 @@ private fun MessageBubble(
     showAvatar: Boolean = false,
     hideRepeated: Boolean = false,
     textSizeSp: Float = 12f,
+    useOriginalBubble: Boolean = false,
+    bubbleCorners: WqBubbleCorners = WqBubbleCorners(18f, 18f, 18f, 6f),
 ) {
     val cs = MaterialTheme.colorScheme
     val repeatHidden = isGroup && !m.fromMe && hideRepeated && prevSender == m.senderName
@@ -593,10 +619,28 @@ private fun MessageBubble(
                     }
                 }
             } else {
+                val bubbleShape = if (useOriginalBubble) {
+                    RoundedCornerShape(
+                        topStart = bubbleCorners.topStart.dp,
+                        topEnd = bubbleCorners.topEnd.dp,
+                        bottomEnd = bubbleCorners.bottomEnd.dp,
+                        bottomStart = bubbleCorners.bottomStart.dp,
+                    )
+                } else {
+                    RoundedCornerShape(14.dp)
+                }
+                val bubbleContainer = if (useOriginalBubble) {
+                    if (m.fromMe) cs.primaryContainer else cs.surfaceContainer
+                } else {
+                    if (m.fromMe) cs.primaryContainer else cs.surfaceContainerHigh
+                }
                 Box(
-                    modifier = Modifier.widthIn(max = 170.dp).clip(RoundedCornerShape(14.dp))
-                        .background(if (m.fromMe) cs.primaryContainer else cs.surfaceContainerHigh)
-                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                    modifier = Modifier.widthIn(max = 170.dp).clip(bubbleShape)
+                        .background(bubbleContainer)
+                        .padding(
+                            horizontal = if (useOriginalBubble) 10.dp else 9.dp,
+                            vertical = if (useOriginalBubble) 8.dp else 6.dp,
+                        ),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (m.reply != null) {

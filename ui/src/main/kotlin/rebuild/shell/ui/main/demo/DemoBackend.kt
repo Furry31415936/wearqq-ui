@@ -397,8 +397,10 @@ object DemoBackend : WqBackend {
         messages = mapOf(
             "c0" to listOf(
                 WqChatMessage("m-c0-0", false, "林可", "新的主界面稿子已经贴到仓库了", "10:20", senderAvatar = demoAvatar("林可")),
+                WqChatMessage("m-c0-0b", false, "林可", "配色和圆角也按 Wear M3 调了一版", "10:20", senderAvatar = demoAvatar("林可")),
                 WqChatMessage("m-c0-1", false, "陈屿", "收到，我下面把接口再对一遍", "10:21", senderAvatar = demoAvatar("陈屿")),
                 WqChatMessage("m-c0-2", true, "我", "好，我这边先把四页的骨架搭起来", "10:24", senderAvatar = demoAvatar("我")),
+                WqChatMessage("m-c0-2b", true, "我", "气泡和过渡也一起对一下", "10:24", senderAvatar = demoAvatar("我")),
                 WqChatMessage("m-c0-s0", false, "林可", "", "10:25", sticker = demoStickers[0], senderAvatar = demoAvatar("林可")),
             ),
             "c1" to listOf(
