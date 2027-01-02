@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -190,6 +191,12 @@ fun WqActionRow(
     title: String,
     onClick: () -> Unit,
     trailingText: String? = null,
+    subtitle: String? = null,
+    titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    iconContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
     val cs = MaterialTheme.colorScheme
     Card(
@@ -208,15 +215,40 @@ fun WqActionRow(
             Surface(
                 modifier = Modifier.size(36.dp),
                 shape = CircleShape,
-                color = cs.primaryContainer,
-                contentColor = cs.onPrimaryContainer,
+                color = iconContainerColor,
+                contentColor = iconContentColor,
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = cs.onPrimaryContainer, modifier = Modifier.size(24.dp))
+                    Icon(icon, contentDescription = null, tint = iconContentColor, modifier = Modifier.size(24.dp))
                 }
             }
             Spacer(Modifier.width(6.dp))
-            Text(title, color = cs.onSurface, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1)
+            if (subtitle != null) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        color = cs.onSurface,
+                        style = titleStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        subtitle,
+                        color = subtitleColor,
+                        style = subtitleStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+            } else {
+                Text(
+                    title,
+                    color = cs.onSurface,
+                    style = titleStyle,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
+            }
             if (trailingText != null) {
                 Text(trailingText, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyExtraSmall)
                 Spacer(Modifier.width(2.dp))

@@ -454,4 +454,21 @@ class DemoBackendTest {
         assertTrue(DemoBackend.main.value.contacts.none { it.id == "f3" })
         assertEquals(d.chats, DemoBackend.main.value.chats)
     }
+
+    @Test
+    fun seedChatsProvideUinForChatInfoPage() {
+        val d = DemoBackend.main.value
+        assertEquals(
+            mapOf(
+                "c0" to "10001",
+                "c1" to "20011",
+                "c2" to "10002",
+                "c3" to "20012",
+                "c4" to "10003",
+                "c5" to "20006",
+            ),
+            d.chats.associate { it.id to it.uin },
+        )
+        assertTrue(d.chats.all { it.uin.isNotBlank() })
+    }
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Icon
@@ -56,6 +59,7 @@ import rebuild.shell.ui.main.components.WqRoundBottomPadding
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 import rebuild.shell.ui.main.components.LocalWqToast
+import rebuild.shell.ui.main.components.WqOneHandedEnabled
 import rebuild.shell.ui.main.composer.WqComposerDraft
 import rebuild.shell.ui.main.composer.WqComposerTokenKind
 import rebuild.shell.ui.main.composer.WqComposerTokens
@@ -64,6 +68,7 @@ import rebuild.shell.ui.main.model.WqAudioSample
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
+import rebuild.shell.ui.main.model.WqContact
 import rebuild.shell.ui.main.model.WqOutgoingPart
 import rebuild.shell.ui.main.model.WqReplyRef
 import rebuild.shell.ui.main.model.WqSticker
@@ -77,7 +82,9 @@ import rebuild.shell.ui.main.components.WqListScaffold
 
 /**
  * 聊天详情（M2-5 起，M2-7 接入语音/发消息全功能）：
- * 顶栏 + 消息/空态 在 ScalingLazyColumn 内滚动；底栏固定贴底（表情 / 按住录音 / 打开输入页面，仿原版 pf1.h）。
+ * 两页水平 Pager（复刻原版 chat/{chatId}）：第 0 页聊天页（无标题栏，消息/空态在 ScalingLazyColumn 内滚动，
+ * 安全留白用原版 r7a 默认 5.2% 屏宽 / 10% 屏高；底栏固定贴底，仿原版 pf1.h），第 1 页聊天信息页（[ChatInfoPage]）。
+ * 手指向左滑进信息页，向右滑回聊天页；信息页列表自带回顶 EdgeButton 与 Wear OS 7 单手手势。
  * 发消息、语音输入、图片/音频选择、表情（插入模式）是聊天页内的二级全屏面板，返回逐层回聊天页。
  * 语音录音/播放由 [WqVoiceRecorderController] 统一驱动（聊天底栏、发消息页、语音输入页共用）。
  */
@@ -96,10 +103,22 @@ fun ChatDetailScreen(
     audioSamples: List<WqAudioSample> = emptyList(),
     onSendContent: (List<WqOutgoingPart>, WqReplyRef?) -> Unit = { _, _ -> },
     onSendVoice: (WqVoiceMessage, WqReplyRef?) -> Unit = { _, _ -> },
+    contact: WqContact? = null,
+    initialPage: Int = 0,
+    onInfoPageChanged: (Boolean) -> Unit = {},
+    onOpenContactProfile: (String) -> Unit = {},
+    onOpenQzoneSpace: (uin: String, name: String, avatar: WqAvatar) -> Unit = { _, _, _ -> },
+    onClearChatHistory: () -> Unit = {},
+    onDeleteFriend: (String) -> Unit = {},
 ) {
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val cfg = LocalConfiguration.current
+    // 原版聊天页无标题栏：r7a.c 默认 contentPadding 顶部 = 屏高 10%（228dp 屏约 22.8dp）。
+    val listTopPadding = (cfg.screenHeightDp * 0.10f).dp
     val listState = rememberWqRoundScalingListState()
+    val infoListState = rememberWqRoundScalingListState()
+    val pagerState = rememberPagerState(initialPage = initialPage.coerceIn(0, 1), pageCount = { 2 })
     val horizontalPadding = wqScreenHorizontalPadding()
     val voiceController = remember { WqVoiceRecorderController(context) }
     DisposableEffect(Unit) {
@@ -130,6 +149,11 @@ fun ChatDetailScreen(
         }
     }
 
+    // 当前是否停留在信息页（供宿主保存/恢复页码：返回列表再进聊天始终第 0 页）。
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.collect { onInfoPageChanged(it == 1) }
+    }
+
     // 停留在聊天页时来了新消息（消息数变化）也要把它标为已读。
     LaunchedEffect(messages.size) { onMarkRead() }
 
@@ -155,7 +179,10 @@ fun ChatDetailScreen(
     LaunchedEffect(pane, pendingScroll) {
         if (pane == null && pendingScroll) {
             pendingScroll = false
-            if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size)
+            if (messages.isNotEmpty()) {
+                // 标题栏已移除：列表项 = 可选返回小胶囊 + 消息；最后一条消息的 index 随之减少 1。
+                listState.animateScrollToItem((if (wqSettings.blockBackButton) 1 else 0) + messages.size - 1)
+            }
         }
     }
 
@@ -224,43 +251,35 @@ fun ChatDetailScreen(
 
     Box(Modifier.fillMaxSize()) {
         if (pane == null) {
-            WqListScaffold(listState) { _ ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = !recordingNow,
+            ) { page ->
+                when (page) {
+                    0 -> WqListScaffold(listState) { _ ->
                 ScalingLazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    // 圆屏：居中页头放在 56dp 以下，消息侧边留 20dp，不再把左对齐页头压进左上圆弧。
+                    // 原版聊天页无标题栏：安全留白 = 左右 5.2% 屏宽、顶部 10% 屏高（r7a.c 默认）；
+                    // 底部保留固定底栏避让（底栏底距 + 56dp），保证最新消息不被底栏遮住。
                     contentPadding = PaddingValues(
                         start = horizontalPadding,
                         end = horizontalPadding,
-                        top = 56.dp,
+                        top = listTopPadding,
                         bottom = listBottomPadding,
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     autoCentering = null, // 同主界面：顶部对齐（页头/空态在上，底栏固定贴底）
                 ) {
-                    item {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            if (wqSettings.blockBackButton) {
+                    if (wqSettings.blockBackButton) {
+                        item(key = "chat_back_escape") {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
                                 WqBackEscapeChip(onBack)
-                                Spacer(Modifier.height(4.dp))
                             }
-                            Text(
-                                chat.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = cs.onSurface,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                if (chat.kind == ChatKind.Group) "群聊" else "好友",
-                                color = cs.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyExtraSmall,
-                                textAlign = TextAlign.Center,
-                            )
                         }
                     }
                     if (messages.isEmpty()) {
@@ -307,6 +326,21 @@ fun ChatDetailScreen(
                     collapse = collapse,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarLiftDp.dp),
                 )
+                    }
+                    1 -> WqOneHandedEnabled(
+                        enabled = pagerState.currentPage == 1 && !pagerState.isScrollInProgress,
+                    ) {
+                        ChatInfoPage(
+                            chat = chat,
+                            contact = contact,
+                            listState = infoListState,
+                            onOpenContactProfile = onOpenContactProfile,
+                            onOpenQzoneSpace = onOpenQzoneSpace,
+                            onClearChatHistory = onClearChatHistory,
+                            onDeleteFriend = onDeleteFriend,
+                        )
+                    }
+                }
             }
         } else {
             when (pane) {

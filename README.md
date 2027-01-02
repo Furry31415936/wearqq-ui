@@ -17,6 +17,8 @@
   <img src="docs/screenshots/me.png" width="150" alt="me" />
   <br/>
   <img src="docs/screenshots/chat-detail.png" width="150" alt="chat detail" />
+  <img src="docs/screenshots/chat-info.png" width="150" alt="chat info page (swipe left from chat)" />
+  <img src="docs/screenshots/chat-info-edge.png" width="150" alt="chat info page with the scroll-to-top EdgeButton" />
   <img src="docs/screenshots/compose-message.png" width="150" alt="compose message" />
   <img src="docs/screenshots/compose-message-bottom.png" width="150" alt="compose message with the official EdgeButton" />
   <img src="docs/screenshots/compose-reply.png" width="150" alt="reply card in the compose page" />
@@ -65,10 +67,11 @@
 - **主界面四页**：聊天 / 好友群聊 / QQ 空间 / 我的（`HorizontalPager` + 顶部页头随列表滚动缩放；按钮胶囊/未读角标/分页圆点——页点按原版由官方 `AnimatedIndicator` 在空闲约 2 秒后自动淡出、翻页时淡入，`pageIndicatorAnimationSpec = spring(1f, 400f)`）。
 - **导航**：系统返回逐级回退（设置子页页栈、详情路由与嵌套返回链、好友筛选、草稿均可保存，界面重建后保持）；默认不显示左上返回按钮，仅当设置打开「屏蔽返回键」时出现小胶囊「返回」作为退路。
 - **列表滚动指示**：所有列表页统一使用官方 Wear M3 `ScreenScaffold` 默认的 `ScrollIndicator`（右侧贴合圆边的弧形轨道 + 滑块；滚动时显示当前列表位置与可见比例，停止滚动后由官方 `AnimatedIndicator` 自动淡出；颜色随浅色 / 深色 / 动态色主题；不可触摸）。覆盖登录前 7 页、发消息 / 语音输入 / 图片选择页（带底部 `EdgeButton`）与插入语音文件页，以及主界面四页、聊天详情、会话长按动作页、通知中心、动态消息、用户空间、添加好友子页、设置各页与选项页、表情页；动态详情、发动态、声明正文等 `verticalScroll` 页面使用官方 `ScrollIndicator(ScrollState)`。自绘 `WqScrollThumb` 已移除。
-- **列表回顶**：除主界面 Pager 四页外，所有 `ScalingLazyColumn` 列表页默认在滚到列表末尾时显示官方 `EdgeButton`（向上箭头，`回到顶部`），点击立即 `scrollToItem(0, 0)` 回顶。底部 EdgeButton 已被主操作占用的页面（登录前、账号管理、联系人多选、发消息/语音/选图发送）保留主操作；聊天详情底部被固定输入栏占用，不显示回顶；文本/表单 `verticalScroll` 页（声明正文、动态详情、发动态）无官方 EdgeButton 槽，不在列表范围。主界面四页同样显示回顶 EdgeButton；它展开时会遮住底部页点——与原版一致（原版同样被遮挡），不做隐藏处理；页点本身按原版空闲约 2 秒后自动淡出，翻页时淡入（见上）。
+- **列表回顶**：除主界面 Pager 四页外，所有 `ScalingLazyColumn` 列表页默认在滚到列表末尾时显示官方 `EdgeButton`（向上箭头，`回到顶部`），点击立即 `scrollToItem(0, 0)` 回顶。底部 EdgeButton 已被主操作占用的页面（登录前、账号管理、联系人多选、发消息/语音/选图发送）保留主操作；聊天详情第 0 页底部被固定输入栏占用，不显示回顶（第 1 页聊天信息页使用默认回顶 EdgeButton）；文本/表单 `verticalScroll` 页（声明正文、动态详情、发动态）无官方 EdgeButton 槽，不在列表范围。主界面四页同样显示回顶 EdgeButton；它展开时会遮住底部页点——与原版一致（原版同样被遮挡），不做隐藏处理；页点本身按原版空闲约 2 秒后自动淡出，翻页时淡入（见上）。
 - **Wear OS 7 单手手势**：`ScalingLazyColumn` 列表接入官方 `onehandedgesture`（Primary + Scrollable，`OneHandedGestureDefaults.scrollDown`，50% 视口/到头回卷）；列表滚动指示器换成官方 `OneHandedGestureScrollIndicator`。主要点击型 `EdgeButton`（登录下一步/刷新、账号添加、联系人多选操作、发消息/语音/选图发送）接入 Primary + Clickable 与官方 `OneHandedGestureClickIndicator`；外层列表 Scrollable 与按钮 Clickable 按官方优先级先滚动到按钮可见再点击。Dismiss（WristTurn）不接管，沿用系统返回/现有 BackHandler。不支持该手势的设备由官方库自动 no-op。Pager 邻页、AnimatedContent 退出页、被全屏 overlay 盖住的背景页通过 `LocalOneHandedGestureEnabled` 禁用，避免重复注册。
 - **会话列表**：置顶、免打扰、全部已读、长按全屏动作页（置顶 / 免打扰 / 标为已读 / 取消）；通知胶囊入口；未读角标与「全部已读」。
 - **聊天页**：
+  - **聊天信息页（左滑）**：复刻原版 `chat/{chatId}` 的两页水平 Pager——聊天页第 0 页，手指向左滑进入聊天信息页（第 1 页），向右滑回聊天页；表情/输入/语音/媒体/音频/插入表情仍为整屏二级页。聊天页去掉顶部标题栏，列表安全留白对齐原版 `r7a` 默认：左右 5.2% 屏宽、顶部 10% 屏高（底部保留固定底栏避让）；仅「屏蔽返回键」开启时保留顶部小胶囊「返回」。信息页无标题栏：60dp 头像 + 名称 + 「QQ号/群号 uin」（空值显示「暂未获取」），下方为圆角卡片行（36dp 圆形图标底 + 24dp 图标 + 标题 + 单行裁剪副标题 + chevron）；好友 8 行：查找聊天记录 / 总结历史 / 个人资料 / TA 的空间 / 语音通话 / 视频通话 / 删除好友 / 清空聊天记录；群聊 7 行：查找聊天记录 / AI总结 / 群成员列表 / 群公告 / 精华消息 / 群设置 / 清空聊天记录（顺序、文案与图标对齐原版 `us1.d`）。信息页列表默认带回顶 `EdgeButton` 与 Wear OS 7 单手滚动手势（Pager 当前页门控）。个人资料打开联系人详情、TA 的空间打开对方 QQ 空间，返回后仍回到信息页；语音/视频通话、删除好友、清空聊天记录弹确认框（文案对齐原版），确认后吐司/删除/清空（清空后聊天页显示空态）；查找聊天记录、AI总结/总结历史、群成员列表、群公告、精华消息、群设置以吐司占位（演示边界）。
   - 左右消息气泡（自己 / 对方）与长列表滚动；新消息到达时，自己发送或当前停在最新消息处才自动滚到底部，回看历史时不强制跳转。
   - 空态：`暂无消息` + `发条消息，和大家打个招呼吧` + 小奖杯（Pixel Watch 通知栏「You're all caught up」的奖杯梗，官方 Material Icons `EmojiEvents`）。
   - **底栏**：表情 / 按住录音 / 打开输入页 三枚胶囊（49.3×40dp、24dp 图标、间距 4dp、水平 36dp、距底 16dp）。配色对齐原版：表情 `secondaryContainer` / `onSecondaryContainer`、打开输入页 `primaryContainer` / `onPrimaryContainer`、按住录音 `primary` / `onPrimary`；录音中变 `errorContainer` / `onErrorContainer` 并展开成整行波形胶囊。

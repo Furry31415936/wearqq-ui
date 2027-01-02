@@ -353,12 +353,12 @@ object DemoBackend : WqBackend {
             WqAccount("20013", "苏木", "读书、播客与晚风。", WqAvatar("苏", 3, "avatars/su.png")),
         ),
         chats = listOf(
-            WqChatSummary("c0", "WearQQ Nova 开发者群", "林可：新的主界面稿子已经贴到仓库了", "10:24", 3, true, false, ChatKind.Group, WqAvatar("开", 0, "avatars/group_dev.png")),
-            WqChatSummary("c1", "林可", "周末一起去看展吗？", "09:12", 0, false, false, ChatKind.Friend, WqAvatar("林", 1, "avatars/lin.png")),
-            WqChatSummary("c2", "产品讨论组", "周报记得在周五前提交~", "昨天", 12, false, true, ChatKind.Group, WqAvatar("产", 2, "avatars/group_product.png")),
-            WqChatSummary("c3", "陈屿", "[图片] 新一期的封面做好了", "周三", 0, false, false, ChatKind.Friend, WqAvatar("陈", 3, "avatars/chen.png")),
-            WqChatSummary("c4", "摄影同好会", "今晚八点线上分享会，别迟到", "周二", 0, false, true, ChatKind.Group, WqAvatar("摄", 1, "avatars/group_photo.png")),
-            WqChatSummary("c5", "妈妈", "天冷了记得加衣服", "周一", 0, false, false, ChatKind.Friend, WqAvatar("妈", 2, "avatars/mom.png")),
+            WqChatSummary("c0", "WearQQ Nova 开发者群", "林可：新的主界面稿子已经贴到仓库了", "10:24", 3, true, false, ChatKind.Group, WqAvatar("开", 0, "avatars/group_dev.png"), uin = "10001"),
+            WqChatSummary("c1", "林可", "周末一起去看展吗？", "09:12", 0, false, false, ChatKind.Friend, WqAvatar("林", 1, "avatars/lin.png"), uin = "20011"),
+            WqChatSummary("c2", "产品讨论组", "周报记得在周五前提交~", "昨天", 12, false, true, ChatKind.Group, WqAvatar("产", 2, "avatars/group_product.png"), uin = "10002"),
+            WqChatSummary("c3", "陈屿", "[图片] 新一期的封面做好了", "周三", 0, false, false, ChatKind.Friend, WqAvatar("陈", 3, "avatars/chen.png"), uin = "20012"),
+            WqChatSummary("c4", "摄影同好会", "今晚八点线上分享会，别迟到", "周二", 0, false, true, ChatKind.Group, WqAvatar("摄", 1, "avatars/group_photo.png"), uin = "10003"),
+            WqChatSummary("c5", "妈妈", "天冷了记得加衣服", "周一", 0, false, false, ChatKind.Friend, WqAvatar("妈", 2, "avatars/mom.png"), uin = "20006"),
         ),
         contacts = listOf(
             WqContact("g0", "WearQQ Nova 开发者群", "128 人", ContactKind.Group, memberCount = 128, avatar = WqAvatar("开", 0, "avatars/group_dev.png"), chatId = "c0"),

@@ -55,4 +55,12 @@ class MainDetailTokenTest {
         assertTrue(restored is MainDetail.Chat)
         assertEquals(contact, (restored as MainDetail.Chat).returnTo)
     }
+
+    @Test
+    fun contactRoundTripsWithReturnToAndLegacyTokenStillDecodes() {
+        roundTrip(MainDetail.Contact("f0", returnTo = MainDetail.Chat("c1", returnTo = MainDetail.Contact("f2"))))
+        val legacy = "contact|f0".decodeDetailToken()
+        assertEquals(MainDetail.Contact("f0"), legacy)
+        assertNull((legacy as MainDetail.Contact).returnTo)
+    }
 }

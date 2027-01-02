@@ -63,7 +63,7 @@ enum class MainTab(val label: String, val icon: ImageVector) {
 /** 主界面的一层详情页路由。 */
 sealed interface MainDetail {
     data class Chat(val chatId: String, val returnTo: MainDetail? = null) : MainDetail
-    data class Contact(val id: String) : MainDetail
+    data class Contact(val id: String, val returnTo: MainDetail? = null) : MainDetail
     data class QzonePost(val postId: String, val returnTo: MainDetail? = null) : MainDetail
     data object QzonePublish : MainDetail
     data class QzoneUserSpace(
@@ -84,6 +84,7 @@ sealed interface MainDetail {
 /** 逐级返回目标（Qzone 嵌套：动态消息→对方空间→动态 等；其余详情返回 null=回到 Pager）。 */
 private fun MainDetail.backTarget(): MainDetail? = when (this) {
     is MainDetail.Chat -> returnTo
+    is MainDetail.Contact -> returnTo
     is MainDetail.QzonePost -> returnTo
     is MainDetail.QzoneUserSpace -> returnTo
     else -> null
@@ -98,7 +99,7 @@ internal fun MainDetail?.encodeToken(): String {
     val d = this ?: return ""
     return when (d) {
         is MainDetail.Chat -> "chat|${enc(d.chatId)}|${d.returnTo.encodeToken()}"
-        is MainDetail.Contact -> "contact|${enc(d.id)}"
+        is MainDetail.Contact -> "contact|${enc(d.id)}|${d.returnTo.encodeToken()}"
         is MainDetail.QzonePost -> "qpost|${enc(d.postId)}|${d.returnTo.encodeToken()}"
         MainDetail.QzonePublish -> "qpublish"
         is MainDetail.QzoneUserSpace -> "qspace|${enc(d.uin)}|${enc(d.name)}|" +
@@ -120,7 +121,7 @@ internal fun String.decodeDetailToken(): MainDetail? {
     return when (p[0]) {
         // returnTo 链嵌在最后一段：把它之后的所有段重新拼回再递归解码（嵌套 token 自身也含 '|'）。
         "chat" -> MainDetail.Chat(dec(p[1]), p.drop(2).joinToString("|").decodeDetailToken())
-        "contact" -> MainDetail.Contact(dec(p[1]))
+        "contact" -> MainDetail.Contact(dec(p[1]), returnTo = p.drop(2).joinToString("|").decodeDetailToken())
         "qpost" -> MainDetail.QzonePost(dec(p[1]), p.drop(2).joinToString("|").decodeDetailToken())
         "qpublish" -> MainDetail.QzonePublish
         "qspace" -> MainDetail.QzoneUserSpace(
@@ -199,13 +200,18 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
     }
     // 发布动态草稿（返回 QQ空间后仍在；发表成功清空）。
     var qzoneDraft by rememberSaveable { mutableStateOf("") }
+    // 打开过信息页的会话（从信息页进个人资料/空间再返回时恢复信息页；重进聊天从列表/联系人入口清掉）。
+    var chatInfoOpen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // 跨详情保留：当前 tab（pagerState）+ 好友群聊筛选。
     val pagerState = rememberPagerState(pageCount = { MainTab.entries.size })
     var contactFilter by rememberSaveable { mutableStateOf(ContactFilter.All) }
     val wqSettings = LocalWqSettings.current.settings
     val toast = LocalWqToast.current
     val context = LocalContext.current
-    BackHandler(enabled = detail != null && !wqSettings.blockBackButton) { go(detail?.backTarget()) }
+    BackHandler(enabled = detail != null && !wqSettings.blockBackButton) {
+        (detail as? MainDetail.Chat)?.let { chatInfoOpen = chatInfoOpen - it.chatId }
+        go(detail?.backTarget())
+    }
     // 「通用设置 → 返回时先回消息」：在其它顶层页（无详情）按系统返回时先切回聊天页。
     val scope = rememberCoroutineScope()
     BackHandler(
@@ -233,7 +239,10 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 pagerState = pagerState,
                 contactFilter = contactFilter,
                 onContactFilterChange = { contactFilter = it },
-                onOpen = { go(it) },
+                onOpen = { target ->
+                    if (target is MainDetail.Chat) chatInfoOpen = chatInfoOpen - target.chatId
+                    go(target)
+                },
                 onPin = { backend.toggleChatPinned(it) },
                 onMute = { backend.toggleChatMuted(it) },
                 onMarkRead = { backend.markChatRead(it) },
@@ -251,11 +260,15 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 if (chat == null) {
                     MissingDetail("会话不存在了", onBack = { go(d.backTarget()) })
                 } else {
+                    val contact = data.contacts.firstOrNull { it.chatId == chat.id }
                     ChatDetailScreen(
                         chat = chat,
                         messages = data.messages[chat.id].orEmpty(),
                         onSend = { backend.sendChatMessage(chat.id, it) },
-                        onBack = { go(d.backTarget()) },
+                        onBack = {
+                            chatInfoOpen = chatInfoOpen - chat.id
+                            go(d.backTarget())
+                        },
                         stickers = data.stickers,
                         onSendSticker = { sticker ->
                             backend.sendChatSticker(chat.id, sticker)
@@ -284,6 +297,30 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                             }
                         },
                         onSendVoice = { voice, reply -> backend.sendChatVoice(chat.id, voice, reply) },
+                        contact = contact,
+                        initialPage = if (chat.id in chatInfoOpen) 1 else 0,
+                        onInfoPageChanged = { open ->
+                            chatInfoOpen = if (open) {
+                                (chatInfoOpen + chat.id).distinct()
+                            } else {
+                                chatInfoOpen - chat.id
+                            }
+                        },
+                        onOpenContactProfile = { id -> go(MainDetail.Contact(id, returnTo = d)) },
+                        onOpenQzoneSpace = { uin, name, avatar ->
+                            go(MainDetail.QzoneUserSpace(uin, name, avatar, returnTo = d))
+                        },
+                        onClearChatHistory = {
+                            backend.clearChatLocalData(setOf(chat.id))
+                            toast.show("已清空聊天记录")
+                        },
+                        onDeleteFriend = { id ->
+                            backend.removeContacts(setOf(id))
+                            toast.show("已删除好友")
+                            chatInfoOpen = chatInfoOpen - chat.id
+                            val target = d.backTarget()
+                            go(if (target is MainDetail.Contact && target.id == id) target.backTarget() else target)
+                        },
                     )
                 }
             }
@@ -295,8 +332,11 @@ fun MainScreen(backend: WqBackend, onLogout: () -> Unit = {}) {
                 } else {
                     ContactDetailScreen(
                         contact = contact,
-                        onBack = { go(null) },
-                        onMessage = { chatId -> go(MainDetail.Chat(chatId, returnTo = d)) },
+                        onBack = { go(d.backTarget()) },
+                        onMessage = { chatId ->
+                            chatInfoOpen = chatInfoOpen - chatId
+                            go(MainDetail.Chat(chatId, returnTo = d))
+                        },
                     )
                 }
             }

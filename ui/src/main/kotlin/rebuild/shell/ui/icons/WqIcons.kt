@@ -396,6 +396,18 @@ object WqIcons {
     /** 官方图标别名（KeyboardArrowUp）。 */
     val KeyboardArrowUp: ImageVector get() = Icons.Outlined.KeyboardArrowUp
 
+    /** 官方图标别名（Campaign）。 */
+    val Campaign: ImageVector get() = Icons.Outlined.Campaign
+
+    /** 官方图标别名（Videocam）。 */
+    val Videocam: ImageVector get() = Icons.Outlined.Videocam
+
+    /** 官方图标别名（PersonRemove）。 */
+    val PersonRemove: ImageVector get() = Icons.Outlined.PersonRemove
+
+    /** 官方图标别名（Star）。 */
+    val Star: ImageVector get() = Icons.Outlined.Star
+
     /** Simple Icons github（24 视框；CC0-1.0；GitHub 标志为 GitHub, Inc. 商标） */
     val GitHub: ImageVector by lazy {
         symbol24(

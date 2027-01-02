@@ -30,6 +30,8 @@ data class WqChatSummary(
     val muted: Boolean = false,
     val kind: ChatKind = ChatKind.Friend,
     val avatar: WqAvatar,
+    /** 好友 = QQ号，群聊 = 群号（聊天信息页头部显示；空值显示「暂未获取」）。 */
+    val uin: String = "",
 )
 
 enum class ContactKind { Friend, Group }
