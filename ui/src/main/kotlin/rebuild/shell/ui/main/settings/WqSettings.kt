@@ -68,8 +68,8 @@ data class WqSettings(
     val screenMode: Int = 0, // 0=自动 1=圆屏 2=方屏
     val chatBottomBarLiftDp: Int? = null,
     val chatTextSizeSp: Float = 12f,
-    /** 信息页行副标题换行显示（false = 原版单行滚动 marquee）。 */
-    val infoSubtitleWrap: Boolean = false,
+    /** 全局副标题滚动（true = 所有行副标题单行横向滚动；false = 换行显示）。 */
+    val subtitleScroll: Boolean = true,
     val imageMaxHeightRatio: Float = 0.6f,
     val qzoneMiniAppCard: Boolean = true,
     val profileFallbacksEnabled: Boolean = true,
@@ -204,7 +204,8 @@ class WqSettingsState internal constructor(
         val lift = s.chatBottomBarLiftDp
         if (lift == null) e.remove("setting_chat_bottom_bar_lift_dp") else e.putInt("setting_chat_bottom_bar_lift_dp", lift)
         e.putFloat("setting_chat_text_size_sp", s.chatTextSizeSp)
-        e.putBoolean("wq_info_subtitle_wrap", s.infoSubtitleWrap)
+        e.putBoolean("wq_subtitle_scroll", s.subtitleScroll)
+        e.remove("wq_info_subtitle_wrap")
         e.putFloat("setting_image_height_ratio", s.imageMaxHeightRatio)
         e.putBoolean("setting_qzone_mini_app_card", s.qzoneMiniAppCard)
         e.putBoolean("setting_profile_fallbacks", s.profileFallbacksEnabled)
@@ -293,7 +294,10 @@ private fun loadWqSettings(p: SharedPreferences): WqSettings {
         screenMode = p.getInt("setting_screen_mode", d.screenMode),
         chatBottomBarLiftDp = if (p.contains("setting_chat_bottom_bar_lift_dp")) p.getInt("setting_chat_bottom_bar_lift_dp", 0) else null,
         chatTextSizeSp = p.getFloat("setting_chat_text_size_sp", d.chatTextSizeSp),
-        infoSubtitleWrap = p.getBoolean("wq_info_subtitle_wrap", d.infoSubtitleWrap),
+        subtitleScroll = p.getBoolean(
+            "wq_subtitle_scroll",
+            if (p.contains("wq_info_subtitle_wrap")) !p.getBoolean("wq_info_subtitle_wrap", false) else d.subtitleScroll,
+        ),
         imageMaxHeightRatio = p.getFloat("setting_image_height_ratio", d.imageMaxHeightRatio),
         qzoneMiniAppCard = p.getBoolean("setting_qzone_mini_app_card", d.qzoneMiniAppCard),
         profileFallbacksEnabled = p.getBoolean("setting_profile_fallbacks", d.profileFallbacksEnabled),

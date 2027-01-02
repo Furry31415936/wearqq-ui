@@ -103,7 +103,7 @@ val ABOUT_CHANGELOG: List<AboutChangelog> = listOf(
     AboutChangelog(
         version = "当前版本（开发中）",
         items = listOf(
-            "聊天信息页副标题改为原版滚动显示；「显示与缩放」新增副标题换行开关",
+            "所有行副标题默认改为单行横向滚动；「显示与缩放」新增全局「副标题滚动」开关（关闭可换行显示）",
             "聊天页支持左滑进入聊天信息页（好友 8 行 / 群聊 7 行，含回顶 EdgeButton 与 Wear OS 7 单手手势）",
             "聊天页去掉顶部标题栏，列表安全留白对齐原版（5.2% 屏宽 / 10% 屏高）",
             "软件更名为 WearQQ Nova（仓库名仍为 wearqq-ui）",

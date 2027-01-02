@@ -89,12 +89,11 @@ fun WqOptionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!subtitle.isNullOrEmpty()) {
-                    Text(
+                    WqSubtitleText(
                         subtitle,
                         color = subtitleColor,
                         style = subtitleStyle,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
+                        wrapMaxLines = 3,
                     )
                 }
             }

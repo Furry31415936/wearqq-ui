@@ -98,9 +98,4 @@ class ChatInfoModelsTest {
         }
     }
 
-    @Test
-    fun subtitleModeDefaultsToOriginalScrollAndWrapsWhenEnabled() {
-        assertEquals(ChatInfoSubtitleMode.Scroll, chatInfoSubtitleMode(false))
-        assertEquals(ChatInfoSubtitleMode.Wrap, chatInfoSubtitleMode(true))
-    }
 }

@@ -224,7 +224,7 @@ fun DisplaySettingsPage(onBack: () -> Unit) {
     val s = state.settings
     SettingsScaffold("显示与缩放", onBack) {
         item(key = "page_note") {
-            SettingPageNote("生效：UI 大小缩放、聊天底栏上移、聊天文字大小、信息页副标题换行；其余为演示（仅保存）")
+            SettingPageNote("生效：UI 大小缩放、聊天底栏上移、聊天文字大小、副标题滚动；其余为演示（仅保存）")
         }
         item(key = "screen_mode") {
             SettingActionRow(
@@ -274,13 +274,13 @@ fun DisplaySettingsPage(onBack: () -> Unit) {
                 state.update { it.copy(chatTextSizeSp = v.roundToInt().toFloat()) }
             }
         }
-        item(key = "info_subtitle_wrap") {
+        item(key = "subtitle_scroll") {
             SettingSwitchRow(
                 WqIcons.Subtitles,
-                "副标题换行",
-                "关闭为原版滚动；开启后换行（最多 2 行）",
-                s.infoSubtitleWrap,
-            ) { v -> state.update { it.copy(infoSubtitleWrap = v) } }
+                "副标题滚动",
+                "开启后所有副标题单行滚动；关闭后换行显示",
+                s.subtitleScroll,
+            ) { v -> state.update { it.copy(subtitleScroll = v) } }
         }
         item(key = "image_height") {
             val ratio = s.imageMaxHeightRatio

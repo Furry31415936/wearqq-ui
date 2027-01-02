@@ -48,6 +48,7 @@ import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqControlledTextField
 import rebuild.shell.ui.main.components.WqEdgeScaffold
 import rebuild.shell.ui.main.components.WqOptionRow
+import rebuild.shell.ui.main.components.WqSubtitleText
 import rebuild.shell.ui.main.components.WqListScaffold
 import rebuild.shell.ui.main.components.WqScrollToTopEdgeButton
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
@@ -224,7 +225,7 @@ fun SettingSwitchRow(
             null
         },
         secondaryLabel = if (!subtitle.isNullOrEmpty()) {
-            { Text(subtitle, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            { WqSubtitleText(subtitle, wrapMaxLines = 3) }
         } else {
             null
         },

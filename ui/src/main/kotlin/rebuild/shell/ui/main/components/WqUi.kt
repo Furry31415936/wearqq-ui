@@ -1,8 +1,5 @@
 package rebuild.shell.ui.main.components
 
-import androidx.compose.foundation.MarqueeAnimationMode
-import androidx.compose.foundation.MarqueeSpacing
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +27,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
@@ -47,7 +43,6 @@ import coil3.compose.AsyncImage
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.model.WqAvatar
 import rebuild.shell.ui.main.settings.LocalWqSettings
-import kotlin.math.roundToInt
 
 /**
  * 主界面通用组件：视觉组件均改用 Wear Material 3 / Material 3 官方组件，
@@ -185,12 +180,6 @@ fun WqEmptyState(text: String, icon: ImageVector = WqIcons.Info, subtitle: Strin
     }
 }
 
-/** 原版信息页副标题 marquee 的 spacing：内容宽度 × 0.33333334（原版 `tr0.a(63)` / `zq6`）。 */
-private val WqMarqueeSpacing: MarqueeSpacing = object : MarqueeSpacing {
-    override fun Density.calculateSpacing(contentWidth: Int, containerWidth: Int): Int =
-        (contentWidth * 0.33333334f).roundToInt()
-}
-
 /**
  * 我的页 / 列表用的操作行：icon + 标题 + 可选右侧文字 + chevron。
  * 表面用官方可点击 `Card`；图标底用官方 `Surface`（36dp 圆、primaryContainer/onPrimaryContainer，
@@ -203,10 +192,6 @@ fun WqActionRow(
     onClick: () -> Unit,
     trailingText: String? = null,
     subtitle: String? = null,
-    /** 原版副标题样式：单行横向滚动（`basicMarquee`，参数对齐原版 `tr0.a(63)`）。 */
-    subtitleMarquee: Boolean = false,
-    /** 可选换行样式：最多 2 行自动换行 + 省略号；与 [subtitleMarquee] 同时为 true 时以滚动为准。 */
-    subtitleWrap: Boolean = false,
     titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -247,41 +232,12 @@ fun WqActionRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (subtitleMarquee) {
-                        Text(
-                            subtitle,
-                            modifier = Modifier.basicMarquee(
-                                iterations = 3,
-                                animationMode = MarqueeAnimationMode.Immediately,
-                                repeatDelayMillis = 1200,
-                                initialDelayMillis = 1200,
-                                spacing = WqMarqueeSpacing,
-                                velocity = 30.dp,
-                            ),
-                            color = subtitleColor,
-                            style = subtitleStyle,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Clip,
-                        )
-                    } else if (subtitleWrap) {
-                        Text(
-                            subtitle,
-                            color = subtitleColor,
-                            style = subtitleStyle,
-                            maxLines = 2,
-                            softWrap = true,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else {
-                        Text(
-                            subtitle,
-                            color = subtitleColor,
-                            style = subtitleStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                        )
-                    }
+                    WqSubtitleText(
+                        subtitle,
+                        color = subtitleColor,
+                        style = subtitleStyle,
+                        wrapMaxLines = 2,
+                    )
                 }
             } else {
                 Text(
