@@ -32,6 +32,13 @@ data class ChatInfoRow(
 fun chatInfoNumberText(kind: ChatKind, uin: String): String =
     (if (kind == ChatKind.Group) "群号" else "QQ号") + " " + uin.ifBlank { "暂未获取" }
 
+/** 信息页行副标题的显示方式：原版单行滚动（Scroll）或可选的换行样式（Wrap）。 */
+enum class ChatInfoSubtitleMode { Scroll, Wrap }
+
+/** 显示设置「信息页副标题换行」开关 → 副标题显示方式；默认（关闭）走原版滚动。 */
+fun chatInfoSubtitleMode(wrapEnabled: Boolean): ChatInfoSubtitleMode =
+    if (wrapEnabled) ChatInfoSubtitleMode.Wrap else ChatInfoSubtitleMode.Scroll
+
 /** 原版 us1.d 的行顺序与文案：好友 8 行、群聊 7 行。 */
 fun chatInfoRows(kind: ChatKind): List<ChatInfoRow> = when (kind) {
     ChatKind.Friend -> listOf(

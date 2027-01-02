@@ -97,4 +97,10 @@ class ChatInfoModelsTest {
             assertTrue(rows.all { it.title.isNotBlank() && it.subtitle.isNotBlank() })
         }
     }
+
+    @Test
+    fun subtitleModeDefaultsToOriginalScrollAndWrapsWhenEnabled() {
+        assertEquals(ChatInfoSubtitleMode.Scroll, chatInfoSubtitleMode(false))
+        assertEquals(ChatInfoSubtitleMode.Wrap, chatInfoSubtitleMode(true))
+    }
 }

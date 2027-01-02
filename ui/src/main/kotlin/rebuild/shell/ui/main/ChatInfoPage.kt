@@ -30,6 +30,7 @@ import rebuild.shell.ui.main.components.WqEdgeScaffold
 import rebuild.shell.ui.main.model.ChatKind
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.model.WqContact
+import rebuild.shell.ui.main.settings.LocalWqSettings
 import rebuild.shell.ui.main.model.WqAvatar as WqAvatarModel
 
 /** 信息页的二次确认弹窗（标题 / 正文对齐原版 us1.d + rkd.a）。 */
@@ -73,6 +74,8 @@ fun ChatInfoPage(
     onDeleteFriend: (String) -> Unit,
 ) {
     val toast = LocalWqToast.current
+    val wqSettings = LocalWqSettings.current.settings
+    val subtitleMode = chatInfoSubtitleMode(wqSettings.infoSubtitleWrap)
     var dialog by remember { mutableStateOf<ChatInfoDialog?>(null) }
     val rows = remember(chat.kind) { chatInfoRows(chat.kind) }
     val cs = MaterialTheme.colorScheme
@@ -110,6 +113,8 @@ fun ChatInfoPage(
                 icon = chatInfoActionIcon(row.action),
                 title = row.title,
                 subtitle = row.subtitle,
+                subtitleMarquee = subtitleMode == ChatInfoSubtitleMode.Scroll,
+                subtitleWrap = subtitleMode == ChatInfoSubtitleMode.Wrap,
                 titleStyle = MaterialTheme.typography.titleMedium,
                 subtitleStyle = MaterialTheme.typography.bodySmall,
                 onClick = {
