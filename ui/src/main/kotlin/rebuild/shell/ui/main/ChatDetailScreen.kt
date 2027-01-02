@@ -33,7 +33,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -118,8 +117,10 @@ fun ChatDetailScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
-    // 聊天页无标题栏：顶部安全区按圆屏上弧计算且不随列表滚动（228dp 屏约 56dp），
-    // 保证左对齐的发送者名称/气泡不会进入上弧被裁掉。
+    // 聊天页无标题栏：顶部安全区按圆屏上弧计算（228dp 屏约 56dp），作为列表的
+    // contentPadding 顶部留白，保证停在顶部时左对齐的发送者名称/气泡不会进入上弧；
+    // 列表本身占满全屏，回看历史时消息可继续向上滚动到屏幕顶缘并像原版一样自然渐隐
+    // （旧实现把列表裁在 56dp 以下，会在聊天页上方形成一块截断消息的白色渐隐带）。
     val chatTopInset = wqChatTopSafeInset()
     val listState = rememberWqRoundScalingListState()
     val infoListState = rememberWqRoundScalingListState()
@@ -276,19 +277,16 @@ fun ChatDetailScreen(
                             !pagerState.isScrollInProgress && !recordingNow,
                     ) {
                     Box(Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(top = chatTopInset).clipToBounds(),
-                    ) {
                     WqListScaffold(listState) { _ ->
                 ScalingLazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    // 左右 5.2% 屏宽（原版 r7a 默认）；顶部圆屏安全区由外层不可滚动内边距提供；
+                    // 左右 5.2% 屏宽（原版 r7a 默认）；顶部圆屏安全区作为列表的初始顶部留白；
                     // 底部保留固定底栏避让（底栏底距 + 56dp），保证最新消息不被底栏遮住。
                     contentPadding = PaddingValues(
                         start = horizontalPadding,
                         end = horizontalPadding,
-                        top = 0.dp,
+                        top = chatTopInset,
                         bottom = listBottomPadding,
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -349,7 +347,6 @@ fun ChatDetailScreen(
                         }
                     }
                 }
-                    }
                     }
 
                 // 底栏（M2-5）：固定贴底，不随消息列表滚动；按住麦克风会展开并显示实时音量波形。

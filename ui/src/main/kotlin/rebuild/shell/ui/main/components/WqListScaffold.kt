@@ -125,7 +125,7 @@ fun wqRoundTopSafeInsetDp(
     return maxOf(baseline, dy)
 }
 
-/** 聊天页列表顶部不可滚动的圆屏安全内边距（消息起始位置 + 4dp 发送者名内边距）。 */
+/** 聊天页列表顶部的圆屏安全内边距（消息起始位置 + 4dp 发送者名内边距），作为列表 contentPadding 的初始顶部留白。 */
 @Composable
 fun wqChatTopSafeInset(): Dp {
     val cfg = LocalConfiguration.current
