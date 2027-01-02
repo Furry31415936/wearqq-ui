@@ -36,6 +36,12 @@ fun setWqDarkModeOverride(value: Boolean?) {
     wqDarkModeOverrideState = value
 }
 
+/** 在基础色板上叠加「应用自定义颜色」（ARGB）；未设置时原样返回。 */
+internal fun applyWqAccentOverride(base: WearColorScheme): WearColorScheme {
+    val override = wqThemeColorOverrideState
+    return override?.let { deriveWqScheme(base, Color(it)) } ?: base
+}
+
 /**
  * 从自定义 seed 推导近似 Material You 色板：只重着色 primary/secondary 族，
  * surface/tertiary/error 等沿用当前基础色板（不走 material-color-utilities）。
@@ -133,7 +139,7 @@ fun WearQQTheme(content: @Composable () -> Unit) {
         else -> WqWearLightColors
     }
     val override = wqThemeColorOverrideState
-    val scheme = override?.let { deriveWqScheme(baseScheme, Color(it)) } ?: baseScheme
+    val scheme = applyWqAccentOverride(baseScheme)
     Log.i(
         "WearShell",
         "THEME dynamic=${dynamic != null} dark=$dark systemDark=$systemDark darkOverride=$darkOverride custom=${override != null}",
@@ -149,13 +155,22 @@ fun WearQQTheme(content: @Composable () -> Unit) {
 
 /**
  * 登录前引导流程（原版 LoginPage 深色界面）的 Material You 主题：
- * 同一套 seed 生成的 dark ColorScheme（M3 新版的 dark 配色）。
+ * 与主界面同一优先级——系统表盘动态取色（Monet）优先；不可用时回退深色静态色板，
+ * 并同样叠加「应用自定义颜色」，让欢迎/引导页跟随莫奈取色与自定义主题。
  */
 @Composable
 fun WearQQLoginTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val dynamic = dynamicColorScheme(context)
+    val baseScheme = dynamic ?: WqWearDarkColors
+    val scheme = applyWqAccentOverride(baseScheme)
+    Log.i(
+        "WearShell",
+        "THEME login dynamic=${dynamic != null} custom=${wqThemeColorOverrideState != null}",
+    )
     val typography = rememberWqTypography()
     WearMaterialTheme(
-        colorScheme = WqWearDarkColors,
+        colorScheme = scheme,
         typography = typography,
         motionScheme = WearMotionScheme.expressive(),
         content = content,

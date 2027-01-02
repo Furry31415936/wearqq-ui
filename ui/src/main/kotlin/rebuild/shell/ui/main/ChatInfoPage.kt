@@ -59,8 +59,8 @@ private fun chatInfoActionIcon(action: ChatInfoAction): ImageVector = when (acti
  * 聊天信息页（原版 1.8.7 `us1.d`，作为聊天页左滑的第 2 页）：
  * - 顶部 60dp 头像 + 名称 + 「QQ号/群号 uin」；
  * - 下方每行一张深色圆角卡片（圆底图标 + 标题 + 副标题 + chevron）；
- * - 使用 [WqEdgeScaffold] 默认回顶 EdgeButton（[WqIcons.KeyboardArrowUp]，点击回顶）与
- *   内建 Wear OS 7 单手滚动手势/滚动指示器（由外层按当前页门控 `WqOneHandedEnabled`）。
+ * - 按原版 `r7a.b` 无底部 EdgeButton（`edge = null`）；使用 [WqEdgeScaffold] 的内建
+ *   Wear OS 7 单手滚动手势/滚动指示器（由外层按当前页门控 `WqOneHandedEnabled`）。
  */
 @Composable
 fun ChatInfoPage(
@@ -79,6 +79,8 @@ fun ChatInfoPage(
     WqEdgeScaffold(
         listState = listState,
         modifier = Modifier.fillMaxSize(),
+        edge = null,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item(key = "chat_info_header") {
             Column(
@@ -92,13 +94,13 @@ fun ChatInfoPage(
                     color = cs.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     chatInfoNumberText(chat.kind, chat.uin),
                     color = cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -110,8 +112,6 @@ fun ChatInfoPage(
                 icon = chatInfoActionIcon(row.action),
                 title = row.title,
                 subtitle = row.subtitle,
-                titleStyle = MaterialTheme.typography.titleMedium,
-                subtitleStyle = MaterialTheme.typography.bodySmall,
                 onClick = {
                     when (row.action) {
                         ChatInfoAction.SearchMessages -> toast.show("查找聊天记录为演示")

@@ -26,7 +26,7 @@
 
 3. **外观主题新增「深色模式」三态选择**（原创，原版没有）
    - 放在「设置 → 外观主题」首项（`SettingActionRow` + 选项面板：跟随系统 / 始终使用深色 / 始终使用浅色）；默认 `null` 跟随系统深浅（升级/首次安装行为不变）；副标题显示当前实际明暗，选择后持久化（`wq_dark_mode_override`）。
-   - 主题：`WearQQTheme` 支持显式深浅覆盖；动态取色方案（`dynamicColorScheme()`）明暗与目标一致时采用，否则退回应用静态深/浅色板（自定义强调色仍生效），确保强制模式可靠；登录前 `WearQQLoginTheme` 保持原版恒深色。
+   - 主题：`WearQQTheme` 支持显式深浅覆盖；动态取色方案（`dynamicColorScheme()`）明暗与目标一致时采用，否则退回应用静态深/浅色板（自定义强调色仍生效），确保强制模式可靠；登录前 `WearQQLoginTheme` 同步优先 `dynamicColorScheme()`，无动态色时回退原版深色板，并叠加自定义强调色。
 
 4. **聊天空态新增「小奖杯」**（原创，原版没有）
    - 原版空态只有「暂无消息」+「发条消息，和大家打个招呼吧」。
@@ -34,9 +34,9 @@
 
 5. **官方组件与交互（自研封装仅保留 API 兼容）**
    - 通用视觉组件改用官方 Wear M3 / Material 3 组件，`Wq*` 仅作薄封装保留调用点：`WqPillButton` → 官方 `Button`；`WqMiniButton` / `WqTopCapsule` / `WqLabelCapsule` / `WqBackEscapeChip` → 官方 `CompactButton`；`WqPillTabs` → 官方 `TextToggleButton` 单选组；`WqActionRow` / `WqOptionRow` → 官方 `Card`（`WqOptionRow` 仍由调用方传 `Modifier.clickable/toggleable`）；登录页与外观页自绘单选圈 → 官方 Material 3 `RadioButton`；`WqAvatar`、`WqUnreadBadge`、外观色块使用官方 `Surface` 作底；外观页直接使用原版 Filled 图标。无官方等价物或此前明确要求保留的组件：`WqRoundToast`（原版底边弧形吐司；Wear M3 无 Snackbar/Toast，此前明确否决官方 ConfirmationDialog 方案）、语音波形、登录页二维码矩阵（ZXing 数据渲染）、`WqTextField`（官方 Compose Foundation `BasicTextField`，Wear M3 1.8 无 TextField）、`WqAnimatedSticker`（Coil）、`WqPageHeader` / `WqEmptyState`（仅布局，内部官方 Text/Icon）。
-   - **列表回顶**：所有 `ScalingLazyColumn` 列表页使用官方 `EdgeButton`（`EdgeButtonSize.Small`，上箭头 `KeyboardArrowUp`）作为默认 `WqEdgeScaffold` 的 `edge`，列表滚到末尾展开，点击 `scrollToItem(0, 0)`。底部 EdgeButton 已被主操作占用（登录前、账号管理、联系人多选、发消息 / 语音 / 选图发送）的页面保留主操作；聊天详情第 0 页底部是固定输入栏，不显示回顶（第 1 页聊天信息页使用默认回顶 EdgeButton 与单手滚动手势）；`verticalScroll` 文本/表单页没有官方 EdgeButton 槽。主界面四页同样显示回顶 EdgeButton，展开时会遮住底部页点（与原版一致，不做隐藏）。页点按原版淡出：`HorizontalPagerScaffold` 的 `pageIndicatorAnimationSpec = spring(1f, 400f)`（原版 `bf8.a` 传 `x4a.b` = `spring(1f, 400f)`，官方 `AnimatedIndicator` 在屏幕空闲约 2 秒后淡出、翻页滚动时淡入；默认 null 时不启用淡入淡出，页点会常显）。
-   - **Wear OS 7 单手手势**：列表注册官方 `Primary + Scrollable`（`OneHandedGestureDefaults.scrollDown`，50% 视口 / 到头回卷），滚动指示器改用官方 `OneHandedGestureScrollIndicator`；主要点击型 `EdgeButton` 注册 `Primary + Clickable` 并包 `OneHandedGestureClickIndicator`，与父列表 Scrollable 按官方优先级组合（先滚到可见再点击）。`Dismiss` 不接管，交给系统返回 / 现有 BackHandler。通过 `LocalOneHandedGestureEnabled` 只让当前可见页注册（Pager 邻页、AnimatedContent 退出页、overlay 背景页禁用）；不支持的手势设备由官方库 no-op。README 记录了模拟器 `IWearGestureService` 的 ADB 测试方法。
-   - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；页头与顶部胶囊作为列表首项，随滚动缩放；`autoCentering = null` 顶部锚定 + 圆屏安全区 padding；列表水平内容边距统一采用原版 `r7a` 默认：屏宽 5.2%（主界面四页、聊天页、设置/存储页等一致），顶部/底部仍保留圆屏安全留白；切页/从详情返回保留当前页与筛选。
+   - **边缘按钮策略（按原版）**：聊天与好友群聊的底部 `EdgeButton` 为回顶（`EdgeButtonSize.Small`，上箭头 `KeyboardArrowUp`，列表滚到末尾展开，点击 `scrollToItem(0, 0)`）；空间动态、我的、聊天信息页按原版 `r7a.b` 无 EdgeButton；设置子页按原版 `s5b.s` 为「返回」EdgeButton（存储空间按原版 `enb.c` 保留回顶）；设置选项弹层按原版 `tpa.a` 无 EdgeButton；登录前 7 页、账号管理、联系人多选、发消息 / 语音 / 选图发送等保留主操作。所有点击型 `EdgeButton` 默认注册 Wear OS 7 单手点击并显示官方捏合提示（`holdGesture` 与禁用态自动不注册）。主界面页点按原版淡出：`HorizontalPagerScaffold` 的 `pageIndicatorAnimationSpec = spring(1f, 400f)`（原版 `bf8.a` 传 `x4a.b` = `spring(1f, 400f)`，官方 `AnimatedIndicator` 在屏幕空闲约 2 秒后淡出、翻页滚动时淡入；默认 null 时不启用淡入淡出）。展开的 EdgeButton 可能遮住底部页点，与原版一致不做隐藏。
+   - **Wear OS 7 单手手势**：`WqEdgeScaffold` 与 `WqListScaffold` 的 `ScalingLazyColumn` 列表都注册官方 `Primary + Scrollable`（`OneHandedGestureDefaults.scrollDown`，50% 视口 / 到头回卷；聊天页无 EdgeButton 也有），滚动指示器改用官方 `OneHandedGestureScrollIndicator`；所有点击型 `EdgeButton` 默认注册 `Primary + Clickable` 并包 `OneHandedGestureClickIndicator` 捏合提示（`holdGesture`/禁用态除外），与父列表 Scrollable 按官方优先级组合（先滚到可见再点击）。`Dismiss` 不接管，交给系统返回 / 现有 BackHandler。通过 `LocalOneHandedGestureEnabled` 只让当前可见页注册（Pager 邻页、AnimatedContent 退出页、overlay 背景页、聊天录音中禁用）；不支持的手势设备由官方库 no-op。README 记录了模拟器 `IWearGestureService` 的 ADB 测试方法。
+   - 主界面四页：Wear `HorizontalPager` + `HorizontalPagerScaffold`（自带页点）；QQ空间、我的使用原版 `j66` 风格的居中主色页头（`WqSectionHeader`，14/16/14/12 内边距、最小高 48dp），聊天 / 好友群聊保留顶部胶囊 + 左对齐页头；`autoCentering = null` 顶部锚定；列表水平内容边距统一采用原版 `r7a` 默认：屏宽 5.2%，顶部/底部按原版 10% 屏高（聊天页顶部另加不滚动的圆屏安全内边距）；切页/从详情返回保留当前页与筛选。
    - 会话列表：长按动作页（全屏列表，置顶 / 免打扰 / 标为已读 / 取消；对齐原版 `jn6.a`）、全部已读、进入会话自动已读、未读角标与静音/置顶标记。
    - 其它页面：通知中心（好友/群通知、已读、全部已读、同意/拒绝）、添加好友（碰一碰演示 / 搜索加好友 / 创建群聊演示）、联系人/群列表与详情、QQ 空间（「空间动态」页头 + 发布动态 / 我的动态 / 动态消息三选项、动态 feed、点赞、详情、用户空间、动态消息）、我的（资料卡、我的收藏、账号管理、设置、关于、退出登录）、登录前引导流程。以上均为本地状态演示。
 
@@ -82,15 +82,15 @@
     - **可点区域**：添加好友搜索按钮 34→44dp（图标 18→22dp）；QQ 空间点赞行最小 48dp。
     - **清理与文档**：删除未用的 Home/Welcome/DevCheck/StatementList 屏幕、7 个未用图标（Refresh/BrightnessMedium/Checklist/Colorize/Delete/Movie/Wallpaper）与未用 `VoicePhase` 枚举；隐私声明的 ANDROID_ID 段落改为「原版说明 + 本项目不读取 ANDROID_ID、不发起网络请求」；修正若干文档表述（字号、Launcher 图标归属等），README 后端清单补 `publishQzonePost` / `markQzoneNoticesRead` / `clearChatMessages` 并说明字体/声明文本/自绘素材由宿主 App 打包提供。
 
-12. **统一的左对齐页头（QQ空间不再复刻原版页头）**
-    - QQ空间的「空间动态」页头改为与聊天 / 好友群聊 / 我的页一致的 `WqPageHeader`：左对齐、`titleLarge` 字号、`onSurface` 颜色；不再复刻原版的居中 `titleSmall` + 动态主色 `primary`（不随 Material You 取色）。三选项胶囊（发布动态 / 我的动态 / 动态消息）与动态 feed 保持原版样式。
+12. **页头按原版对齐（不再统一左对齐）**
+    - 空间动态、我的、设置页/子页/选项弹层、长文页的页头改用原版 `j66.a` 风格 `WqSectionHeader`：`TitleMedium`、居中、主色 `primary`（长文页为 `onSurface`）、内边距 14/16/14/12、最小高 48dp；空间动态 / 我的 / 设置页顶部使用原版 10% 屏高留白。聊天 / 好友群聊保留顶部胶囊 + 左对齐页头（原版这两页不使用 `j66`）。
 
 13. **设置开关改用系统 Wear M3 `SwitchButton`（M3 Expressive）**
     - 全部设置开关行改用官方 `androidx.wear.compose.material3.SwitchButton`（Wear Compose Material3 1.8.0-beta01 自带；整行可切换，语义 `Role.Switch`）：选中时整行 `primaryContainer` 高亮 + `onPrimaryContainer` 文字，轨道 `primary`、拇指（`primaryContainer`）内画 `primary` 对勾；未选中时行 `surfaceContainer`、轨道 `outline` 描边、拇指 `outline`；图标 `primary`，标签/副标题用 `LabelMedium`/`LabelSmall`；最小高 52dp、内容内边距 14/8dp、26dp 全胶囊（`CornerLarge`）。取代此前复刻原版 `s5b.r / ywb.b` 的紧凑自绘开关（36×20dp、无对勾、行底色不变）。仅开关行变化，其余设置行仍按原版度量。
 
 14. **两页底部主按钮改用官方 Wear M3 `EdgeButton`，发消息 / 语音输入功能补全**
     - 「发消息」与「语音输入」的底部主按钮改用官方 `androidx.wear.compose.material3.EdgeButton`（`EdgeButtonSize.Medium`，70dp 形状 + 组件固有上下 padding = 76dp；图标 `EdgeButtonDefaults.MediumIconSize` = 32dp）；配色按原版 `a5d` 的 Primary / Secondary / Error 映射为 `primary/onPrimary`、`secondaryContainer/onSecondaryContainer`、`errorContainer/onErrorContainer`，禁用态 `surfaceContainerHigh/onSurfaceVariant`。
-    - 新增 `WqEdgeScaffold`：`ScalingLazyColumn` + 贴底 `EdgeButton`（父容器高度在 0 ↔ 76dp 间动画 250ms，内容始终预留按钮高度 + 8dp 间隙；仅当最后一项可见时按「最后一项底边与屏幕底边间距 − 1dp」展开），默认边距沿用原版 `r7a`（屏宽 5.2% / 屏高 10% / 底 16dp）。
+    - 新增 `WqEdgeScaffold`：`ScalingLazyColumn` + 贴底 `EdgeButton`（父容器高度在 0 ↔ 76dp 间动画 250ms，内容始终预留按钮高度 + 8dp 间隙；仅当最后一项可见时按「最后一项底边与屏幕底边间距 − 1dp」展开），默认边距沿用原版 `r7a`（屏宽 5.2% / 屏高 10% 顶与底）。
     - 发消息页：`N 字` 计数（不含 token 字符）、回复卡（长按消息 →「回复消息」）、群聊「@全体成员」、token 化输入（`[图片]` / `[动态表情]` / `@全体成员 `）、含 token 与回复的持久化草稿、快速发送小按钮、隐藏输入语音入口、内置图片多选与内置音频三段转换。
     - 语音输入页：七态状态机、真实 `MediaRecorder` 录音（AAC 16 kHz 单声道、最长 120s 自动停止、最短 800ms、滑出取消）、真实 `MediaPlayer` 播放（m4a 临时文件或 assets 未压缩 WAV）、演示转写（1.6s）、重录、取消转换；聊天入口转写完成后自动回填输入页（`autoInsert=true`）；发送语音把时长 + 真实振幅波形作为 `WqVoiceMessage` 发到聊天页。
 
@@ -132,13 +132,19 @@
 
 22. **聊天页左滑进入聊天信息页（复刻原版 `chat/{chatId}` 两页 Pager）**
 
-    - 聊天页去掉顶部标题栏（会话名 / 群聊·好友），列表 `contentPadding` 改为原版 `r7a.c` 默认：左右 5.2% 屏宽（已有 `wqScreenHorizontalPadding()`）、顶部 10% 屏高（此前为 56dp 圆屏安全值）；底部保留固定底栏避让（`bottomBarLiftDp + 56dp`）；仅「屏蔽返回键」开启时保留顶部小胶囊「返回」。
+    - 聊天页去掉顶部标题栏（会话名 / 群聊·好友），`contentPadding` 左右 5.2% 屏宽；顶部改为不随列表滚动的圆屏安全内边距（按圆弧与消息起始 x 计算，228dp 圆屏约 56dp；方屏回退 10% 屏高），底部保留固定底栏避让（`bottomBarLiftDp + 56dp`）；首次进入仅在最新消息不在视口内时滚到末尾，短会话保持在顶部完整显示；仅「屏蔽返回键」开启时保留顶部小胶囊「返回」。
     - 聊天详情改为 Wear `HorizontalPager` 两页：第 0 页聊天页、第 1 页聊天信息页（`ChatInfoPage`）；手指向左滑进信息页、向右滑回聊天页；录音中禁用 Pager 滑动；表情 / 输入 / 语音 / 媒体 / 音频 / 插入表情仍为整屏二级页。信息页页码以可保存的 `chatInfoOpen` 记录：从信息页进入个人资料 / 对方空间再返回仍停在信息页（`initialPage`）；从会话列表或联系人「发消息」重进聊天回到第 0 页。
-    - 信息页按原版 `us1.d`：无标题栏；头部 60dp 头像 + 名称 + 「QQ号/群号 uin」（空白显示「暂未获取」，原版 `us1.b`）；行沿用 `us1.c → yf5.a` 的圆角卡片（36dp 圆底图标 + 24dp 图标 + 标题 + 副标题 + chevron；`WqActionRow` 扩展 `subtitle` / `titleStyle` / `subtitleStyle` / `iconContainerColor` / `iconContentColor` 可选参数，现有调用视觉不变）。**副标题默认按原版单行横向滚动**（Compose `basicMarquee`：`iterations = 3`、`animationMode = Immediately`、初始/重复延时 1200ms、间距 = 内容宽度 1/3、速度 30dp，对应原版 `mr2 → b9c.b(str, tr0.a(63)) → rq6/zq6`；标题不滚动）。好友 8 行、群聊 7 行的顺序、文案与图标（官方 Material Icons Outlined）对齐原版 `us1.d`；行模型与固定文案在纯 Kotlin `ChatInfoModels.kt` 中并有单测。
+    - 信息页按原版 `us1.d`：无标题栏、无底部 EdgeButton（原版 `r7a.b`）；头部 60dp 头像 + 名称（`TitleMedium`、居中、最多 2 行）+ 「QQ号/群号 uin」（`LabelSmall`、单行；空白显示「暂未获取」，原版 `us1.b`）；行沿用 `us1.c → yf5.a` 的圆角卡片（36dp 圆底图标 + 24dp 图标 + 8dp 间距 + 标题 `LabelSmall` + 副标题 `BodySmall` + chevron，最小行高 52dp；`WqActionRow` 保留可选参数）。**副标题默认按原版单行横向滚动**（Compose `basicMarquee`：`iterations = 3`、`animationMode = Immediately`、初始/重复延时 1200ms、间距 = 内容宽度 1/3、速度 30dp，对应原版 `mr2 → b9c.b(str, tr0.a(63)) → rq6/zq6`；标题不滚动）。好友 8 行、群聊 7 行的顺序、文案与图标（官方 Material Icons Outlined）对齐原版 `us1.d`；行模型与固定文案在纯 Kotlin `ChatInfoModels.kt` 中并有单测。
     - 所有行副标题统一由 `WqSubtitleText`（`WqSubtitleMode.Scroll / Wrap`、`wqSubtitleMode()`）渲染，默认（全局开关开启）**单行横向滚动**，marquee 参数同原版信息页副标题（`tr0.a(63)` → `rq6`/`zq6`）；覆盖 `WqOptionRow` 副标题（设置动作行 / 关于页 / 存储等，原 3 行换行）、`SettingSwitchRow` 的 `SwitchButton.secondaryLabel`（开关行副标题，原 3 行换行）与 `WqActionRow` 副标题（信息页行，原单行裁剪）——即应用内所有原本会换行的行副标题默认都改为滚动。
     - 「设置 → 显示与缩放」新增**「副标题滚动」**全局开关（原版无此项，默认开启 = 所有行副标题单行滚动；关闭后恢复换行显示：`WqOptionRow` / `SettingSwitchRow` 副标题最多 3 行、信息页 `WqActionRow` 副标题最多 2 行，超出省略号；持久化键 `wq_subtitle_scroll`，旧 `wq_info_subtitle_wrap` 自动迁移）。
     - 行行为：个人资料 → 联系人详情（`MainDetail.Contact` 增加 `returnTo`，token 支持嵌套返回链并兼容旧 `contact|id` token）；TA 的空间 → 对方 `QzoneUserSpace`；删除好友 → 弹窗「删除好友 / 确定删除该好友？」→ `removeContacts` 并返回上一级；清空聊天记录 → 弹窗「清空聊天记录？ / 清空后聊天记录将无法恢复，确定继续吗？」→ `clearChatLocalData`；语音 / 视频通话弹确认后吐司（演示）；查找聊天记录 / 总结历史（群聊「AI总结」）/ 群成员列表 / 群公告 / 精华消息 / 群设置吐司占位。
-    - 信息页作为 Pager 第 1 页默认使用 `WqEdgeScaffold`：官方 `ScreenScaffold` 回顶 `EdgeButton`（Small，`KeyboardArrowUp`）与内建 Wear OS 7 单手滚动手势（`Primary + Scrollable` + `OneHandedGestureScrollIndicator`），并由外层 `WqOneHandedEnabled(currentPage == 1 && !isScrollInProgress)` 门控（与主界面 Pager 约定一致）。原版信息页无 EdgeButton，此处按需求新增。
+    - 信息页作为 Pager 第 1 页按原版 `r7a.b` 无 EdgeButton（原版信息页无回顶按钮），只保留 Wear OS 7 单手滚动手势（`Primary + Scrollable` + `OneHandedGestureScrollIndicator`），由外层 `WqOneHandedEnabled(currentPage == 1 && !isScrollInProgress && !recordingNow)` 门控。
+
+23. **圆屏排版、边缘按钮与聊天信息页（本次修正）**
+    - 所有列表使用统一 `rememberWqRoundScalingListState`（首次组合强制回顶），避免进程/配置恢复后页头停在半滚动位置；空间动态、我的、设置/子页/选项弹层使用居中主色 `WqSectionHeader` 与原版默认上下留白。
+    - 边缘按钮按原版页面策略：聊天/好友群聊与存储空间为回顶，设置子页为返回，空间动态/我的/聊天信息页与设置选项弹层无按钮；所有点击型 `EdgeButton` 默认启用 Wear OS 7 单手点击并显示官方捏合提示。
+    - 聊天页顶部增加不滚动的圆屏安全内边距，发送者名称不再进入上弧；`WqListScaffold` 增补单手滚动手势，聊天页在 Pager 当前页且未录音时启用；初始仅在最新消息不在视口内时滚动。
+    - 聊天信息页头部名称最多 2 行、号码与行标题改用原版 `LabelSmall`、行间距 8dp，移除原版没有的底部 EdgeButton；长文页确认按钮回到官方 `edgeButton` 槽并贴合圆屏底边；登录前欢迎/引导页同步动态取色并叠加自定义强调色。
 
 ## 三、与原版保持一致的部分（有意复刻）
 
@@ -149,11 +155,11 @@
 - **语音输入页**（原版 `voiceInput/{chatId}` → `h7d`、`qj2` 标题「语音输入」）：七态（对齐原版 `r8d`），底部 `EdgeButton` 的图标 / 文案 / 色调按原版（按住录音 / 松开完成 / 处理中 / 发送语音 / 取消转换 / 发送文字 / 按住重录）；录音中卡（`m:ss` + 17 根实时波形 + 「最长 2 分钟」）、录音完成卡（播放 / 暂停 + 「录音完成 / 正在播放」 + 17 根波形 + `m:ss`）、转写中、识别结果（可编辑）、出错；操作行「转文字 / 重录」（识别结果且 `autoInsert=false` 时为「重新转写 / 重录」）；真实录音与播放，转写为演示文本；入口对齐原版（聊天底栏 / 发消息页按住 ≥800ms 松手）；`autoTranscribe` / `autoInsert` / `autoSendText` 参数沿用原版默认值；发送语音 / 发送文字后回聊天页。时长 `(ms+500)/1000` → `m:ss`、波形不足 17 前置 0.08 / 超出取末 17 均按原版 `h7d.n/o`。
 - **回复与语音气泡**：长按聊天消息 → 原版样式 `AlertDialog`「回复消息」（「回复 青柠：摘要」，空回退「[消息]」），确认后进入发消息页并带回复卡；发送后引用行显示在气泡顶部（「回复 青柠：…」）；语音消息气泡显示波形与 `m:ss` 时长，会话预览为「[语音消息]」。
 - 四页信息架构：聊天 / 好友群聊 / QQ空间 / 我的；以及通知、联系人、动态、设置、关于等入口。
-- QQ空间页头三选项（原版 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`）：左对齐页头「空间动态」（与其他主页面共享 `WqPageHeader`，`titleLarge`/`onSurface`，不取动态主色；有意差异，见第二节第 12 条）+ 整行胶囊「发布动态」（`primary`/`onPrimary` 高亮、铅笔图标）、「我的动态」（`surfaceContainer`/`onSurface`、人像）、「动态消息」（同底色、铃铛；未读 >0 时尾部 `error`/`onError` 胶囊角标、上限 99+）；发布页「发动态」「说点什么」「发表动态」与字数「N 字」、成功吐司「发表成功」、用户空间标题=昵称（空则「QQ空间」）与空态「该用户还没有发布动态」、动态消息空态「暂无动态消息 / 空间互动会显示在这里」及「该消息暂不支持回复」吐司均取自原版字符串。
+- QQ空间页头三选项（原版 1.8.7 `zb5.r` / `ue2` / `fa9` / `h49` / `ag9`）：居中主色页头「空间动态」（`WqSectionHeader`，`TitleMedium`/`primary`，14/16/14/12 内边距、最小高 48dp，对齐原版 `j66`）+ 整行胶囊「发布动态」（`primary`/`onPrimary` 高亮、铅笔图标）、「我的动态」（`surfaceContainer`/`onSurface`、人像）、「动态消息」（同底色、铃铛；未读 >0 时尾部 `error`/`onError` 胶囊角标、上限 99+）；发布页「发动态」「说点什么」「发表动态」与字数「N 字」、成功吐司「发表成功」、用户空间标题=昵称（空则「QQ空间」）与空态「该用户还没有发布动态」、动态消息空态「暂无动态消息 / 空间互动会显示在这里」及「该消息暂不支持回复」吐司均取自原版字符串。
 - 456px 圆屏的尺寸与安全区体系、底栏 16dp 底距、图标 24dp 等。
 - 列表滚动指示：所有列表页与 `verticalScroll` 文本页使用官方 Wear M3 `ScrollIndicator`（`ScreenScaffold` 默认 / `ScrollIndicator(ScrollState)`），与原版官方行为一致（滚动时显示、停滚淡出、圆屏弧形、随主题取色）。
 - **应用 Launcher 图标**与原版一致：从原版 APK 逐字节复制的 QQ 企鹅自适应图标（`mipmap-anydpi/ic_launcher.xml` + `mipmap-{xhdpi,xxhdpi,xxxhdpi}` 的 `ic_launcher` / background / foreground / monochrome PNG），开源 demo 包 `rebuild.shell.demo` 已生效。
-- **聊天页与聊天信息页**（原版 `chat/{chatId}` → `us1.f` / `us1.d`）：聊天页无标题栏，列表安全留白左右 5.2% 屏宽 / 顶部 10% 屏高（`r7a.c` 默认）；两页水平 Pager 左滑进信息页；信息页头部（60dp 头像、名称、QQ号/群号）与好友 8 行 / 群聊 7 行的顺序、标题、副标题文案与图标对齐原版；**副标题默认横向滚动与参数同原版**（`tr0.a(63)` → `rq6`：`iterations = 3`、`animationMode = Immediately`、初始/重复延时 1200ms、间距 = 内容宽度 × 0.33333334、速度 30dp，`zq6` 计算间距；标题不滚动；同一滚动样式由 `WqSubtitleText` 全局应用于所有行副标题）；删除好友 / 清空聊天记录 / 语音通话 / 视频通话确认弹窗文案取自原版（`rkd.a` / `wa2` / `xa2`）。
+- **聊天页与聊天信息页**（原版 `chat/{chatId}` → `us1.f` / `us1.d`）：聊天页无标题栏，列表左右 5.2% 屏宽，顶部使用不滚动的圆屏安全内边距（约 56dp，按圆弧计算；方屏回退 10% 屏高）；两页水平 Pager 左滑进信息页；信息页头部（60dp 头像、名称、QQ号/群号）与好友 8 行 / 群聊 7 行的顺序、标题、副标题文案与图标对齐原版；**副标题默认横向滚动与参数同原版**（`tr0.a(63)` → `rq6`：`iterations = 3`、`animationMode = Immediately`、初始/重复延时 1200ms、间距 = 内容宽度 × 0.33333334、速度 30dp，`zq6` 计算间距；标题不滚动；同一滚动样式由 `WqSubtitleText` 全局应用于所有行副标题）；删除好友 / 清空聊天记录 / 语音通话 / 视频通话确认弹窗文案取自原版（`rkd.a` / `wa2` / `xa2`）。
 
 - 选项行度量对齐原版 1.8.7 `p11.b`：设置动作/选择行（开关行例外：改用系统 `SwitchButton`，见第二节第 13 条）、QQ空间三选项、存储分类/会话选择、AI 生效范围统一为最小高 52dp、26dp 全胶囊、水平 14dp / 垂直 6dp 内边距、24dp 图标 + 6dp 间距、16sp 标题（`titleMedium`）；会话长按动作页按原版 `jn6.a` 为全屏列表。
 - 外观主题页按原版 1.8.7 `o50.a` 复刻：「强调色」「聊天背景」分组标题（`j66.b`：TitleSmall、OnSurface、最小高 48dp、内边距 14/16/14/8）；「跟随系统强调色」单选行（最小高 52dp、14/8dp 内边距、24dp Filled Palette 图标、15sp/500 标题 + 12sp/500 副标题、右侧官方 Material 3 `RadioButton`（选中 `primaryContainer/onPrimaryContainer`，未选中 `surfaceContainer/onSurface`，点击清空自定义色））；12 色预设色块（`qbc.f8237a`：3 列 × 4 行、52dp 高、4dp 间距；未选中 50% 胶囊；选中 18dp 圆角 + 2dp OnSurface 描边 + 24dp 黑白对比对勾；语义 `contentDescription = 主题色 #RRGGBB`；使用官方 `Surface` 承载底色/描边）；「输入自定义颜色」常显（无图标/占位、最多 7 字符、不实时生效）；「应用自定义颜色」行（Filled Palette 图标、输入合法时选中高亮、副标题在「例如 #4FC3F7」/「请输入 6 位十六进制颜色」间切换、点击才应用并规范化为 `#RRGGBB`）；聊天背景区（选择背景 Filled Image、清除背景 Filled Delete **仅已设置背景时显示**、背景变暗滑块 Filled Image 22dp / 18dp 圆角卡片 / 12dp 内边距 / TitleSmall 标题 / LabelSmall primary 数值）；页面尾部 20dp 留白；`SettingsSectionHeader` 与 `SettingSliderRow` 共享组件同步对齐原版。外观主题页使用官方 `Icons.Filled`（Palette / Image / Delete）以对齐原版 Filled 风格；单选/色块/行组件已改用官方组件，度量随官方默认值有轻微变化。

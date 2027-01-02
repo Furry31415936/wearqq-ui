@@ -83,6 +83,8 @@ fun WqScrollToTopEdgeButton(listState: ScalingLazyListState) {
         contentDescription = "回到顶部",
         onClick = { scope.launch { listState.scrollToItem(0, 0) } },
         size = EdgeButtonSize.Small,
+        oneHandedPrimary = true,
+        oneHandedGestureId = "wq_scroll_to_top",
     )
 }
 
@@ -114,7 +116,7 @@ fun WqEdgeButton(
     holdGesture: Boolean = false,
     onHoldStart: () -> Unit = {},
     onHoldEnd: () -> Unit = {},
-    oneHandedPrimary: Boolean = false,
+    oneHandedPrimary: Boolean = true,
     oneHandedGestureId: String? = null,
 ) {
     val cs = MaterialTheme.colorScheme
@@ -253,7 +255,7 @@ fun WqEdgeButton(
  * Wear OS 7 单手手势：列表注册官方 `Primary + Scrollable`（`OneHandedGestureDefaults.scrollDown`），
  * 滚动指示器换成官方 `OneHandedGestureScrollIndicator`（同时也是普通滚动指示器）。
  *
- * 默认内容边距 = 屏宽 5.2% / 屏高 10% / 底 16dp（原版 r7a 默认）。
+ * 默认内容边距 = 屏宽 5.2% / 屏高 10%（顶与底，原版 r7a 默认）。
  */
 @Composable
 fun WqEdgeScaffold(
@@ -270,7 +272,7 @@ fun WqEdgeScaffold(
     val cfg = LocalConfiguration.current
     val hPad = horizontalPadding ?: (cfg.screenWidthDp * 0.052f).dp
     val tPad = topPadding ?: (cfg.screenHeightDp * 0.10f).dp
-    val bPad = bottomPadding ?: 16.dp
+    val bPad = bottomPadding ?: (cfg.screenHeightDp * 0.10f).dp
     val padding = PaddingValues(start = hPad, end = hPad, top = tPad, bottom = bPad)
     val overscroll = rememberOverscrollEffect()
     val scope = rememberCoroutineScope()

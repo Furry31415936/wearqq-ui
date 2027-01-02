@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -130,6 +132,34 @@ fun WqPageHeader(title: String, trailing: @Composable RowScope.() -> Unit = {}) 
     }
 }
 
+/**
+ * 小节/页面标题头，复刻原版 `j66.a`：
+ * 左右 14dp、上 16dp、下 12dp 内边距，最小高 48dp，文字居中、TitleMedium、主色
+ * （长文页用 onSurface）。空间动态/我的/设置/长文/设置选项弹层共用。
+ */
+@Composable
+fun WqSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    Box(
+        modifier = modifier.fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(start = 14.dp, top = 16.dp, end = 14.dp, bottom = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = color,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** 胶囊筛选（官方 TextToggleButton 单选组）。 */
 @Composable
 fun <T> WqPillTabs(
@@ -192,7 +222,7 @@ fun WqActionRow(
     onClick: () -> Unit,
     trailingText: String? = null,
     subtitle: String? = null,
-    titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
+    titleStyle: TextStyle = MaterialTheme.typography.labelSmall,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
@@ -222,7 +252,7 @@ fun WqActionRow(
                     Icon(icon, contentDescription = null, tint = iconContentColor, modifier = Modifier.size(24.dp))
                 }
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             if (subtitle != null) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

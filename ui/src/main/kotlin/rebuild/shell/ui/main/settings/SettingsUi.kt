@@ -38,6 +38,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Slider
@@ -46,11 +47,13 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqBackEscapeChip
 import rebuild.shell.ui.main.components.WqControlledTextField
+import rebuild.shell.ui.main.components.WqEdgeButton
 import rebuild.shell.ui.main.components.WqEdgeScaffold
 import rebuild.shell.ui.main.components.WqOptionRow
+import rebuild.shell.ui.main.components.WqSectionHeader
 import rebuild.shell.ui.main.components.WqSubtitleText
 import rebuild.shell.ui.main.components.WqListScaffold
-import rebuild.shell.ui.main.components.WqScrollToTopEdgeButton
+import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 
 /** 选项选择请求（tpa.a 的等价物：标题 + 选项 + 当前选中）。 */
@@ -85,38 +88,43 @@ class WqSettingsOverlayController {
 
 val LocalWqSettingsOverlay = staticCompositionLocalOf { WqSettingsOverlayController() }
 
-/** 设置页骨架：ScalingLazyColumn（顶部对齐）+ 返回按钮 + 页面标题（原版 s5b.s/t 的列表头）。 */
+/**
+ * 设置页骨架：ScalingLazyColumn + 居中主色页头（原版 s5b.s 的 j66 头）；
+ * 底部 EdgeButton 按原版为「返回」，不是回顶。
+ */
 @Composable
 fun SettingsScaffold(
     title: String,
     onBack: () -> Unit,
-    listState: ScalingLazyListState = rememberScalingLazyListState(initialCenterItemIndex = 0),
-    edge: (@Composable () -> Unit)? = { WqScrollToTopEdgeButton(listState) },
+    listState: ScalingLazyListState = rememberWqRoundScalingListState(),
+    edge: (@Composable () -> Unit)? = {
+        WqEdgeButton(
+            icon = WqIcons.ArrowBack,
+            contentDescription = "返回",
+            onClick = onBack,
+            size = EdgeButtonSize.Small,
+        )
+    },
     content: ScalingLazyListScope.() -> Unit,
 ) {
+    val blockBack = LocalWqSettings.current.settings.blockBackButton
     val header: ScalingLazyListScope.() -> Unit = {
-        item(key = "settings_header") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WqBackEscapeChip(onBack)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        if (blockBack) {
+            item(key = "settings_back_escape") {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    WqBackEscapeChip(onBack)
+                }
             }
+        }
+        item(key = "settings_header") {
+            WqSectionHeader(title)
         }
         content()
     }
     WqEdgeScaffold(
         listState = listState,
         edge = edge,
-        topPadding = 30.dp,
-        bottomPadding = 22.dp,
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        edgeButtonSpacing = 8.dp,
         content = header,
     )
 }
@@ -341,22 +349,25 @@ fun SettingChoiceSheet(
     onDismiss: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberWqRoundScalingListState()
     val blockBack = LocalWqSettings.current.settings.blockBackButton
     androidx.activity.compose.BackHandler(enabled = !blockBack) { onDismiss() }
     val horizontalPadding = wqScreenHorizontalPadding()
     WqEdgeScaffold(
         listState = listState,
         modifier = Modifier.background(cs.background),
-        topPadding = 30.dp,
         verticalArrangement = Arrangement.spacedBy(4.dp),
+        edge = null,
     ) {
-            item(key = "choice_header") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    WqBackEscapeChip(onDismiss)
-                    Spacer(Modifier.width(8.dp))
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface, maxLines = 2)
+            if (blockBack) {
+                item(key = "choice_back_escape") {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        WqBackEscapeChip(onDismiss)
+                    }
                 }
+            }
+            item(key = "choice_header") {
+                WqSectionHeader(title)
             }
             options.forEachIndexed { index, option ->
                 item(key = "choice_$index") {

@@ -32,6 +32,7 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.components.WqEdgeButton
 import rebuild.shell.ui.main.components.WqOptionRow
+import rebuild.shell.ui.main.components.WqScrollToTopEdgeButton
 import rebuild.shell.ui.main.model.WqChatMessage
 import rebuild.shell.ui.main.model.WqChatSummary
 import rebuild.shell.ui.main.storage.WqStorageCategory
@@ -127,6 +128,8 @@ fun StorageSettingsPage(
         title = "存储空间",
         onBack = onBack,
         listState = listState,
+        // 存储空间按原版 enb.c 保留「回到顶部」边缘按钮（其余设置子页为「返回」）。
+        edge = { WqScrollToTopEdgeButton(listState) },
     ) {
         item(key = "page_note") {
             SettingPageNote("真实统计应用内部缓存与本地文件；四类缓存全选并选会话时为「全部清除，包含聊天文字」（清所选会话的聊天记录与该会话的媒体缓存），只清所选类型缓存时保留聊天文字")

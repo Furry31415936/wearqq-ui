@@ -33,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +61,7 @@ import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
 import rebuild.shell.ui.main.components.wqScreenHorizontalPadding
 import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.components.WqOneHandedEnabled
+import rebuild.shell.ui.main.components.wqChatTopSafeInset
 import rebuild.shell.ui.main.composer.WqComposerDraft
 import rebuild.shell.ui.main.composer.WqComposerTokenKind
 import rebuild.shell.ui.main.composer.WqComposerTokens
@@ -78,13 +80,14 @@ import rebuild.shell.ui.main.voice.WqVoiceRecorderController
 import rebuild.shell.ui.main.voice.WqVoiceWave
 import rebuild.shell.ui.main.voice.formatVoiceDuration
 import kotlin.math.abs
+import kotlinx.coroutines.flow.first
 import rebuild.shell.ui.main.components.WqListScaffold
 
 /**
  * 聊天详情（M2-5 起，M2-7 接入语音/发消息全功能）：
  * 两页水平 Pager（复刻原版 chat/{chatId}）：第 0 页聊天页（无标题栏，消息/空态在 ScalingLazyColumn 内滚动，
  * 安全留白用原版 r7a 默认 5.2% 屏宽 / 10% 屏高；底栏固定贴底，仿原版 pf1.h），第 1 页聊天信息页（[ChatInfoPage]）。
- * 手指向左滑进信息页，向右滑回聊天页；信息页列表自带回顶 EdgeButton 与 Wear OS 7 单手手势。
+ * 手指向左滑进信息页，向右滑回聊天页；信息页按原版无底部 EdgeButton，保留 Wear OS 7 单手手势。
  * 发消息、语音输入、图片/音频选择、表情（插入模式）是聊天页内的二级全屏面板，返回逐层回聊天页。
  * 语音录音/播放由 [WqVoiceRecorderController] 统一驱动（聊天底栏、发消息页、语音输入页共用）。
  */
@@ -113,9 +116,9 @@ fun ChatDetailScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val cfg = LocalConfiguration.current
-    // 原版聊天页无标题栏：r7a.c 默认 contentPadding 顶部 = 屏高 10%（228dp 屏约 22.8dp）。
-    val listTopPadding = (cfg.screenHeightDp * 0.10f).dp
+    // 聊天页无标题栏：顶部安全区按圆屏上弧计算且不随列表滚动（228dp 屏约 56dp），
+    // 保证左对齐的发送者名称/气泡不会进入上弧被裁掉。
+    val chatTopInset = wqChatTopSafeInset()
     val listState = rememberWqRoundScalingListState()
     val infoListState = rememberWqRoundScalingListState()
     val pagerState = rememberPagerState(initialPage = initialPage.coerceIn(0, 1), pageCount = { 2 })
@@ -170,11 +173,10 @@ fun ChatDetailScreen(
     var prevLastId by remember { mutableStateOf<String?>(null) }
     var pendingScroll by remember { mutableStateOf(false) }
     LaunchedEffect(lastMessageId, messages.size) {
-        val first = prevLastId == null
         val changed = prevLastId != lastMessageId
         prevLastId = lastMessageId
         if (messages.isEmpty()) return@LaunchedEffect
-        if (first || (changed && (lastFromMe || atLatest))) pendingScroll = true
+        if (changed && (lastFromMe || atLatest)) pendingScroll = true
     }
     LaunchedEffect(pane, pendingScroll) {
         if (pane == null && pendingScroll) {
@@ -183,6 +185,16 @@ fun ChatDetailScreen(
                 // 标题栏已移除：列表项 = 可选返回小胶囊 + 消息；最后一条消息的 index 随之减少 1。
                 listState.animateScrollToItem((if (wqSettings.blockBackButton) 1 else 0) + messages.size - 1)
             }
+        }
+    }
+    // 首次进入：等列表完成布局后，只有最新一条不在视口内才滚到末尾；
+    // 短会话（全部消息都可见）保持在顶部完整显示，不把第一条发送者名顶到上边界。
+    LaunchedEffect(messages.isNotEmpty()) {
+        if (messages.isEmpty()) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+        val target = (if (wqSettings.blockBackButton) 1 else 0) + messages.size - 1
+        if (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index != target) {
+            listState.scrollToItem(target)
         }
     }
 
@@ -257,16 +269,24 @@ fun ChatDetailScreen(
                 userScrollEnabled = !recordingNow,
             ) { page ->
                 when (page) {
-                    0 -> WqListScaffold(listState) { _ ->
+                    0 -> WqOneHandedEnabled(
+                        enabled = pagerState.currentPage == 0 &&
+                            !pagerState.isScrollInProgress && !recordingNow,
+                    ) {
+                    Box(Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(top = chatTopInset).clipToBounds(),
+                    ) {
+                    WqListScaffold(listState) { _ ->
                 ScalingLazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    // 原版聊天页无标题栏：安全留白 = 左右 5.2% 屏宽、顶部 10% 屏高（r7a.c 默认）；
+                    // 左右 5.2% 屏宽（原版 r7a 默认）；顶部圆屏安全区由外层不可滚动内边距提供；
                     // 底部保留固定底栏避让（底栏底距 + 56dp），保证最新消息不被底栏遮住。
                     contentPadding = PaddingValues(
                         start = horizontalPadding,
                         end = horizontalPadding,
-                        top = listTopPadding,
+                        top = 0.dp,
                         bottom = listBottomPadding,
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -305,6 +325,8 @@ fun ChatDetailScreen(
                         }
                     }
                 }
+                    }
+                    }
 
                 // 底栏（M2-5）：固定贴底，不随消息列表滚动；按住麦克风会展开并显示实时音量波形。
                 ChatComposerBar(
@@ -327,8 +349,10 @@ fun ChatDetailScreen(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarLiftDp.dp),
                 )
                     }
+                    }
                     1 -> WqOneHandedEnabled(
-                        enabled = pagerState.currentPage == 1 && !pagerState.isScrollInProgress,
+                        enabled = pagerState.currentPage == 1 &&
+                            !pagerState.isScrollInProgress && !recordingNow,
                     ) {
                         ChatInfoPage(
                             chat = chat,

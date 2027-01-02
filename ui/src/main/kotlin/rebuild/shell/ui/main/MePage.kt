@@ -31,7 +31,7 @@ import androidx.wear.compose.material3.Text
 import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqOptionRow
-import rebuild.shell.ui.main.components.WqPageHeader
+import rebuild.shell.ui.main.components.WqSectionHeader
 import rebuild.shell.ui.main.components.WqRoundBottomPadding
 import rebuild.shell.ui.main.components.WqRoundTopHeaderFirst
 import rebuild.shell.ui.main.components.rememberWqRoundScalingListState
@@ -65,10 +65,10 @@ fun MePage(
     val horizontalPadding = wqScreenHorizontalPadding()
     WqEdgeScaffold(
         listState = listState,
-        topPadding = WqRoundTopHeaderFirst,
         verticalArrangement = Arrangement.spacedBy(5.dp),
+        edge = null,
     ) {
-            item { WqPageHeader("我的") }
+            item { WqSectionHeader("我的") }
             item { ProfileCard(me) }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

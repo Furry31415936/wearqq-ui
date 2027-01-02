@@ -48,6 +48,7 @@ import rebuild.shell.ui.main.components.LocalWqToast
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqEdgeButton
 import rebuild.shell.ui.main.components.WqEdgeScaffold
+import rebuild.shell.ui.main.components.WqScrollToTopEdgeButton
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqLabelCapsule
 import rebuild.shell.ui.main.components.WqListScaffold
@@ -154,7 +155,7 @@ fun ContactsPage(
                     )
                 }
             } else {
-                null
+                { WqScrollToTopEdgeButton(listState) }
             },
         ) {
             // 顶部小胶囊（M2-4，仿原版）：添加好友（人像+号）；选择模式下隐藏，避免误触离开。

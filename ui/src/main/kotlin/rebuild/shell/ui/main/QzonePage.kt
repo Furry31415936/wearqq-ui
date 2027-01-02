@@ -36,7 +36,7 @@ import rebuild.shell.ui.icons.WqIcons
 import rebuild.shell.ui.main.components.WqAvatar
 import rebuild.shell.ui.main.components.WqEmptyState
 import rebuild.shell.ui.main.components.WqOptionRow
-import rebuild.shell.ui.main.components.WqPageHeader
+import rebuild.shell.ui.main.components.WqSectionHeader
 import rebuild.shell.ui.main.model.WqMainData
 import rebuild.shell.ui.main.model.WqQzonePost
 import rebuild.shell.ui.main.components.WqListScaffold
@@ -63,11 +63,11 @@ fun QzonePage(
     val qzoneUnread = data.qzoneNotices.count { it.unread }
     WqEdgeScaffold(
         listState = listState,
-        topPadding = WqRoundTopHeaderFirst,
         verticalArrangement = Arrangement.spacedBy(6.dp),
+        edge = null,
     ) {
             item(key = "qzone_header") {
-                WqPageHeader("空间动态")
+                WqSectionHeader("空间动态")
             }
             item(key = "qzone_publish") {
                 QzoneOptionRow(WqIcons.Edit, "发布动态", highlighted = true) {
