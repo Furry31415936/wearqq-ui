@@ -22,10 +22,10 @@
 | QQ logo（`WqIcons.QqLogo`） | 腾讯 QQ（商标/形象） | 仅为 UI 演示重绘 | 自绘近似矢量，非官方素材；相关权利归腾讯所有 |
 | 应用图标（`ui/src/main/res/mipmap-*/ic_launcher*`，QQ 企鹅自适应图标） | 上游 WearQQ / 腾讯 QQ（商标/形象） | 仅作界面复刻展示 | 取自原版应用资源（`mipmap-anydpi/ic_launcher.xml` + background/foreground/monochrome PNG），用于 Launcher 图标与原版一致；相关权利归原权利人/腾讯所有 |
 | 声明/许可文本 `demo/src/main/assets/wq/*.txt`（非商业化声明、免责声明、CN Wear Overlay 许可） | 上游 WearQQ 项目界面文案 | 仅作界面展示复刻 | 文本版权归原作者；如涉权利问题请提出，将替换为示意文本 |
-| 关于页原开发者头像（可选，`avatars/original/moye.jpg` / `qinxian.webp`） | 上游 WearQQ 1.8.7 原作者 | 不随本仓库分发；版权归原作者 | 仅由宿主 App 自行决定是否放入本地 assets，用于「原开发者」署名展示；公开仓库/demo 不包含这两个文件，缺省时回退文字头像 |
+| 关于页原开发者头像（`demo/src/main/assets/avatars/original/moye.jpg` / `qinxian.webp`） | 上游 WearQQ 1.8.7 原作者 | 版权归原作者；不适用本项目 MIT 许可 | 从原版 1.8.7 `res/drawable` 取得的原开发者头像，用于「原开发者」署名展示；宿主未提供时回退文字头像 |
 
 ## 备注
 
-- `ui` 模块是 Wear OS 聊天/社交 UI 的独立重实现（Jetpack Compose），不包含 QQ 协议或内核代码；除与原版一致的应用 Launcher 图标（`mipmap-*/ic_launcher*`）外，不包含原版 APK 资源。关于页原开发者头像不由本仓库分发。
+- `ui` 模块是 Wear OS 聊天/社交 UI 的独立重实现（Jetpack Compose），不包含 QQ 协议或内核代码，也不包含原版 APK 代码。仓库包含少量与原版界面一致的视觉资源（应用 Launcher 图标 `mipmap-*/ic_launcher*`、关于页原开发者头像 `demo/src/main/assets/avatars/original/`）以及上游界面/声明文案，权利归属见上表。
 - 该 UI 源自 WearQQ 重制项目的独立 UI 层；Kotlin 包名 / namespace（`rebuild.shell.ui`）为与上游同步而保留。
 - 图标改用官方 Compose Material Icons 依赖（Apache-2.0）；仅 QQ logo 与 GitHub 图标仍为 `WqIcons.kt` 内联矢量，前者版权归腾讯、后者为 CC0。再分发时请保留本文件。

@@ -53,7 +53,7 @@ fun wqAvatarLabel(text: String): String = text.take(2).ifEmpty { "Q" }
 
 /**
  * 圆形头像：有 [WqAvatar.image] 时用 Coil 3 从 APK assets 加载；否则回退首字占位。
- * 占位文字始终画在底层，图片缺失/加载失败时自动显示文字（原版开发者头像素材由宿主可选提供）。
+ * 占位文字始终画在底层，图片缺失/加载失败时自动显示文字（原版开发者头像随 demo 提供）。
  */
 @Composable
 fun WqAvatar(avatar: WqAvatar, size: Dp = 40.dp) {

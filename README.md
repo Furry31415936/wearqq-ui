@@ -51,7 +51,7 @@
 
 演示包按真实使用场景呈现界面，包括存储占用、功能支持和操作体验。演示包只提供界面演示，联网功能保持停用，不发起网络请求。
 
-- **纯 UI 演示**：不含任何 QQ 内核、协议或账号能力；也不包含原版 APK 的代码与资源（唯一例外：为与 Launcher 图标一致而引入的原版应用图标）。关于页原开发者头像（`avatars/original/moye.jpg` / `qinxian.webp`）是**宿主可选提供**的本地素材，公开仓库与演示包不内置，缺省时回退文字头像。仓库内所有界面代码均为自研 Compose 代码。演示数据为合成示例数据（`DemoBackend`）。界面按真实使用场景呈现。联网功能保持停用。
+- **纯 UI 演示**：不含任何 QQ 内核、协议或账号能力；不包含原版 APK 的代码/内核；界面所需的少量原版视觉资源（与原版一致的 Launcher 图标、关于页原开发者头像、上游声明文本）按署名使用。关于页原开发者头像（`avatars/original/moye.jpg` / `qinxian.webp`）已随公开 demo 提供，宿主未提供时回退文字头像。仓库内所有界面代码均为自研 Compose 代码。演示数据为合成示例数据（`DemoBackend`）。界面按真实使用场景呈现。联网功能保持停用。
 - **一个接口接世界**：UI 只依赖 `WqBackend`（`StateFlow<WqMainData>` + 动作方法）。本仓库自带 `demo` 模块，用 `DemoBackend` 即可离线跑起来；换成自己的实现即可接任意数据源。
 - **为小圆屏而作**：Wear OS 手表（456×456 圆屏、Material You 动态取色、Wear M3 Expressive 动效）。
 - **与原版 UI 的不同与改进**：详见 [docs/vs-original.md](docs/vs-original.md)（Material You 动态色、Roboto Flex、官方 Material Icons、空态小奖杯、**新增的「深色模式」三态选择**、原版同款 Launcher 图标、官方 Wear M3 组件、列表回顶 EdgeButton、Wear OS 7 单手手势，以及尚未实现/演示边界等）。
@@ -81,7 +81,7 @@
 - **通知中心 / 添加好友**：好友通知、群通知、已读、全部已读、同意/拒绝；碰一碰演示、搜索加好友、创建群聊演示（均为 UI 演示）。
 - **好友群聊多选**（新增，原版联系页无此功能）：页头右侧「多选」进入选择模式（页头换成「全选 / 取消全选」胶囊 + 圆形「退出多选」键；行内显示 22dp 选择圆，选中行 `primaryContainer` 高亮）；底部 `EdgeButton`「操作 (N)」打开全屏动作页：静音 / 取消静音（按所选状态出现）、退出群聊 (N)、删除好友 (N)；退出群聊 / 删除好友二次确认后出 RoundToast 并退出选择模式。静音与关联会话免打扰双向同步；退出群聊 / 删除好友同时移除关联会话与本地消息。
 - **我的页底部**：按原版复刻为 5 行纯图标胶囊行 —— 我的收藏 / 账号管理 / 设置 / 关于 / 退出登录（`errorContainer` 红色）；移除旧版底部「WearQQ Next · UI 预览版」页脚。
-- **关于**（原「声明与许可」升级，原版 `j1` 结构）：关于软件（QQ 图标、WearQQ Nova、versionName.versionCode、设备型号）→ 软件简介 → 「WearQQ Next 停更说明」（改写标题/正文并在末尾换行追加「但这里是 WearQQ Nova，Nova 项目没有停更哦~ 您可以自行获取、修改或以其他方式改动 Nova 项目。」）→ 本项目仓库行（GitHub 图标、primary 取色标题 + `Furry31415936/wearqq-ui`；点击经官方 `RemoteActivityHelper` 把链接发到已配对手机，完成后显示官方 Wear M3 全屏 `SuccessConfirmationDialog`「已发送到手机」/ `FailureConfirmationDialog`「发送失败」）→ 非商业化声明 / 免责声明 / CN Wear Overlay 1.3.0 · Star_ZER0 三条声明行（点开正文阅读页；原版 `zu7` 样式：标题 + 逐行正文 + 中文序号小标题 + `•` 列表，无底部按钮）→ 开发者（Furry31415936，文字头像）/ 原开发者（爅峫、琴弦上的小医生；宿主提供 `avatars/original/moye.jpg` / `qinxian.webp` 时显示原版头像，否则回退文字）/ 特别鸣谢（Ryokuryuneko，QQ 2411273874；按原版 `jp0.a` 为文字头像「Ry」、primaryContainer 底）→ 版本记录「更新内容」卡 + 查看历史更新 / 收起历史版本 → 开源许可（MIT 全文卡）+ 开源组件与开发库清单（含版本 / 许可 / 说明；单测校验 `:ui` / `:demo` 全部直接依赖坐标）。
+- **关于**（原「声明与许可」升级，原版 `j1` 结构）：关于软件（QQ 图标、WearQQ Nova、versionName.versionCode、设备型号）→ 软件简介 → 「WearQQ Next 停更说明」（改写标题/正文并在末尾换行追加「但这里是 WearQQ Nova，Nova 项目没有停更哦~ 您可以自行获取、修改或以其他方式改动 Nova 项目。」）→ 本项目仓库行（GitHub 图标、primary 取色标题 + `Furry31415936/wearqq-ui`；点击经官方 `RemoteActivityHelper` 把链接发到已配对手机，完成后显示官方 Wear M3 全屏 `SuccessConfirmationDialog`「已发送到手机」/ `FailureConfirmationDialog`「发送失败」）→ 非商业化声明 / 免责声明 / CN Wear Overlay 1.3.0 · Star_ZER0 三条声明行（点开正文阅读页；原版 `zu7` 样式：标题 + 逐行正文 + 中文序号小标题 + `•` 列表，无底部按钮）→ 开发者（Furry31415936，文字头像）/ 原开发者（爅峫、琴弦上的小医生；默认使用原版头像 `avatars/original/moye.jpg` / `qinxian.webp`，缺省时回退文字）/ 特别鸣谢（Ryokuryuneko，QQ 2411273874；按原版 `jp0.a` 为文字头像「Ry」、primaryContainer 底）→ 版本记录「更新内容」卡 + 查看历史更新 / 收起历史版本 → 开源许可（MIT 全文卡）+ 开源组件与开发库清单（含版本 / 许可 / 说明；单测校验 `:ui` / `:demo` 全部直接依赖坐标）。
 - **账号管理**（原版 `o6`）：当前账号行 `primaryContainer` 高亮且不可点，其余账号 `surfaceContainer` 点击切换（我的页资料同步变化）；行向右滑显示 `errorContainer`「删除」背景 → 确认弹窗（当前账号文案说明会自动切换）→ 删除并吐司；仅剩 1 个账号时禁止滑动删除；底部 `EdgeButton`「添加账号」（演示版点击吐司「演示版本不支持添加账号」）。
 - **我的收藏**（原版 `fm7`）：本地示例数据 5 条（文字 / 链接 / 图片等类型），卡片显示类型 · 星标 / 时间 / 标题 / 摘要 / 首图 + 「+N」角标 / 来源；点卡片进详情（类型标签、标题、摘要、来自 · 收藏于 · 星标收藏、1:1 图片、原始链接卡），点图进全屏查看器（Fit + 标题 + i/N）；空列表显示「暂无收藏」。列表与详情；**空间**：页头三选项「发布动态 / 我的动态 / 动态消息」、动态列表、发布（纯文本演示）、点赞、详情、用户空间、动态消息（回复为外壳）；**我的**：资料卡、我的收藏、账号管理、设置、关于、退出登录（`errorContainer` 红色）二次确认；**登录前引导**（7 页，列表 + 官方 `ScreenScaffold` / `EdgeButton` 重建，表冠或滚轮可滚动列表）：欢迎 → 卡顿声明（5 秒后可继续）→ 选屏（自动检测 / 圆形 / 方形）→ 隐私声明 → 非商业化声明 → 免责声明（10 秒后可继续）→ 二维码。欢迎 / 选屏 / 二维码页底部为图标键 `EdgeButton`（下一步 / 刷新二维码）；三份长篇声明页底部为带文案 `EdgeButton`（「下一步」/「已了解」；倒计时中显示「等待 N 秒」、语义「请等待 N 秒」并禁用）；二维码页另有紧凑「进入主界面（演示）」胶囊（离线演示入口）。二维码由 ZXing 在本地生成演示码（载荷 `WearQQ-UI-DEMO-QR`，不可用于真实登录）；隐私声明已按本项目实际改写：不读取 ANDROID_ID、不发起网络请求。登录界面按真实使用场景呈现，联网登录保持停用。
 - **设置**：按原版 1.8.7 的 18 条设置路由重建 17 页（首页 10 行 + 通用 / 外观主题 / 保活 / 通知 / 聊天 / 显示与缩放 / AI 功能设置 / 群聊 / 存储空间 / 开发者 / 猫娘助手及生效范围）；`wq_ui_settings` 持久化（写盘 300ms 节流）；已真实生效：长按触感反馈、保持屏幕常亮、屏蔽返回键（含确认框）、返回时先回消息、自定义主题色、调换输入和语音按钮、隐藏聊天页语音按钮、隐藏输入工具语音入口、启用快速发送按钮、UI 大小缩放、聊天底栏上移、聊天文字大小、群聊显示头像、合并连续消息头等；其余为可操作并持久化的外壳。设置页顶部标注了本页哪些设置真实生效、哪些仅为演示（仅保存设置值）；**存储空间真实统计应用 cacheDir / filesDir**（顶部「WearQQ Nova 当前占用」+ 缓存/本地文件拆分），四个分类行（图片 / 视频 / 语音 / 文件及其他，行尾为标准 Material 3 系统勾选框）默认全选；下方两行动作对齐原版 1.8.7 `enb.c`：四类全选时「清理所选内容」副标题为「全部清除，包含聊天文字」，需先选会话，确认后经 `WqBackend.clearChatLocalData` 清空所选会话的聊天记录并删除该会话的 `cacheDir/chat_media/<chatId>/` 媒体缓存（不影响其他会话）；未全选类型时同一行显示「仅清理全部会话中所选类型的缓存，保留聊天文字」，只删所选类型缓存文件，会话行与「选择全部会话 / N/M 个会话」行禁用；所有设置页列表滚到底部默认出现上箭头边缘按钮，点按回到顶部。分类行不再显示每类大小。AI 服务配置里 API Key 以「•」遮罩显示、留空不覆盖已保存的 Key；保存过的自定义服务可在「服务商与模型」里设为当前服务。联网功能保持停用。
@@ -137,7 +137,7 @@ adb shell cmd IWearGestureService override-constraints reset          # 测试�
 │     │  └─ model/MainModels.kt   数据模型
 │     └─ screens/            StatementScreen（声明正文阅读页）
 ├─ demo/                   :demo —— 演示 App（仅依赖 :ui）
-│  └─ src/main/assets/       fonts/RobotoFlex.ttf、wq/*.txt（声明/许可文本）、stickers/*.gif、avatars/*.png、photos/*.jpg、audio/*.wav（语音演示素材；不含可选的 avatars/original/ 原版开发者头像）
+│  └─ src/main/assets/       fonts/RobotoFlex.ttf、wq/*.txt（声明/许可文本）、stickers/*.gif、avatars/*.png、photos/*.jpg、audio/*.wav（语音演示素材；含关于页原版开发者头像 avatars/original/）
 └─ docs/screenshots/
 ```
 
@@ -208,7 +208,7 @@ pwsh -File scripts/build-check.ps1   # Windows PowerShell
 
 录音使用 `MediaRecorder`（`RECORD_AUDIO`），宿主 App 需在自己的 `AndroidManifest.xml` 声明该权限（`demo` 模块已声明），运行时由 UI 请求。语音转写为演示文本，不接真实 ASR；服务端/协议/登录/蓝牙不在本仓库范围内。
 
-> 资源由宿主提供：字体 `assets/fonts/RobotoFlex.ttf`（Google Fonts，OFL-1.1，随附 `OFL.txt`）、声明/许可文本 `assets/wq/*.txt`（沿用上游界面文案）、自绘素材 `assets/{stickers,avatars,photos}/` 与演示语音 `assets/audio/*.wav`（本项目原创，`scripts/gen-demo-assets.py` / `scripts/gen-voice-assets.py` 可重新生成）。`:ui` 库不内置这些文件，宿主 App 需把它们打包进自己的 assets（示例见 `demo/src/main/assets/`）。关于页原开发者头像为**可选**：宿主可在 `assets/avatars/original/` 放入来自上游 1.8.7 的 `moye.jpg` / `qinxian.webp`；未提供时自动回退文字头像（公开 demo 不提供）。
+> 资源由宿主提供：字体 `assets/fonts/RobotoFlex.ttf`（Google Fonts，OFL-1.1，随附 `OFL.txt`）、声明/许可文本 `assets/wq/*.txt`（沿用上游界面文案）、自绘素材 `assets/{stickers,avatars,photos}/` 与演示语音 `assets/audio/*.wav`（本项目原创，`scripts/gen-demo-assets.py` / `scripts/gen-voice-assets.py` 可重新生成）。`:ui` 库不内置这些文件，宿主 App 需把它们打包进自己的 assets（示例见 `demo/src/main/assets/`）。关于页原开发者头像来自上游 1.8.7 的 `moye.jpg` / `qinxian.webp`，已放入公开 demo 的 `assets/avatars/original/`；宿主未提供时自动回退文字头像。
 
 ## 已知边界与说明
 
@@ -218,9 +218,9 @@ pwsh -File scripts/build-check.ps1   # Windows PowerShell
 - **语音 / 发消息页**：录音与播放是真实的（`MediaRecorder` / `MediaPlayer`，AAC 16 kHz 单声道），**转文字是演示文本**（1.6s 后返回固定示例「明天上午十点开会，记得带上项目资料。」，不联网、不接 ASR）；聊天内语音消息气泡只显示波形与时长，点击不播放；「插入语音文件」和「图片」选择器使用内置的 3 段示例音频（`assets/audio/`）与 4 张示例图片（`assets/photos/`），不读取系统相册 / 音频库、不申请存储权限（原版有相册权限授权流程）；「@全体成员」在群聊且输入未含该 token 时即可用（原版限群主 / 管理员）。
 - **发消息与语音输入页的简化**：未接入原版 `useSingleSendButton`（聊天底栏单发送键变体）；发送语音 / 发送文字时回复引用不随语音消息携带（原版两页的发送回调也不带 reply）；后端实现（`WqBackend`）的 `sendChatContent` / `sendChatVoice` 默认空实现，接入真实数据源时需实现。
 - **登录前流程**：二维码是 ZXing 本地生成的演示码（固定载荷 `WearQQ-UI-DEMO-QR`），不可扫码登录；登录功能停用。登录前 7 页与发消息 / 语音输入页的底部主按钮使用官方 `EdgeButton`，列表脚手架使用官方 `ScreenScaffold`（对齐原版 `mm3` / `r7a`）；长文页的确认按钮放在正文最后一项，滚到底后完整显示，不再使用 `ScreenScaffold.edgeButton` 的滚动揭示透明度。为后续功能预拉取了 `compose-navigation`、`horologist-compose-layout`、`media3-exoplayer`（当前代码未引用）；`media3-exoplayer` 的清单会给 APK 合并 `ACCESS_NETWORK_STATE` 与 `WAKE_LOCK` 权限，不含 `INTERNET`。`:demo` 使用 `wear-remote-interactions` 实现关于页的远程链接发送。
-- `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）；`demo/src/main/assets/stickers/*.gif` 为本项目自绘的原创动态表情 GIF；`demo/src/main/assets/avatars/*.png` 与 `photos/*.jpg` 为本项目自绘的演示头像与示例图片（`scripts/gen-demo-assets.py` 生成）；`demo/src/main/assets/audio/*.wav` 为本项目用纯音合成脚本生成的演示语音（`scripts/gen-voice-assets.py`）。**公开 demo 不包含** `avatars/original/` 原版开发者头像；需要时由宿主自行按权利归属提供。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- `demo/src/main/assets/wq/*.txt` 为界面中「非商业化声明 / 免责声明 / CN Wear Overlay 许可」的展示文本（沿用自上游界面文案，版权归原作者）；字体 `RobotoFlex.ttf` 来自 Google Fonts（OFL-1.1，随附 `OFL.txt`）；`demo/src/main/assets/stickers/*.gif` 为本项目自绘的原创动态表情 GIF；`demo/src/main/assets/avatars/*.png` 与 `photos/*.jpg` 为本项目自绘的演示头像与示例图片（`scripts/gen-demo-assets.py` 生成）；`demo/src/main/assets/audio/*.wav` 为本项目用纯音合成脚本生成的演示语音（`scripts/gen-voice-assets.py`）。`avatars/original/` 下为原版 1.8.7 的原开发者头像（版权归原作者，仅用于关于页署名展示，不适用本项目 MIT 许可）。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 本项目为个人学习/自用目的的 UI 复刻与重制，与腾讯 QQ 及原 WearQQ 作者无关；不提供 QQ 协议或账号能力，请勿用于商业用途或违反任何服务条款。
-- 本仓库**不包含**：QQ 内核/协议、原版 APK、原版图标/图片资源（唯一例外：与原版一致的应用 Launcher 图标 `ui/src/main/res/mipmap-*`，权利归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）、任何真实用户数据。关于页原开发者头像由宿主可选提供，不随仓库分发。
+- 本仓库**不包含**：QQ 内核/协议、原版 APK 代码、任何真实用户数据。包含的少量原版视觉资源：与原版一致的应用 Launcher 图标（`ui/src/main/res/mipmap-*`）、关于页原开发者头像（`demo/src/main/assets/avatars/original/`）与上游界面/声明文案；权利归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 许可
 

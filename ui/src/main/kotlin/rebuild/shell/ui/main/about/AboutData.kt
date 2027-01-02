@@ -85,8 +85,8 @@ val ABOUT_DEV_SELF: List<AboutPerson> = listOf(
 
 /**
  * 原开发者（原版 j1.f6314a 的名单与职责）。
- * 头像路径来自原版 1.8.7 的 `res/drawable/moye.jpg` / `qinxian.webp`；按“公开仓库不含原版资源”的
- * 约定，这两个文件只由本地宿主 assets 可选提供（`avatars/original/`），缺省时 WqAvatar 回退文字。
+ * 头像路径来自原版 1.8.7 的 `res/drawable/moye.jpg` / `qinxian.webp`；公开 demo 已随包提供
+ * `assets/avatars/original/`（版权归原作者，见 THIRD_PARTY_NOTICES）；宿主缺省时 WqAvatar 回退文字。
  */
 val ABOUT_DEV_ORIGINAL: List<AboutPerson> = listOf(
     AboutPerson("爅峫", "项目发起者/内核通信实现/大部分核心功能", WqAvatar("爅", 2, image = "avatars/original/moye.jpg")),
