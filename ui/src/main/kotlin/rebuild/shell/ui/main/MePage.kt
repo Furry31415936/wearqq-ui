@@ -54,7 +54,6 @@ fun MePage(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onLogout: () -> Unit,
-    onBottomEdgeVisible: (Boolean) -> Unit = {},
 ) {
     val me = data.me
     val friendCount = data.contacts.count { it.kind == ContactKind.Friend }
@@ -68,7 +67,6 @@ fun MePage(
         listState = listState,
         topPadding = WqRoundTopHeaderFirst,
         verticalArrangement = Arrangement.spacedBy(5.dp),
-        onEdgeVisibilityChanged = onBottomEdgeVisible,
     ) {
             item { WqPageHeader("我的") }
             item { ProfileCard(me) }

@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -267,8 +265,6 @@ fun WqEdgeScaffold(
     bottomPadding: Dp? = null,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(8.dp),
     edgeButtonSpacing: Dp = 8.dp,
-    /** 边缘按钮是否处于“列表末尾可见”状态（主界面 Pager 据此隐藏底部页点，避免与 EdgeButton 重叠）。 */
-    onEdgeVisibilityChanged: ((Boolean) -> Unit)? = null,
     content: ScalingLazyListScope.() -> Unit,
 ) {
     val cfg = LocalConfiguration.current
@@ -284,12 +280,6 @@ fun WqEdgeScaffold(
         priority = OneHandedGesturePriority.Scrollable,
     )
     val indicatorState = remember { OneHandedGestureScrollIndicatorState() }
-    val edgeVisible by remember(listState) {
-        derivedStateOf { edge != null && !listState.canScrollForward }
-    }
-    LaunchedEffect(edgeVisible, onEdgeVisibilityChanged) {
-        onEdgeVisibilityChanged?.invoke(edgeVisible)
-    }
     val listModifier = Modifier.fillMaxSize().oneHandedGesture(
         gestureConfiguration = gestureConfig,
         onGestureLabel = "向下滚动列表",

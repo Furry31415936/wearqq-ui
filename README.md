@@ -62,10 +62,10 @@
 
 ## 功能一览
 
-- **主界面四页**：聊天 / 好友群聊 / QQ 空间 / 我的（`HorizontalPager` + 顶部页头随列表滚动缩放；按钮胶囊/未读角标/分页圆点）。
+- **主界面四页**：聊天 / 好友群聊 / QQ 空间 / 我的（`HorizontalPager` + 顶部页头随列表滚动缩放；按钮胶囊/未读角标/分页圆点——页点按原版由官方 `AnimatedIndicator` 在空闲约 2 秒后自动淡出、翻页时淡入，`pageIndicatorAnimationSpec = spring(1f, 400f)`）。
 - **导航**：系统返回逐级回退（设置子页页栈、详情路由与嵌套返回链、好友筛选、草稿均可保存，界面重建后保持）；默认不显示左上返回按钮，仅当设置打开「屏蔽返回键」时出现小胶囊「返回」作为退路。
 - **列表滚动指示**：所有列表页统一使用官方 Wear M3 `ScreenScaffold` 默认的 `ScrollIndicator`（右侧贴合圆边的弧形轨道 + 滑块；滚动时显示当前列表位置与可见比例，停止滚动后由官方 `AnimatedIndicator` 自动淡出；颜色随浅色 / 深色 / 动态色主题；不可触摸）。覆盖登录前 7 页、发消息 / 语音输入 / 图片选择页（带底部 `EdgeButton`）与插入语音文件页，以及主界面四页、聊天详情、会话长按动作页、通知中心、动态消息、用户空间、添加好友子页、设置各页与选项页、表情页；动态详情、发动态、声明正文等 `verticalScroll` 页面使用官方 `ScrollIndicator(ScrollState)`。自绘 `WqScrollThumb` 已移除。
-- **列表回顶**：所有 `ScalingLazyColumn` 列表页默认在滚到列表末尾时显示官方 `EdgeButton`（向上箭头，`回到顶部`），点击立即 `scrollToItem(0, 0)` 回顶。底部 EdgeButton 已被主操作占用的页面（登录前、账号管理、联系人多选、发消息/语音/选图发送）保留主操作；聊天详情底部被固定输入栏占用，不显示回顶；文本/表单 `verticalScroll` 页（声明正文、动态详情、发动态）无官方 EdgeButton 槽，不在列表范围。主界面 Pager 在回顶按钮展开时自动隐藏底部页点，避免重叠。
+- **列表回顶**：除主界面 Pager 四页外，所有 `ScalingLazyColumn` 列表页默认在滚到列表末尾时显示官方 `EdgeButton`（向上箭头，`回到顶部`），点击立即 `scrollToItem(0, 0)` 回顶。底部 EdgeButton 已被主操作占用的页面（登录前、账号管理、联系人多选、发消息/语音/选图发送）保留主操作；聊天详情底部被固定输入栏占用，不显示回顶；文本/表单 `verticalScroll` 页（声明正文、动态详情、发动态）无官方 EdgeButton 槽，不在列表范围。主界面四页同样显示回顶 EdgeButton；它展开时会遮住底部页点——与原版一致（原版同样被遮挡），不做隐藏处理；页点本身按原版空闲约 2 秒后自动淡出，翻页时淡入（见上）。
 - **Wear OS 7 单手手势**：`ScalingLazyColumn` 列表接入官方 `onehandedgesture`（Primary + Scrollable，`OneHandedGestureDefaults.scrollDown`，50% 视口/到头回卷）；列表滚动指示器换成官方 `OneHandedGestureScrollIndicator`。主要点击型 `EdgeButton`（登录下一步/刷新、账号添加、联系人多选操作、发消息/语音/选图发送）接入 Primary + Clickable 与官方 `OneHandedGestureClickIndicator`；外层列表 Scrollable 与按钮 Clickable 按官方优先级先滚动到按钮可见再点击。Dismiss（WristTurn）不接管，沿用系统返回/现有 BackHandler。不支持该手势的设备由官方库自动 no-op。Pager 邻页、AnimatedContent 退出页、被全屏 overlay 盖住的背景页通过 `LocalOneHandedGestureEnabled` 禁用，避免重复注册。
 - **会话列表**：置顶、免打扰、全部已读、长按全屏动作页（置顶 / 免打扰 / 标为已读 / 取消）；通知胶囊入口；未读角标与「全部已读」。
 - **聊天页**：

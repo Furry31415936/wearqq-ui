@@ -57,7 +57,6 @@ fun QzonePage(
     data: WqMainData,
     onOpen: (MainDetail) -> Unit,
     onToggleLike: (String) -> Unit,
-    onBottomEdgeVisible: (Boolean) -> Unit = {},
 ) {
     val listState = rememberWqRoundScalingListState()
     val horizontalPadding = wqScreenHorizontalPadding()
@@ -66,7 +65,6 @@ fun QzonePage(
         listState = listState,
         topPadding = WqRoundTopHeaderFirst,
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        onEdgeVisibilityChanged = onBottomEdgeVisible,
     ) {
             item(key = "qzone_header") {
                 WqPageHeader("空间动态")

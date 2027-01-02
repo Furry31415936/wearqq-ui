@@ -65,7 +65,6 @@ fun ChatsPage(
     onMarkRead: (String) -> Unit = {},
     onMarkAllRead: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
-    onBottomEdgeVisible: (Boolean) -> Unit = {},
 ) {
     val chats = data.chats
     val unreadTotal = chats.sumOf { it.unread }
@@ -83,7 +82,6 @@ fun ChatsPage(
             // 水平边距 = 原版 r7a 默认（屏宽 5.2%）；顶部仍是圆屏安全留白（胶囊在首项时标题需再往下）。
             topPadding = WqRoundTopWithCapsule,
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            onEdgeVisibilityChanged = onBottomEdgeVisible,
         ) {
             // 顶部小胶囊（M2-4，仿原版 home_header）：通知铃铛；作为列表首项，随列表滚动/缩放。
             item {

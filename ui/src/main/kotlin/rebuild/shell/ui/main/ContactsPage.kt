@@ -90,7 +90,6 @@ fun ContactsPage(
     onOpenAddFriend: () -> Unit = {},
     onMuteContacts: (Set<String>, Boolean) -> Unit = { _, _ -> },
     onRemoveContacts: (Set<String>) -> Unit = {},
-    onBottomEdgeVisible: (Boolean) -> Unit = {},
 ) {
     val all = data.contacts
     val visible = contactsForFilter(all, filter)
@@ -141,7 +140,6 @@ fun ContactsPage(
             bottomPadding = WqRoundBottomPadding,
             verticalArrangement = Arrangement.spacedBy(4.dp),
             edgeButtonSpacing = 8.dp,
-            onEdgeVisibilityChanged = onBottomEdgeVisible,
             edge = if (selectionMode) {
                 {
                     WqEdgeButton(

@@ -2,6 +2,7 @@ package rebuild.shell.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -32,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.PagerState
 import androidx.wear.compose.foundation.pager.rememberPagerState
-import androidx.wear.compose.material3.HorizontalPageIndicator
 import androidx.wear.compose.material3.HorizontalPagerScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -418,25 +418,18 @@ private fun MainTabs(
     onOpenNotifications: () -> Unit,
     onOpenAddFriend: () -> Unit,
 ) {
-    var bottomEdgeVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(pagerState.currentPage) { bottomEdgeVisible = false }
     HorizontalPagerScaffold(
         pagerState = pagerState,
         modifier = Modifier.fillMaxSize(),
-        pageIndicator = {
-            // 列表滚到末尾时 EdgeButton 从底部展开，隐藏页点避免叠在按钮上。
-            if (!bottomEdgeVisible) HorizontalPageIndicator(pagerState)
-        },
+        // 复刻原版页点行为：bf8.a 传 x4a.b = spring(dampingRatio = 1f, stiffness = 400f) 作为页指示器动画规格，
+        // 官方 AnimatedIndicator 在屏幕空闲约 2 秒后把页点淡出，翻页滚动时再淡入；
+        // 默认 null 不启用淡入淡出（页点会常显）。
+        pageIndicatorAnimationSpec = spring(dampingRatio = 1f, stiffness = 400f),
     ) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             WqOneHandedEnabled(
                 enabled = pagerState.currentPage == page && !pagerState.isScrollInProgress,
             ) {
-            val reportEdge: (Boolean) -> Unit = if (pagerState.currentPage == page) {
-                { visible -> bottomEdgeVisible = visible }
-            } else {
-                { _: Boolean -> }
-            }
             when (MainTab.entries[page]) {
                 MainTab.Chats -> ChatsPage(
                     data = data,
@@ -446,7 +439,6 @@ private fun MainTabs(
                     onMarkRead = onMarkRead,
                     onMarkAllRead = onMarkAllRead,
                     onOpenNotifications = onOpenNotifications,
-                    onBottomEdgeVisible = reportEdge,
                 )
                 MainTab.Contacts -> ContactsPage(
                     data = data,
@@ -456,13 +448,11 @@ private fun MainTabs(
                     onOpenAddFriend = onOpenAddFriend,
                     onMuteContacts = onMuteContacts,
                     onRemoveContacts = onRemoveContacts,
-                    onBottomEdgeVisible = reportEdge,
                 )
                 MainTab.Qzone -> QzonePage(
                     data = data,
                     onOpen = onOpen,
                     onToggleLike = onToggleLike,
-                    onBottomEdgeVisible = reportEdge,
                 )
                 MainTab.Me -> MePage(
                     data = data,
@@ -471,7 +461,6 @@ private fun MainTabs(
                     onOpenSettings = { onOpen(MainDetail.Settings) },
                     onOpenAbout = { onOpen(MainDetail.About) },
                     onLogout = onLogout,
-                    onBottomEdgeVisible = reportEdge,
                 )
             }
             }
